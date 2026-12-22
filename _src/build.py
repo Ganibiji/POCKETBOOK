@@ -12,6 +12,8 @@ Content format:
   ! warning
   ``` code ```
   ? interview question :: answer
+  @@ medium | advanced                 (chapters that follow belong to that level, until +++ or ===)
+  - Title :: idea :: key point         (short card)
 """
 import hashlib, html, json, pathlib, re, shutil, sqlite3, subprocess, sys, tempfile
 
@@ -101,7 +103,7 @@ def run(lang, code, where):
 
 
 def parse():
-    subjects, s, card, code = {}, None, None, None
+    subjects, s, card, code, level = {}, None, None, None, ""
     for path in sorted((SRC / "content").glob("*.txt")):
         for no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if code is not None:
@@ -118,14 +120,23 @@ def parse():
                 continue
             elif mark == "===":
                 slug, title, group, lang, desc = [p.strip() for p in rest.split("|")]
+                level = ""
                 s = subjects[slug] = dict(slug=slug, title=title, group=group, lang=lang, desc=desc,
-                                          tiles=[], chapters=[], qa=[])
+                                          tiles=[], chapters=[], qa=[], levels={})
             elif mark == "+++":
-                s = subjects[rest]
+                s, level = subjects[rest], ""
+            elif mark == "@@":
+                level = rest.capitalize()
+            elif mark == "-":
+                title, hook, key = rest.split(" :: ")
+                card = dict(title=title, hook=hook, key=key)
+                s["chapters"][-1][1].append(card)
             elif mark == "*":
                 s["tiles"].append(rest.split(" :: ", 1))
             elif mark == "@":
                 s["chapters"].append((rest, []))
+                if level:
+                    s["levels"][rest] = level
             elif mark == "#":
                 title, _, sub = rest.partition(" | ")
                 card = dict(title=title, sub=sub)
@@ -182,6 +193,11 @@ def page(title, body, script, extra_css=""):
 </body>
 </html>
 """
+
+
+LEVELS = ["", "Medium", "Advanced"]
+LEVEL_CSS = (".side li.level{margin:12px 4px 5px;padding-top:9px;border-top:2px solid var(--line);color:var(--blue);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}"
+    ".levelhead{margin:30px 0 -6px;padding-top:12px;border-top:2px solid var(--line);color:var(--blue);font-weight:800;font-size:15px;letter-spacing:.08em;text-transform:uppercase}")
 
 
 def menu(slug):
@@ -290,16 +306,22 @@ def book(s, number):
     chapters = list(s["chapters"])
     if s["qa"]:
         chapters.append(("Interview quick-fire", [dict(title=q, hook=a) for q, a in s["qa"]]))
-    toc, sections, no = [], [], 0
+    chapters.sort(key=lambda ch: LEVELS.index(s["levels"].get(ch[0], "")))
+    toc, sections, no, current = [], [], 0, ""
     for i, (name, cards) in enumerate(chapters, 1):
         color = COLORS[(i - 1) % len(COLORS)]
+        divider = ""
+        if s["levels"].get(name, "") != current:
+            current = s["levels"][name]
+            toc.append(f'<li class="level">{current}</li>')
+            divider = f'<div class="levelhead">{current}</div>'
         toc.append(f'<li style="--a:{color}"><a href="#ch{i}"><span class="idx">{i}</span><span class="name">{inline(name)}</span><span class="count">{len(cards)}</span></a></li>')
         cells = []
         for c in cards:
             no += 1
             c.setdefault("lang", s["lang"])
             cells.append(card_html(no, f'{name}/{c["title"]}', c))
-        sections.append(f'<section class="chapter" id="ch{i}" style="--a:{color}"><h2>{icon("book")}{inline(name)}</h2><div class="grid">{"".join(cells)}</div></section>')
+        sections.append(f'<section class="chapter" id="ch{i}" style="--a:{color}">{divider}<h2>{icon("book")}{inline(name)}</h2><div class="grid">{"".join(cells)}</div></section>')
     tiles = "".join(f'<div class="pat" style="--a:{COLORS[i % len(COLORS)]}"><h4>{inline(t)}</h4><p>{inline(d)}</p></div>'
                     for i, (t, d) in enumerate(s["tiles"]))
     title = html.escape(s["title"])
@@ -336,23 +358,64 @@ def book(s, number):
     out.mkdir(exist_ok=True)
     extra = (".mainbar{justify-content:flex-end;margin-top:2px;border:0;background:none}.mainbar details{display:none}.outp summary{margin:2px 0;font-weight:600;color:var(--blue)}"
              "body.nocode .card:not(.open) .outp,body[data-look=flash] .outp,body[data-look=list] .outp{display:none}")
-    (out / "pocket-book.html").write_text(page(f'{s["title"]} Pocket Book', body, script, extra), encoding="utf-8")
+    (out / "pocket-book.html").write_text(page(f'{s["title"]} Pocket Book', body, script, extra + LEVEL_CSS), encoding="utf-8")
     return no
 
 
-def build_dsa(number):
+def build_dsa(number, extra):
     """Copy the existing DSA pocket book and point its links back to the subject index."""
     out = ROOT / f"{number:02d}-{DSA_SLUG}" / "pocket-book.html"
     out.parent.mkdir(exist_ok=True)
     source = ROOT.parent.parent / "DATASTRUCTURES" / "pocket-book.html"
     if source.exists():
         text = source.read_text(encoding="utf-8")
-        text = re.sub(r'<nav class="mainnav".*?</nav>', f'<nav class="mainnav" aria-label="Main">{menu(DSA_SLUG)}</nav>', text, count=1, flags=re.S)
+        # keep the book's own view switchers (they have ids its script needs), drop links to the old portal
+        nav = re.search(r'<nav class="mainnav".*?</nav>', text, re.S)
+        own = "".join(re.findall(r'<a [^>]*\bid="[^"]+"[^>]*>.*?</a>', nav.group(), re.S))
+        text = text[:nav.start()] + f'<nav class="mainnav" aria-label="Main">{own}{menu(DSA_SLUG)}</nav>' + text[nav.end():]
         text = text.replace('class="brand" href="index.html"', 'class="brand" href="../index.html"')
-        out.write_text(text, encoding="utf-8")
+        out.write_text(add_dsa_levels(text, extra), encoding="utf-8")
     elif not out.exists():
         raise SystemExit(f"DSA pocket book not found: {source}")
     return out.read_text(encoding="utf-8").count('<article class="card"')
+
+
+def add_dsa_levels(text, s):
+    """Append the Medium and Advanced chapters after the existing DSA chapters."""
+    total = text.count('<article class="card"')
+    start = len(re.findall(r'<section class="chapter', text))
+    toc, sections, current, no = [], [], "", total
+    for i, (name, cards) in enumerate(sorted(s["chapters"], key=lambda ch: LEVELS.index(s["levels"][ch[0]])), start + 1):
+        color = COLORS[(i - 1) % len(COLORS)]
+        divider = ""
+        if s["levels"][name] != current:
+            current = s["levels"][name]
+            toc.append(f'<li class="level">{current}</li>')
+            divider = f'<div class="levelhead">{current}</div>'
+        toc.append(f'<li style="--a:{color}"><a href="#ch{i}"><span class="idx">{i}</span><span class="name">{inline(name)}</span><span class="count">{len(cards)}</span></a></li>')
+        cells = []
+        for c in cards:
+            no += 1
+            code = highlight(c["code"], "java")
+            out = f'<p class="keyline">Output: <code>{html.escape(c["out"]).replace(chr(10), "<br>")}</code></p>' if c.get("out") else ""
+            cells.append(
+                f'<article class="card" data-key="{html.escape(name + "/" + c["title"])}"><header><span class="no">{no}</span>'
+                f'<h3>{inline(c["title"])}<small>{inline(c.get("sub", ""))}</small></h3>'
+                '<button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button>'
+                '<button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button>'
+                '<button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret">'
+                f'<p class="hook"><svg><use href="#i-bulb"/></svg><span>{inline(c["hook"])}</span></p><p class="keyline">{inline(c["key"])}</p>'
+                '<div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button>'
+                f'<pre class="ln">{code}</pre></div>{out}<template class="src">{code}</template>'
+                '<template class="js"><span>// This problem is shown in Java only.</span></template>'
+                f'<template class="q"><p class="stmt">{inline(c["hook"])}</p></template></div>'
+                '<button class="reveal" type="button">Show answer</button></article>')
+        sections.append(f'<section class="chapter" id="ch{i}" style="--a:{color}">{divider}<h2><svg><use href="#i-book"/></svg>{inline(name)}</h2><div class="grid">{"".join(cells)}</div></section>')
+    side = re.search(r'<nav class="side".*?</nav>', text, re.S)
+    head, tail = side.group().rsplit("</ol>", 1)
+    text = text[:side.start()] + head + "".join(toc) + "</ol>" + tail + text[side.end():]
+    text = text.replace('<p id="none"', "".join(sections) + '<p id="none"', 1)
+    return text.replace("</style>", LEVEL_CSS + "</style>", 1)
 
 
 def build():
@@ -360,13 +423,14 @@ def build():
     groups, total, titles, recall = {}, 0, {}, {}
     for number, slug in enumerate(ORDER, 1):
         if slug == DSA_SLUG:
-            count, key = build_dsa(number), "dsa-pocket-got"
+            count, key = build_dsa(number, subjects[slug]), "dsa-pocket-got"
             recall[slug] = dsa_recall((ROOT / f"{number:02d}-{slug}" / "pocket-book.html").read_text(encoding="utf-8"))
             title, group, desc = "Data Structures and Algorithms", "Foundations", "Recursion, linked lists, stacks, queues, trees, searching and sorting in Java."
         else:
             s = subjects[slug]
             count, key = book(s, number), f"pocket-{slug}-got"
-            recall[slug] = [(name, [(inline(c["title"]), inline(c.get("hook", ""))) for c in cards]) for name, cards in s["chapters"]]
+            recall[slug] = [(name, [(inline(c["title"]), inline(c.get("hook", ""))) for c in cards]) for name, cards in sorted(((f'{s["levels"][n]}: {n}' if n in s["levels"] else n, c) for n, c in s["chapters"]),
+                                                  key=lambda ch: LEVELS.index(ch[0].split(":")[0]) if ch[0].split(":")[0] in LEVELS else 0)]
             title, group, desc = s["title"], s["group"], s["desc"]
         total += count
         titles[slug] = title

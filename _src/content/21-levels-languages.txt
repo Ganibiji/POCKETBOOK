@@ -1,0 +1,325 @@
+=== data-structures-algorithms | Data Structures and Algorithms | Foundations | java | levels only
+@@ medium
+@ Heaps, hashing and windows
+# Top K elements | min heap of size K
+> Keep only the K best seen so far.
+= O(n log k) time, O(k) space.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var heap = new PriorityQueue<Integer>();
+        for (int x : new int[]{5, 1, 9, 3, 7}) { heap.add(x); if (heap.size() > 3) heap.poll(); }
+        System.out.println("kth largest = " + heap.peek());
+    }
+}
+```
+# Longest substring without repeats | sliding window
+> Move the left edge past the last copy of the letter.
+= O(n) time.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var last = new HashMap<Character, Integer>();
+        String s = "abcabcbb";
+        int best = 0;
+        for (int r = 0, l = 0; r < s.length(); r++) {
+            Integer p = last.put(s.charAt(r), r);
+            if (p != null) l = Math.max(l, p + 1);
+            best = Math.max(best, r - l + 1);
+        }
+        System.out.println(best);
+    }
+}
+```
+# Prefix sum with map | count subarrays
+> A subarray sums to k when two prefixes differ by k.
+= Works with negatives.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var seen = new HashMap<Integer, Integer>(Map.of(0, 1));
+        int sum = 0, count = 0, k = 3;
+        for (int x : new int[]{1, 2, 1, 2, 1}) {
+            sum += x;
+            count += seen.getOrDefault(sum - k, 0);
+            seen.merge(sum, 1, Integer::sum);
+        }
+        System.out.println(count);
+    }
+}
+```
+@@ advanced
+@ Graphs and dynamic programming
+# Dijkstra | shortest path with weights
+> Always expand the closest unvisited node.
+= O((V + E) log V); no negative edges.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int[][][] g = {{{1, 4}, {2, 1}}, {{3, 1}}, {{1, 2}, {3, 5}}, {}};
+        int[] d = {0, 1_000_000, 1_000_000, 1_000_000};
+        var q = new PriorityQueue<int[]>((a, b) -> a[1] - b[1]);
+        q.add(new int[]{0, 0});
+        while (!q.isEmpty()) {
+            int[] c = q.poll();
+            if (c[1] > d[c[0]]) continue;
+            for (int[] e : g[c[0]])
+                if (c[1] + e[1] < d[e[0]]) { d[e[0]] = c[1] + e[1]; q.add(new int[]{e[0], d[e[0]]}); }
+        }
+        System.out.println(Arrays.toString(d));
+    }
+}
+```
+# Topological sort | order with dependencies
+> Take nodes with no remaining prerequisites.
+= If not all are taken there is a cycle. Used by build tools.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int[][] next = {{1, 2}, {3}, {3}, {}};
+        int[] in = new int[4];
+        for (int[] l : next) for (int v : l) in[v]++;
+        var q = new ArrayDeque<Integer>();
+        for (int i = 0; i < 4; i++) if (in[i] == 0) q.add(i);
+        var order = new ArrayList<Integer>();
+        while (!q.isEmpty()) {
+            int u = q.poll(); order.add(u);
+            for (int v : next[u]) if (--in[v] == 0) q.add(v);
+        }
+        System.out.println(order);
+    }
+}
+```
+# Union-find | connectivity
+> Each set has a root; compress paths as you search.
+= Nearly O(1) per operation.
+```run java
+public class Main {
+    static int[] p = {0, 1, 2, 3, 4};
+    static int find(int x) { return p[x] == x ? x : (p[x] = find(p[x])); }
+    static void union(int a, int b) { p[find(a)] = find(b); }
+    public static void main(String[] args) {
+        union(0, 1); union(3, 4); union(1, 4);
+        System.out.println((find(0) == find(3)) + " " + (find(0) == find(2)));
+    }
+}
+```
+# Coin change | bottom-up DP
+> Best for an amount builds on smaller amounts.
+= Define state, transition, base case.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int amt = 11;
+        int[] dp = new int[amt + 1];
+        Arrays.fill(dp, amt + 1);
+        dp[0] = 0;
+        for (int a = 1; a <= amt; a++)
+            for (int c : new int[]{1, 2, 5})
+                if (c <= a) dp[a] = Math.min(dp[a], dp[a - c] + 1);
+        System.out.println(dp[amt]);
+    }
+}
+```
+# Trie | prefix search
+> A tree of characters shared by words.
+= Search cost depends on word length, not word count.
+```run java
+public class Main {
+    static class Node { Node[] next = new Node[26]; boolean word; }
+    static final Node root = new Node();
+    static void add(String s) {
+        Node n = root;
+        for (char c : s.toCharArray()) {
+            if (n.next[c - 'a'] == null) n.next[c - 'a'] = new Node();
+            n = n.next[c - 'a'];
+        }
+        n.word = true;
+    }
+    static boolean prefix(String s) {
+        Node n = root;
+        for (char c : s.toCharArray()) if ((n = n.next[c - 'a']) == null) return false;
+        return true;
+    }
+    public static void main(String[] args) {
+        add("cart"); add("cat");
+        System.out.println(prefix("ca") + " " + prefix("cow"));
+    }
+}
+```
+
++++ programming-fundamentals
+@@ medium
+@ How programs really run
+- Memory hierarchy :: Registers, caches, RAM, disk, network: each step is far slower. :: Locality decides real speed.
+- Concurrency vs parallelism :: Structuring many tasks versus executing them at once. :: I/O-bound needs concurrency; CPU-bound needs cores.
+- Blocking and non-blocking I/O :: A blocked thread waits; non-blocking registers interest and continues. :: Explains event loops and virtual threads.
+- Idempotency :: Doing it twice has the same effect as once. :: The base of safe retries.
+@@ advanced
+@ Engineering judgement
+- Amortised cost :: Occasional expensive steps averaged over many cheap ones. :: Why appending to a dynamic array is O(1).
+- Trade-off thinking :: Time, memory, complexity and money pull against each other. :: Name what you give up.
+- Failure first design :: Ask what happens when each call fails or is slow. :: Timeouts, retries, fallbacks.
+- Immutability at scale :: Data that never changes is safe to share, cache and replay. :: Basis of events and functional design.
+
++++ java
+@@ medium
+@ JVM and language depth
+- Memory areas :: Heap, thread stacks, metaspace, code cache, direct memory. :: Container limits must cover all of them, not only the heap.
+- Class loading :: Load, link, initialise; loaders delegate to their parent. :: Explains NoClassDefFoundError and plugin isolation.
+- HashMap internals :: Array of buckets, load factor 0.75, treeify long chains. :: Mutable keys get lost.
+- Executor sizing :: CPU work: about the core count. Blocking work: more, or virtual threads. :: Always bound the queue.
+- ThreadLocal :: A value per thread. :: Clear it in pools or it leaks; consider scoped values.
+@@ advanced
+@ Performance and architecture in Java
+- Java Memory Model :: happens-before defines when one thread sees another's writes. :: volatile, locks, thread start and join create it.
+- Choosing a GC :: G1 balances, ZGC minimises pauses, Parallel maximises throughput. :: Decide from latency goals and measure.
+- JIT and warm-up :: Hot code is compiled and optimised using runtime profiles. :: Warm up before benchmarking or taking traffic.
+- Virtual thread limits :: Cheap threads, but databases and APIs still have limits. :: Guard them with semaphores or pools.
+- Diagnosing production :: High CPU: thread dump and profiler. Memory: heap dump. Latency: traces and GC logs. :: Collect evidence before restarting.
+- Modular monolith in Java :: Modules with public APIs, checked by ArchUnit or JPMS. :: Boundaries first, services later.
+
++++ javascript
+@@ medium
+@ Engine and patterns
+- Execution context :: Each call has variables, scope chain and this. :: Explains hoisting and closures.
+- Garbage collection :: Reachability from roots decides what lives. :: Detached DOM nodes and timers leak.
+- Module systems :: ESM is static and tree-shakeable; CommonJS is dynamic. :: Prefer ESM.
+- Common patterns :: Module, factory, observer, pub/sub, middleware. :: Functions often replace classes.
+@@ advanced
+@ Performance and architecture
+- Hidden classes and inline caches :: Engines optimise objects with stable shapes. :: Initialise all fields in the constructor.
+- Long tasks :: Over 50 ms blocks input. :: Split work, yield, or use a Web Worker.
+- Bundling strategy :: Split by route, lazy load, set a size budget in CI. :: Less JavaScript is the best optimisation.
+- Frontend security model :: Same-origin policy, CORS, CSP, cookie flags. :: The browser is not a trusted place.
+- Architecture of a large JS app :: Feature folders, clear data layer, typed boundaries, monorepo if shared. :: Enforce dependency rules with lint.
+
++++ typescript
+@@ medium
+@ Type design
+- Make illegal states impossible :: Model with discriminated unions, not many optional flags. :: The compiler then enforces rules.
+- Branded types :: Give same-shaped values different identities. :: `type UserId = string & { readonly brand: "UserId" }`
+- Variance :: Function parameters are checked contravariantly in strict mode; method syntax is looser. :: Prefer function property types for callbacks.
+- Module resolution :: nodenext and bundler settings change how imports resolve. :: Match the runtime you ship to.
+@@ advanced
+@ TypeScript at scale
+- Project references :: Split the code base into incrementally built projects. :: Faster builds and enforced boundaries.
+- Compile performance :: Deep conditional and recursive types slow the checker. :: Simplify; trace with --generateTrace.
+- Shared contracts :: Generate client types from OpenAPI or a schema. :: One source of truth across services.
+- Migration strategy :: allowJs, then strict flags one at a time, boundaries first. :: Never stop delivery for a rewrite.
+
++++ angular
+@@ medium
+@ Framework internals
+- Change detection :: Marks and checks views; signals allow fine-grained updates. :: Zoneless removes zone.js patching.
+- Injector hierarchy :: Environment and element injectors resolve from child up. :: Provide in a component for a private instance.
+- Hydration :: Reuse server DOM instead of re-rendering. :: Incremental hydration delays parts until needed.
+- State options :: Signals in services first; a store library for complex shared state. :: Keep server data separate from UI state.
+@@ advanced
+@ Architecture of large Angular apps
+- Domain-based structure :: Feature, UI, data-access and utility libraries. :: Forbid sideways imports between features.
+- Micro frontends :: Module or native federation loads remote parts at run time. :: Only when teams truly need independent releases.
+- Performance budget :: Lazy routes, defer blocks, image optimisation, virtual scroll. :: Track Core Web Vitals in CI.
+- Upgrade strategy :: Update one major at a time with ng update and tests. :: Stay close to supported versions.
+
++++ react
+@@ medium
+@ Rendering internals
+- Reconciliation :: Same type and key is updated; otherwise remounted. :: Fiber lets rendering be interrupted.
+- Concurrent rendering :: Urgent updates can interrupt transitions. :: Renders must be pure.
+- Why a component re-renders :: Its state changed, its parent rendered, or its context changed. :: Profile before memoising.
+- State placement :: Local, lifted, context, store, URL, server cache. :: Put it as low as possible.
+@@ advanced
+@ Architecture of large React apps
+- Rendering strategies :: CSR, SSR, static, incremental, streaming, server components. :: Choose per page by freshness and SEO.
+- Design system :: Shared tokens and accessible components, versioned. :: Reduces duplication across teams.
+- Data layer :: One place for fetching, caching and errors. :: Components should not know URLs.
+- Scaling performance :: Virtualise lists, split code, move work to the server. :: Measure with the Profiler and field data.
+- Micro frontends :: Split by business domain, share little. :: Watch duplicate React copies.
+
++++ html-css
+@@ medium
+@ Browser rendering
+- Critical rendering path :: HTML to DOM, CSS to CSSOM, layout, paint, composite. :: CSS blocks rendering; defer scripts.
+- Block formatting context :: A separate layout region. :: `display: flow-root` contains floats and margins.
+- Fluid design :: clamp(), min(), auto-fit grids and container queries. :: Fewer breakpoints.
+- ARIA rules :: Use native elements first; ARIA only adds meaning, not behaviour. :: You must add the keyboard support.
+@@ advanced
+@ CSS and web architecture
+- CSS at scale :: Layers, tokens, scoped components or utility classes. :: Pick one approach and lint it.
+- Design tokens and theming :: Semantic variables switch per theme. :: Name by purpose, not colour.
+- Accessibility compliance :: WCAG levels A, AA, AAA. :: AA is the usual legal target; test with keyboard and screen reader.
+- Delivery performance :: CDN, HTTP caching, compression, preload, image formats. :: Hash file names for long caching.
+
++++ nodejs
+@@ medium
+@ Runtime depth
+- Event loop phases :: Timers, pending, poll, check, close; microtasks between callbacks. :: Poll is where I/O waits.
+- libuv thread pool :: Four threads by default for files, DNS lookup and some crypto. :: It can become the bottleneck.
+- Async context :: AsyncLocalStorage carries request data across awaits. :: Good for trace ids.
+- Framework choice :: Express is minimal, Fastify is fast, NestJS is structured. :: Choose for team and size.
+@@ advanced
+@ Node in production architecture
+- Measuring loop lag :: Lag shows the thread is busy. :: Alert on it.
+- Horizontal scale :: Stateless processes behind a load balancer. :: Sessions and locks go to shared stores.
+- Queues for heavy work :: Accept, enqueue, process in workers. :: Keeps request latency flat.
+- Supply chain risk :: Many dependencies, install scripts, typosquats. :: Lock, audit, minimise.
+- When to choose Node :: I/O-heavy APIs, realtime, BFF. :: Poor fit for heavy computation.
+
++++ spring-boot
+@@ medium
+@ Internals
+- Bean post processors :: Wrap or modify beans after creation. :: How proxies for transactions and AOP appear.
+- Proxy types :: JDK proxies for interfaces, CGLIB subclasses otherwise. :: final and private methods are not advised.
+- Request lifecycle :: Filters, DispatcherServlet, interceptors, controller, converters, advice. :: Know where to hook.
+- MVC vs WebFlux :: Thread per request versus reactive event loop. :: With virtual threads MVC covers most cases.
+@@ advanced
+@ Designing Spring services
+- Production readiness :: Timeouts, pools, probes, graceful shutdown, metrics, tracing. :: A checklist before go-live.
+- Starter for your company :: An auto-configuration module with shared defaults. :: Standardises many services.
+- Native images :: Ahead-of-time compilation gives fast start and small memory. :: Longer builds and reflection hints.
+- Idempotent APIs :: Store request keys with the result. :: Essential for payments.
+- Zero-downtime releases :: Backward-compatible schema and APIs, readiness gates. :: Old and new run together.
+
++++ spring-security
+@@ medium
+@ Internals
+- DelegatingFilterProxy :: Bridges the servlet container to Spring's filter chain. :: Then FilterChainProxy picks a chain.
+- ProviderManager :: Tries providers that support the token type. :: Add providers for new login types.
+- Context propagation :: The security context is thread bound. :: Propagate it to async tasks.
+- Opaque vs JWT tokens :: Introspect each time, or verify locally. :: Revocation versus latency.
+@@ advanced
+@ Security architecture
+- Identity provider :: Central login, MFA and federation through OIDC or SAML. :: Do not build your own.
+- Authorisation models :: RBAC by role, ABAC by attributes, ReBAC by relationships. :: Move complex rules to a policy engine.
+- Backend for frontend :: The server keeps tokens; the browser holds only a cookie. :: Recommended for browser apps.
+- Service identity :: mTLS or workload identity, plus user context. :: Never trust the network.
+- Key rotation :: Publish keys by id in JWKS. :: Overlap old and new.
+- Multi-tenancy :: Resolve the tenant from the token and enforce it in data access. :: Test cross-tenant access.
+
++++ hibernate-jpa
+@@ medium
+@ Behaviour
+- Flush modes :: Flush happens at commit and before overlapping queries. :: Surprise SQL comes from this.
+- Projections :: Fetch only needed columns into records. :: Faster than entities for reads.
+- Id generation :: Sequences with allocation size enable batching. :: Identity disables insert batching.
+- Cache levels :: First level per session, second level shared, query cache separate. :: Cache only stable data.
+@@ advanced
+@ Persistence architecture
+- When not to use ORM :: Reports, bulk work and complex SQL. :: Use jOOQ, JDBC or native queries.
+- Aggregate design :: Load and save one consistency boundary; reference others by id. :: Avoids huge object graphs.
+- Read replicas :: Route read-only transactions elsewhere. :: Handle replication lag.
+- Multi-tenancy :: Database, schema or discriminator column. :: Isolation versus cost.
+- Connection pool maths :: Short transactions matter more than pool size. :: No remote calls inside one.

@@ -1,0 +1,118 @@
++++ database-architecture
+@@ medium
+@ Schema and transaction design
+- Entity relationship types :: One-to-one, one-to-many and many-to-many, with optionality. :: Many-to-many needs a junction table.
+- BCNF and beyond :: Every determinant is a key. :: 3NF is usually enough in practice.
+- Surrogate vs composite keys :: A single id is simple; composite keys express identity in the data. :: Junction tables suit composite keys.
+- Isolation levels :: Higher levels prevent more anomalies and cost more conflicts. :: Know your database's default.
+- Lock granularity :: Row, page and table locks; intent locks signal finer locks. :: Missing indexes can widen locking.
+- Views and stored logic :: Central rules near data, harder to version and test. :: Choose deliberately.
+@@ advanced
+@ Distribution and lifecycle
+- Leader, multi-leader, leaderless :: Where writes are accepted decides conflict behaviour. :: One leader is simplest.
+- Resharding :: Use many logical shards mapped to fewer servers. :: Moving a shard is easier than splitting data.
+- Global secondary indexes :: Indexes across shards are updated asynchronously. :: Reads may be stale.
+- Time-series and graph stores :: Built for append by time, or for relationship traversal. :: Use when that access dominates.
+- Archival and retention :: Move old data to cheaper storage and delete by policy. :: Partitioning makes it cheap.
+- Disaster recovery drills :: Restore into a clean environment and time it. :: That number is your real RTO.
+
++++ sql-plsql
+@@ medium
+@ More SQL topics
+- Set operators :: UNION, INTERSECT and MINUS or EXCEPT combine result sets with matching columns. :: UNION ALL skips the duplicate removal.
+- Anti and semi joins :: EXISTS and NOT EXISTS test presence without duplicating rows. :: Safer than IN with nulls.
+- GROUPING SETS, ROLLUP, CUBE :: Several levels of totals in one query. :: Replaces repeated unions.
+- Window frames :: ROWS counts rows; RANGE groups equal values. :: The default frame can surprise LAST_VALUE.
+```sql
+SELECT day, SUM(amt) OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS last3 FROM sales;
+```
+- Pivot and unpivot :: Turn rows into columns and back. :: Oracle has PIVOT; CASE works everywhere.
+- Dates and strings :: TRUNC, ADD_MONTHS, TO_CHAR, SUBSTR, INSTR and REGEXP_LIKE. :: Avoid functions on indexed columns in filters.
+@@ advanced
+@ Optimiser and Oracle internals
+- Access paths :: Full scan, index unique, range, skip and fast full scan. :: A full scan is right for large fractions.
+- Hints :: Force a plan when statistics cannot help. :: A last resort that ages badly.
+- SGA and PGA :: Shared memory caches blocks and plans; private memory serves sorts and sessions. :: Bind variables save the shared pool.
+- Redo and undo :: Redo replays changes; undo reverses them and serves consistent reads. :: Commit waits for redo only.
+- Materialised view refresh :: Complete or fast refresh using logs. :: Query rewrite can use them automatically.
+- Scheduler and parallel execution :: DBMS_SCHEDULER runs jobs; parallel query uses several workers. :: Parallelism helps big batches, hurts busy OLTP.
+
++++ postgresql
+@@ medium
+@ Features to know
+- Schemas and search_path :: Namespaces inside a database. :: Set it explicitly for functions.
+- Sequences and identity :: Identity columns are the standard form of serial. :: Gaps are normal.
+- Arrays and ranges :: Native types with operators and exclusion constraints. :: Ranges prevent overlapping bookings.
+```sql
+CREATE EXTENSION btree_gist;
+CREATE TABLE booking (room int, during tstzrange, EXCLUDE USING gist (room WITH =, during WITH &&));
+```
+- Foreign data wrappers :: Query other databases as tables. :: Handy, but watch network cost.
+- Extensions :: pgvector, PostGIS, pg_stat_statements and more. :: A major strength of Postgres.
+@@ advanced
+@ Internals and tuning
+- Process model :: One server process per connection with shared buffers. :: Hence the need for pooling.
+- Checkpoints :: Dirty pages are flushed periodically and WAL recycled. :: Frequent checkpoints cause IO spikes.
+- Autovacuum tuning :: Lower scale factors for big busy tables. :: Never just turn it off.
+- Planner statistics :: ANALYZE samples columns; extended statistics cover correlated ones. :: Fixes bad row estimates.
+- Serializable isolation :: Snapshot isolation plus conflict detection. :: The application must retry.
+- Index-only scans :: Need a covering index and an up-to-date visibility map. :: Vacuum matters for reads too.
+
++++ redis
+@@ medium
+@ Commands and patterns
+- Key design :: Use object:id:field and keep names short but clear. :: Predictable names make SCAN and ACLs work.
+- Sliding window limiter :: Store timestamps in a sorted set, drop old ones, count the rest. :: Exact but uses more memory.
+```shell
+ZREMRANGEBYSCORE rl:u42 0 1699999940
+ZADD rl:u42 1700000000 req-1
+ZCARD rl:u42
+EXPIRE rl:u42 60
+```
+- Delayed queue :: Score a sorted set by due time and poll for due items. :: Claim atomically with a script.
+- Keyspace notifications :: Events when keys change or expire. :: Delivery is not guaranteed.
+- ACL and TLS :: Named users limited to commands and key patterns. :: Never expose Redis to the internet.
+- Functions and scripts :: Server-side code runs atomically. :: Keep it short, it blocks everyone.
+@@ advanced
+@ Internals and operations
+- Single thread and IO threads :: Commands execute one at a time; network work can use extra threads. :: Slow commands stall all clients.
+- Encodings :: Small collections use compact encodings that convert when they grow. :: Many small hashes save memory.
+- Fork and copy-on-write :: Snapshots fork the process and writes duplicate pages. :: Leave memory headroom.
+- Split brain protection :: Require replicas to acknowledge before accepting writes. :: `min-replicas-to-write` limits loss.
+- Valkey :: An open-source fork of Redis with compatible commands. :: Licensing can affect the choice.
+
++++ mongodb
+@@ medium
+@ More features
+- TTL and partial indexes :: Expire documents automatically, or index only matching ones. :: Smaller indexes, less cleanup code.
+- Text and geospatial indexes :: Search words or find nearby points. :: Heavy search suits a search engine.
+```
+db.shops.createIndex({ location: "2dsphere" })
+db.shops.find({ location: { $near: { $geometry: { type: "Point", coordinates: [78.48, 17.38] }, $maxDistance: 2000 } } })
+```
+- Window and facet stages :: $setWindowFields ranks and totals; $facet runs several pipelines at once. :: Useful for dashboards.
+- GridFS :: Splits files larger than the document limit. :: Object storage is often better.
+- Explain plans :: Look for IXSCAN rather than COLLSCAN and compare keys examined with results. :: A high ratio means a weak index.
+@@ advanced
+@ Internals and operations
+- Document level concurrency :: WiredTiger locks per document with optimistic control. :: Hot documents still serialise.
+- Elections :: A majority elects a new primary within seconds. :: Use odd voting members.
+- Balancer and chunks :: Data ranges move between shards to even load. :: Schedule to avoid peaks.
+- Retryable writes :: Drivers safely retry once after failover. :: Still design idempotent operations.
+- Backups with point in time :: Snapshots plus the oplog. :: A replica is not a backup.
+
++++ hibernate-jpa
+@@ medium
+@ Mapping and query topics
+- Owning side and mappedBy :: Only the owning side writes the foreign key. :: Set both sides in code.
+- OneToOne with shared key :: @MapsId makes the child use the parent's key. :: Avoids an extra column and eager surprises.
+- Equality in sets :: A generated id changes on persist, breaking hash based collections. :: Use a stable key or constant hash.
+- DTO constructor queries :: Select straight into records. :: No dirty checking overhead.
+- Soft delete and filters :: Restrict rows automatically. :: Remember native queries ignore them.
+@@ advanced
+@ Behaviour under load
+- MultipleBagFetchException :: Fetching two lists at once is rejected. :: Use sets or separate queries.
+- Write ordering :: Hibernate orders inserts, updates, then deletes within a flush. :: Can cause unique violations.
+- Cache concurrency :: Read-only, nonstrict or read-write strategies. :: Clustered caches need invalidation.
+- StatelessSession :: No persistence context for bulk work. :: No cascades or dirty checking.
+- Connection release :: A connection is held for the whole transaction. :: Slow external calls starve the pool.

@@ -1,0 +1,315 @@
++++ system-design
+@@ medium
+@ Trade-offs
+- SQL or NoSQL :: Decide by access pattern, consistency and scale. :: Default to relational until a need says otherwise.
+- Push or pull :: Server sends versus client asks. :: WebSocket, SSE or polling by update rate.
+- Sync or queue :: Answer now or later. :: Queues smooth spikes and add delay.
+- Read or write optimised :: Indexes, caches and views favour reads. :: Know the read/write ratio.
+- Stateful or stateless :: State limits scaling and failover. :: Move it to stores.
+@@ advanced
+@ Staff and architect topics
+- Multi-region design :: Active-passive is simple; active-active needs conflict handling. :: Data residency may decide.
+- Cell-based architecture :: Independent copies serving subsets of users. :: Limits blast radius.
+- Backpressure and load shedding :: Reject early when saturated, by priority. :: Better than collapse.
+- Thundering herd :: Many clients retry or expire together. :: Jitter, request coalescing.
+- Capacity and cost model :: Estimate per request cost and growth. :: Architects are asked for numbers.
+- Migration without downtime :: Dual write or CDC, backfill, verify, switch, retire. :: Always keep a way back.
+
++++ software-architecture
+@@ medium
+@ Methods
+- Styles compared :: Layered, modular monolith, microservices, event-driven, serverless. :: Each trades simplicity for some quality.
+- Event storming :: Workshop mapping events, commands and boundaries. :: Finds bounded contexts.
+- Context mapping :: Shared kernel, customer-supplier, anti-corruption layer. :: Shows team dependencies.
+- RFC and review :: Write proposals and gather objections early. :: Cheaper than rework.
+@@ advanced
+@ Architect interview themes
+- ATAM :: Evaluate architecture against quality scenarios. :: Surfaces risks and trade-off points.
+- Fitness functions :: Automated tests of architectural rules and budgets. :: Stops slow erosion.
+- Platform thinking :: Paved roads that teams can use by self service. :: Reduces cognitive load.
+- Team topologies :: Stream, platform, enabling and complicated-subsystem teams. :: Design teams with the architecture.
+- Modernising legacy :: Strangle by business capability, protect with tests and ACL. :: Show value each step.
+- Influencing without authority :: Bring data, prototypes and options. :: Expect "tell me about a disagreement".
+
++++ design-patterns
+@@ medium
+@ Patterns in enterprise code
+- Repository and Unit of Work :: Collection-like access; commit changes together. :: JPA implements the second.
+- Specification :: Business rules as combinable objects. :: Good for dynamic filters.
+- Null object :: A do-nothing implementation instead of null. :: Removes checks.
+- Object pool :: Reuse expensive objects. :: Connections, not ordinary objects.
+@@ advanced
+@ Concurrency and distributed patterns
+- Producer-consumer :: A bounded queue between them. :: Gives backpressure.
+- Read-write lock and copy on write :: Many readers, rare writers. :: Choose by ratio.
+- Reactor :: One loop dispatches I/O events to handlers. :: Netty and Node.
+- Actor model :: Isolated state, messages only. :: Akka, Erlang.
+- Anti-patterns :: God object, golden hammer, lava flow, premature abstraction. :: Saying when not to use a pattern impresses.
+
++++ solid-principles
+@@ medium
+@ GRASP and package rules
+- Information expert :: Give behaviour to the class holding the data. :: Reduces coupling.
+- Pure fabrication :: Invent a service when no domain object fits. :: Keeps cohesion.
+- Stable dependencies :: Depend towards what changes less. :: No cycles between packages.
+@@ advanced
+@ SOLID at system level
+- SRP for services :: A service changes for one business reason. :: Maps to team ownership.
+- OCP for platforms :: Extend by plugins, events or configuration. :: Avoid editing the core for each client.
+- LSP for API versions :: New versions must keep old promises. :: Accept more, do not return less.
+- ISP for APIs :: Separate APIs per consumer type. :: Leads to BFF.
+- DIP in architecture :: Domain owns interfaces; infrastructure implements. :: Core of hexagonal.
+
++++ architectural-patterns
+@@ medium
+@ Integration patterns
+- Request-reply and publish-subscribe :: One answer, or many listeners. :: Pick by coupling wanted.
+- Content-based router :: Send by message content. :: Keep rules out of the broker if complex.
+- Aggregator and scatter-gather :: Fan out, then combine. :: Set a deadline for partial results.
+- Anti-corruption layer :: Translate a foreign model. :: Protects your domain.
+@@ advanced
+@ Choosing and combining
+- Data mesh :: Domains own their data as products. :: Organisational more than technical.
+- Lambda and Kappa :: Batch plus stream, or stream only. :: Kappa is simpler to maintain.
+- Zero trust architecture :: Verify every call with identity and policy. :: No trusted network.
+- Cell and bulkhead :: Partition the whole stack. :: Contains failures.
+- Decision matrix :: Score options against weighted quality attributes. :: Present two viable options and recommend one.
+
++++ microservices
+@@ medium
+@ Operating services
+- Service mesh :: Proxies handle mTLS, retries and telemetry. :: Adds operational weight.
+- Config and feature flags :: Change behaviour without redeploying. :: Version and audit them.
+- Health and readiness :: Separate liveness from ability to serve. :: Avoid cascading restarts.
+- Cache between services :: Cache replies with a TTL or events. :: Accept staleness explicitly.
+@@ advanced
+@ Architect decisions
+- Decomposition strategy :: By capability or subdomain; check transaction boundaries. :: Wrong cuts are costly.
+- Cascading failure :: Slow dependency fills pools upstream. :: Timeouts, bulkheads, shedding.
+- Data consistency choice :: Where is strong consistency truly needed? :: Keep it inside one service.
+- Orchestration engines :: Temporal or Camunda keep long workflows durable. :: Clearer than many event chains.
+- Cost of microservices :: Infrastructure, observability, on-call and latency. :: Justify with team autonomy or scale.
+- Error budgets per service :: SLOs guide release speed. :: Dependencies multiply availability.
+
++++ distributed-systems
+@@ medium
+@ Guarantees
+- Session guarantees :: Read your writes, monotonic reads and writes. :: Often enough for users.
+- Anti-entropy :: Replicas compare with Merkle trees and repair. :: Used by Dynamo-style stores.
+- Hinted handoff :: Store writes for a down replica. :: Improves write availability.
+- Hybrid logical clocks :: Physical time plus a counter. :: Order with readable timestamps.
+@@ advanced
+@ Hard problems
+- FLP and consensus :: No deterministic consensus is guaranteed to finish in a fully async system with a crash. :: Real systems use timeouts.
+- Linearizability vs serializability :: Single-object recency versus multi-object transaction order. :: Strict serializable has both.
+- Distributed transactions :: 2PC, consensus-backed commit, or sagas. :: Choose by isolation needed.
+- Exactly-once processing :: Idempotent writes plus transactional offsets. :: Ends at the system boundary.
+- Gray failure :: Partly working nodes pass health checks. :: Judge by real request success.
+- Metastable failure :: The system stays overloaded after the trigger is gone. :: Limit retries and shed load.
+
++++ messaging-event-driven
+@@ medium
+@ Design choices
+- Kafka vs RabbitMQ vs SQS :: Replayable log, flexible routing, managed queue. :: Choose by replay, routing and operations.
+- Partition count :: Sets maximum parallelism. :: Increasing later changes key placement.
+- Schema evolution :: Backward, forward and full compatibility. :: Enforce in a registry.
+- Ordering needs :: Order only per entity. :: Key by entity id.
+@@ advanced
+@ Event architecture
+- Event types :: Notification, state transfer, sourcing. :: Name which you mean.
+- Domain vs integration events :: Internal facts versus public contracts. :: Do not leak internal models.
+- Replay and reprocessing :: Rebuild views from the log. :: Side effects must be guarded.
+- Multi-region messaging :: Mirroring with duplicates and offset differences. :: Plan failover of consumers.
+- Observability of flows :: Propagate trace ids in headers. :: Otherwise flows are invisible.
+
++++ database-architecture
+@@ medium
+@ Modelling and access
+- Slowly changing dimensions :: Overwrite, or add a row with validity dates. :: Type 2 keeps history.
+- Polyglot persistence :: Each store for its strength. :: One source of truth per fact.
+- Connection management :: Pool and limit per service. :: Services times pool size must fit the database.
+- Online schema change :: Add, backfill in batches, then enforce. :: Avoid long locks.
+@@ advanced
+@ Data architecture
+- Isolation anomalies :: Dirty, non-repeatable, phantom, lost update, write skew. :: Snapshot isolation allows write skew.
+- Sharding strategy :: Range, hash, directory; plan resharding. :: Cross-shard queries are the cost.
+- CDC pipelines :: Stream the log to search, cache and warehouse. :: Avoids dual writes.
+- Warehouse, lake, lakehouse :: Structured analytics, raw files, or both with table formats. :: Choose by users and governance.
+- Data governance :: Ownership, classification, retention, deletion. :: Compliance shapes the design.
+- NewSQL :: Distributed SQL with consensus per range. :: Scale with transactions, at latency cost.
+
++++ sql-plsql
+@@ medium
+@ Query power
+- Join algorithms :: Nested loop, hash and merge. :: The optimiser picks by size and indexes.
+- Sargable predicates :: Keep the column bare so an index works. :: Use ranges instead of functions.
+- Keyset pagination :: Filter by the last key instead of offset. :: Stable and fast.
+- MERGE :: Insert, update or delete in one statement. :: Watch concurrency.
+@@ advanced
+@ Oracle and tuning at scale
+- Cost based optimiser :: Uses statistics to choose a plan. :: Stale statistics give bad plans.
+- Bind peeking and skew :: One plan may not fit all values. :: Adaptive cursor sharing helps.
+- Partitioning strategies :: Range, list, hash, composite. :: Pruning is the win.
+- Undo and ORA-01555 :: Long reads need old versions. :: Shorten queries or size undo.
+- Where logic belongs :: Database near data, application for domain rules. :: Be ready to argue both.
+
++++ redis
+@@ medium
+@ Behaviour
+- Latency sources :: Big keys, slow commands, fork for snapshots, network. :: Check SLOWLOG.
+- UNLINK vs DEL :: UNLINK frees memory in the background. :: Use for large keys.
+- Client-side caching :: The server notifies when keys change. :: Saves round trips.
+- Replication is async :: A failover can lose recent writes. :: Do not treat as strongly consistent.
+@@ advanced
+@ Redis in architecture
+- Hot key mitigation :: Local cache, key copies, read replicas. :: Find with monitoring.
+- Cluster resharding :: Slots move live; clients follow redirects. :: Use cluster-aware clients.
+- Lock limits :: Pauses can outlive a lease. :: Fencing tokens or a consensus store for safety.
+- Sizing :: Data plus overhead plus replica and fork headroom. :: Leave spare memory.
+- Cache strategy design :: Invalidation, stampede control, fallback when Redis is down. :: Protect the database.
+
++++ mongodb
+@@ medium
+@ Behaviour
+- WiredTiger cache :: Working set should fit in memory. :: Watch evictions.
+- Read and write concerns :: Trade latency for safety per operation. :: majority avoids rollback.
+- Aggregation limits :: Large sorts and groups spill to disk. :: Filter and index first.
+- Multikey index :: Indexes each array element. :: Large arrays bloat it.
+@@ advanced
+@ MongoDB in architecture
+- Shard key choice :: Cardinality, frequency, monotonic growth, query targeting. :: Scatter-gather is the penalty.
+- Causal consistency :: Sessions let you read your own writes on secondaries. :: Use with majority concerns.
+- Zone sharding :: Pin data to regions. :: Helps residency and latency.
+- When not to use :: Heavy joins and cross-entity constraints. :: Say so in interviews.
+
++++ postgresql
+@@ medium
+@ Behaviour
+- HOT updates :: Updates avoid index changes if no indexed column changes. :: Fill factor helps.
+- Transaction id wraparound :: Vacuum must freeze old rows. :: Monitor age.
+- Work memory :: Per sort or hash, per query node. :: Raising it globally can exhaust RAM.
+- Advisory locks :: Application-defined locks. :: Useful for single-runner jobs.
+@@ advanced
+@ PostgreSQL in architecture
+- High availability :: Streaming replicas with a failover manager. :: Decide on sync commit.
+- Logical replication :: Replicate chosen tables. :: Used for upgrades and integration.
+- Scaling out :: Pooling, replicas, partitioning, then sharding tools. :: In that order.
+- Zero downtime migration :: lock_timeout, concurrent index, NOT VALID constraint then validate. :: Small locks only.
+- As queue or search :: Fine at moderate scale. :: Move out when it hurts the main workload.
+
++++ cloud-devops
+@@ medium
+@ Cloud building blocks
+- Load balancer types :: Layer 4 for connections, layer 7 for HTTP rules. :: Pick by routing need.
+- Storage classes :: Hot, cool, archive. :: Lifecycle rules save money.
+- Managed or self-run :: Less control, less work. :: Count people cost.
+- Private connectivity :: Endpoints keep traffic off the internet. :: Also reduces egress risk.
+@@ advanced
+@ Cloud architecture
+- Landing zone :: Accounts or subscriptions, identity, networking and guardrails. :: Set before workloads.
+- Migration strategies :: Rehost, replatform, repurchase, refactor, retire, retain. :: Mix per application.
+- Multi-cloud :: Portability costs features and effort. :: Need a real reason.
+- Policy as code :: Block unsafe resources automatically. :: Guardrails beat reviews.
+- FinOps decisions :: Unit cost per order or user. :: Cost is a design attribute.
+
++++ docker-kubernetes
+@@ medium
+@ Scheduling and networking
+- QoS classes :: Guaranteed, Burstable, BestEffort decide eviction order. :: Set requests.
+- Affinity and spread :: Place replicas across nodes and zones. :: Avoid single points of failure.
+- Disruption budgets :: Limit voluntary evictions. :: Safe node upgrades.
+- DNS and services :: Name service.namespace resolves inside the cluster. :: kube-proxy or eBPF routes.
+@@ advanced
+@ Platform design
+- Operators and CRDs :: Encode operational knowledge in controllers. :: Extend the API.
+- Cluster autoscaling :: Adds nodes for pending pods. :: Combine with HPA or event-based scaling.
+- Multi-tenancy :: Namespaces, quotas, RBAC, policies; separate clusters for hard isolation. :: State the threat.
+- Supply chain :: Signed images, admission control, SBOM. :: Only trusted images run.
+- Databases on Kubernetes :: Possible with mature operators. :: Managed services are often simpler.
+
++++ ci-cd
+@@ medium
+@ Pipeline design
+- Reusable workflows :: One template for many services. :: Change once.
+- Test selection :: Run what changed first. :: Keep the full run before release.
+- Ephemeral environments :: One per pull request. :: Early review, cost control needed.
+- Runner security :: Untrusted pull requests must not get secrets. :: Isolate runners.
+@@ advanced
+@ Delivery architecture
+- Progressive delivery :: Canary with automatic analysis and rollback. :: Metrics decide.
+- SLSA and provenance :: Prove how an artefact was built. :: Guards the supply chain.
+- Monorepo or polyrepo :: Atomic change versus independence. :: Tooling decides.
+- Coordinated releases :: Avoid them with compatibility and flags. :: Independent deploy is the goal.
+
++++ git
+@@ medium
+@ Larger repositories
+- CODEOWNERS and protection :: Required reviews and checks on main. :: Process in the repository.
+- LFS :: Large files stored outside history. :: For binaries.
+- Sparse and partial clone :: Fetch only what you need. :: For huge repositories.
+- Signed commits :: Verify authorship. :: Useful in regulated work.
+@@ advanced
+@ Policy and recovery
+- Removing history :: Rewrite with git filter-repo, rotate secrets, coordinate clones. :: Costly; prevent instead.
+- Branching as architecture :: Release model must match deployment model. :: Long branches hide integration risk.
+- Merge queues :: Test each change against the latest main. :: Keeps main green at scale.
+
++++ testing-automation
+@@ medium
+@ Strategy
+- Testing trophy and pyramid :: Weight by where bugs appear. :: Integration often pays most for services.
+- Test data management :: Build per test, anonymise copies. :: No personal data in tests.
+- Database tests :: Real engine in containers. :: Migrations get tested too.
+- Contract tests :: Consumer expectations verified by provider. :: Replaces many end-to-end tests.
+@@ advanced
+@ Quality architecture
+- Testing in production :: Canary, shadow traffic, synthetic checks. :: With safe data.
+- Chaos engineering :: Inject failure to test a hypothesis. :: Limit blast radius.
+- Testability by design :: Ports, clocks and ids injected. :: Architecture decides test cost.
+- Quality metrics :: Escaped defects, flake rate, lead time. :: Coverage alone misleads.
+
++++ performance-engineering
+@@ medium
+@ Theory
+- Queueing effect :: Waiting grows sharply as utilisation nears 100%. :: Keep headroom.
+- Amdahl and Universal Scalability :: Serial parts and coordination limit scaling. :: More nodes can be slower.
+- Tail at scale :: Fan-out makes slow tails common. :: Hedged requests, timeouts.
+- Allocation rate :: Drives GC frequency. :: Profile allocations.
+@@ advanced
+@ Performance architecture
+- Latency budget :: Split the target across hops. :: Design to the budget.
+- SLO driven work :: Optimise what users feel and the business needs. :: Stop when met.
+- Cache hierarchy design :: Client, edge, service, database. :: State invalidation at each.
+- Async and batching trade :: Throughput up, latency per item up. :: Choose per path.
+- Capacity planning :: Load test per instance, add failure headroom. :: N+1 or N+2.
+
++++ application-security
+@@ medium
+@ Controls
+- Secure defaults :: Closed until opened. :: Fail securely.
+- Envelope encryption :: Data key encrypted by a master key in KMS. :: Easy rotation.
+- Rate limiting and bot defence :: Per identity and endpoint. :: Protects login and costly APIs.
+- Audit logs :: Append-only and access controlled. :: Needed for investigation.
+@@ advanced
+@ Security architecture
+- Defence layers :: Edge, identity, service, data, monitoring. :: Assume one fails.
+- Privacy by design :: Minimise, separate, delete. :: Laws such as GDPR and DPDP apply.
+- Compliance scope :: PCI, ISO 27001, SOC 2. :: Reduce scope by isolation and tokenisation.
+- Third-party risk :: Vendors and libraries are part of the system. :: Review and limit access.
+- Secretless workloads :: Short-lived identity instead of stored keys. :: Smaller blast radius.
+
++++ genai-rag
+@@ medium
+@ Better retrieval and prompts
+- Query rewriting :: Expand or split the question before search. :: Helps vague queries.
+- Parent-child chunks :: Search small, pass the larger section. :: Precision with context.
+- Vector indexes :: HNSW or IVF trade recall for speed. :: Tune and measure.
+- Prompt versioning :: Treat prompts as code with tests. :: Evaluate before release.
+@@ advanced
+@ GenAI architecture
+- Model gateway :: One place for routing, limits, logging and fallback. :: Avoids lock-in.
+- Semantic caching :: Reuse answers for similar questions. :: Risky across users or changing data.
+- Permission-aware RAG :: Filter before retrieval by the user's rights. :: Never rely on the model to hide data.
+- Agent guardrails :: Scoped tools, budgets, approvals, audit. :: Limit what a mistake can do.
+- Build, buy or host :: API, managed, or self-hosted open models. :: Data rules, cost and skill decide.
+- Online evaluation :: Sample and grade real traffic. :: Offline sets drift.

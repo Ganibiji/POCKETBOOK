@@ -1,0 +1,186 @@
++++ java
+@@ medium
+@ Language topics
+- Generics wildcards :: `? extends T` can be read, `? super T` can be written. :: Arrays are covariant and fail at run time; generics fail at compile time.
+- Annotations and reflection :: Metadata read at compile or run time. :: Frameworks build on it; it costs startup and safety.
+- Serialization :: Built-in Java serialization is fragile and unsafe with untrusted data. :: Prefer JSON or protobuf.
+- Inner and anonymous classes :: Non-static inner classes hold the outer instance. :: A common source of leaks.
+- Exceptions design :: Throw at the right abstraction level and keep the cause. :: Do not use exceptions for normal flow.
+- Modules (JPMS) :: Declare what a module exports and requires. :: Strong encapsulation for large code bases.
+- Iterator and Iterable :: Implement Iterable to work with for-each. :: Spliterator powers parallel streams.
+@ Concurrency topics
+- Thread states :: New, runnable, blocked, waiting, timed waiting, terminated. :: Read them in thread dumps.
+- Interrupts :: A request to stop, not a kill. :: Restore the flag when you catch InterruptedException.
+- Parallel streams :: Use the common pool. :: Only for large CPU-bound, stateless work.
+- Deadlock, livelock, starvation :: Stuck waiting, busy without progress, never scheduled. :: Fixed lock order prevents deadlock.
+@@ advanced
+@ JVM internals
+- Object layout :: Header, fields and padding; compressed references save memory. :: Millions of small objects add up.
+- Generational collection :: New objects in young space, survivors promoted. :: Premature promotion causes long pauses.
+- Safepoints :: Threads pause at safe points for some JVM work. :: Long times to safepoint add latency.
+- Escape analysis :: Objects that do not escape may avoid heap allocation. :: Small objects are often free.
+- Container awareness :: The JVM sizes heap from container limits. :: Set MaxRAMPercentage and leave room.
+- Class data sharing and AOT :: Preload class metadata to start faster. :: Useful for scaling and serverless.
+@ Advanced concurrency
+- CAS and ABA :: Atomics compare and swap; a value may change and change back. :: Stamped references detect it.
+- AbstractQueuedSynchronizer :: The base of locks, semaphores and latches. :: A queue of waiting threads plus a state.
+- ForkJoin work stealing :: Idle workers take tasks from others. :: Suits recursive divide and conquer.
+- Structured concurrency and scoped values :: Treat related tasks as one unit and pass immutable context. :: Check the preview status in your Java version.
+- False sharing :: Threads updating neighbouring fields fight over a cache line. :: LongAdder spreads counters.
+
++++ spring-boot
+@@ medium
+@ Features to know
+- Starters and BOM :: Starters group dependencies with compatible versions. :: Do not override versions casually.
+- Externalised config order :: Command line beats environment, which beats files, which beat defaults. :: Explains surprising values.
+- Jackson settings :: Control dates, unknown fields and naming. :: Keep API JSON stable.
+- Logging :: SLF4J with Logback, levels per package, structured output. :: Never log secrets.
+- DevTools and Docker Compose support :: Faster restarts and local services. :: Development only.
+- HTTP interface clients :: Declare remote calls as interfaces. :: Less boilerplate than templates.
+@ Data and messaging
+- Multiple data sources :: Define each with its own transaction manager. :: One transaction cannot span both simply.
+- Kafka and Rabbit support :: Listeners and templates with auto configuration. :: Configure error handling.
+- Batch processing :: Spring Batch reads, processes and writes in chunks with restart. :: For large scheduled jobs.
+@@ advanced
+@ Runtime and operations
+- Startup analysis :: Actuator startup endpoint and condition report. :: Find slow or unwanted beans.
+- Virtual threads impact :: Thread pools stop being the limit; connection pools become it. :: Add bulkheads.
+- Reactive with WebFlux and R2DBC :: Non-blocking end to end. :: One blocking call spoils it.
+- Custom health indicators :: Report dependency state. :: Keep liveness independent of them.
+- Micrometer observations :: One API for metrics and traces. :: Watch tag cardinality.
+- Modulith :: Verify module boundaries and publish events between modules. :: A step before services.
+- Distributed locks and schedulers :: Scheduled jobs run on every instance. :: Use ShedLock or an external scheduler.
+
++++ spring-security
+@@ medium
+@ Features to know
+- Form, basic and bearer :: Different ways to present credentials. :: Basic only over TLS and mostly for tools.
+- Remember-me :: A long-lived cookie re-authenticates the user. :: Require fresh login for sensitive actions.
+- OAuth2 login :: Let users sign in with an external provider. :: Map the external identity to your user.
+- LDAP and SAML :: Common in enterprises. :: SAML for older single sign-on.
+- MFA :: Add a second factor. :: Prefer passkeys or authenticator apps over SMS.
+- Passkeys :: Public key login bound to the site. :: Resists phishing.
+@@ advanced
+@ Design and threats
+- Authorization server :: Issues tokens, manages clients and consent. :: Use a proven product.
+- Token exchange :: Swap a user token for a narrower one for downstream calls. :: Avoids forwarding broad tokens.
+- Sender constrained tokens :: DPoP or mTLS bind a token to its holder. :: A stolen token is useless alone.
+- Object level checks :: A permission evaluator decides per record. :: Also filter queries, not only results.
+- Session vs stateless at scale :: Shared session store or signed tokens. :: Revocation is the trade.
+- Audit events :: Record authentication and denial events. :: Feed monitoring.
+
++++ nodejs
+@@ medium
+@ Features to know
+- package exports :: Control what consumers can import. :: Hides internals.
+- npm workspaces :: Several packages in one repository. :: Shared tooling.
+- Child processes :: spawn, exec, fork run other programs. :: Never build a shell command from user input.
+- Built-in test, watch and env file :: Fewer dependencies needed. :: Check your Node version.
+- Caching and queues :: Redis for cache, a queue library for jobs. :: Keep processes stateless.
+@@ advanced
+@ Internals and hardening
+- V8 heap limits :: Old space has a limit; large caches can crash the process. :: Set max-old-space-size with container limits.
+- CPU profiling :: Flame graphs show hot functions blocking the loop. :: Move them to workers.
+- AbortController everywhere :: Cancel fetches, streams and timers. :: Frees resources after client disconnect.
+- Prototype pollution :: Merging untrusted objects can change Object.prototype. :: Validate and use safe merges.
+- HTTP keep-alive and agents :: Reuse connections to upstreams. :: Set timeouts longer than the load balancer's idle time.
+- Cluster vs containers :: Cluster forks per core; orchestration scales containers. :: Usually one process per container.
+
++++ programming-fundamentals
+@@ medium
+@ Core computer science
+- Number systems :: Binary, octal, hexadecimal and two's complement. :: Overflow wraps silently in Java integers.
+- Compilation pipeline :: Lexing, parsing, type checking, code generation. :: Explains compile errors.
+- Scope and lifetime :: Where a name is visible and how long the value lives. :: Smallest scope is safest.
+- Parameter passing :: By value or by reference, depending on the language. :: Know your language's rule.
+- Sorting overview :: Simple sorts O(n²), divide and conquer O(n log n), counting sorts O(n+k). :: Library sorts are usually best.
+@@ advanced
+@ Systems thinking
+- Operating system basics :: Processes, scheduling, virtual memory, system calls. :: Context switches and page faults cost time.
+- Networking basics :: IP, ports, sockets, TCP handshake. :: Every remote call pays these.
+- Functional concepts :: Pure functions, higher-order functions, referential transparency. :: Easier reasoning and testing.
+- Type systems :: Static or dynamic, strong or weak, nominal or structural. :: A frequent interview comparison.
+- State machines :: Finite states and allowed transitions. :: Removes impossible cases.
+
++++ javascript
+@@ medium
+@ Language topics
+- Strict mode :: Rejects silent errors; modules use it automatically. :: this is undefined in plain calls.
+- Property descriptors :: writable, enumerable, configurable. :: Basis of freeze and getters.
+- Symbols :: Unique keys, used for iteration protocols. :: Hidden from normal enumeration.
+- WeakRef and FinalizationRegistry :: Hold objects without keeping them alive. :: Rarely needed.
+- Regular expressions :: Groups, flags, named captures. :: Beware catastrophic backtracking.
+- Dates and Intl :: Date is awkward; Intl formats by locale; Temporal is the newer API. :: Store UTC.
+@@ advanced
+@ Metaprogramming and platform
+- Proxy and Reflect :: Intercept object operations. :: Used by reactive frameworks.
+```
+const logged = new Proxy(target, { get(t, k, r) { console.log(k); return Reflect.get(t, k, r); } });
+```
+- Web APIs :: Streams, Broadcast Channel, IndexedDB, Service Worker. :: Enable offline and large data work.
+- Service worker caching :: Cache first, network first, stale while revalidate. :: Version and clean caches.
+- Rendering and requestAnimationFrame :: Visual updates belong in animation frames. :: Read layout before writing.
+- Memory profiling :: Heap snapshots compare retained objects. :: Look for detached nodes.
+
++++ typescript
+@@ medium
+@ Language topics
+- Enums :: Generate runtime code; literal unions often suffice. :: const enums have build tool limits.
+- Declaration merging :: Interfaces with one name combine. :: Extends library types.
+- Function this types :: Declare the expected this as a first parameter. :: Removed at compile time.
+- Optional and undefined :: exactOptionalPropertyTypes separates missing from undefined. :: Stricter contracts.
+- Decorators :: Annotate classes and members. :: Standard and legacy forms differ; Angular uses them.
+@@ advanced
+@ Type system depth
+- Excess property checks :: Fresh object literals are checked for unknown keys. :: Assigning a variable skips it.
+- Soundness gaps :: any, assertions and index access can lie. :: Lint them.
+- infer with constraints :: Extract and restrict parts of types. :: Keep it readable.
+- Template literal parsing :: Types can parse route strings. :: Powerful but slows checking.
+- Publishing libraries :: Ship ESM, declarations and correct exports. :: Test as a consumer would.
+
++++ angular
+@@ medium
+@ Features to know
+- Deferrable views :: Load parts on viewport, interaction or timer. :: Smaller initial bundle.
+- Animations and CDK :: Ready behaviours for overlays, drag and virtual scroll. :: Do not rebuild them.
+- Internationalisation :: Built-in i18n or a runtime translation library. :: Build time versus run time switch.
+- Error handling :: A global ErrorHandler plus HTTP interceptor. :: Report with context.
+- Environment configuration :: Build configurations or runtime config fetched at start. :: One artefact for all environments.
+@@ advanced
+@ Internals and migration
+- Ivy and incremental DOM :: Templates compile to instructions that update the DOM. :: Tree-shakeable runtime.
+- Signal graph :: Producers and consumers recompute lazily and only when changed. :: No glitches in derived values.
+- NgModule to standalone :: Schematics help migrate. :: Do it library by library.
+- Testing strategy :: Component harnesses, service tests and a few end-to-end. :: Harnesses hide DOM details.
+
++++ react
+@@ medium
+@ Features to know
+- Fragments and Strict Mode :: Group without DOM nodes; surface unsafe code. :: Strict Mode double invokes in development.
+- Forms libraries :: React Hook Form with schema validation. :: Fewer re-renders than controlled inputs everywhere.
+- Styling options :: CSS modules, utility classes, CSS-in-JS. :: Runtime styling costs performance.
+- Accessibility in React :: Labels, focus management, useId. :: Test with the keyboard.
+- Environment config :: Public variables are visible to users. :: No secrets in the bundle.
+@@ advanced
+@ Internals
+- Fiber :: A linked tree of units of work with priorities. :: Allows pausing and resuming.
+- Lanes and batching :: Updates carry priority and are batched. :: Explains ordering.
+- Server actions :: Call server functions from the client. :: Validate and authorise inside them.
+- Hydration mismatches :: Server and client render different output. :: Avoid time or random values in render.
+- useSyncExternalStore :: Safe subscription to outside stores. :: Prevents tearing.
+
++++ html-css
+@@ medium
+@ More HTML and CSS
+- Iframes :: Embed another page; restrict with sandbox. :: Communicate with postMessage.
+- SVG and canvas :: SVG is a scalable DOM; canvas is pixels drawn by script. :: Many elements favour canvas.
+- Logical properties :: inline and block instead of left and top. :: Right-to-left support.
+- Transforms and transitions :: Move, scale and rotate on the compositor. :: Respect reduced motion.
+- Print styles :: Media print with page rules. :: Hide navigation and keep cards together.
+@@ advanced
+@ Platform features
+- Web components :: Custom elements and shadow DOM. :: Framework independent widgets.
+- Cascade scope and layers :: @scope limits where rules apply; layers order them. :: Check browser support.
+- View transitions :: Animate between states or pages. :: Progressive enhancement.
+- Core Web Vitals causes :: Late large image, long scripts, missing dimensions. :: Map each metric to a fix.
+- Content security policy :: Restrict script sources with nonces or hashes. :: Avoid unsafe-inline.

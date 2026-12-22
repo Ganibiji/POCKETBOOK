@@ -1,0 +1,186 @@
++++ system-design
+@@ medium
+@ Networking and APIs
+- DNS resolution :: A name is resolved through resolver, root, top-level and authoritative servers, with caching at each step by TTL. :: Low TTL gives faster failover and more queries.
+- TCP, UDP and QUIC :: TCP gives ordered reliable delivery; UDP sends without guarantees; QUIC adds reliability over UDP and avoids head-of-line blocking across streams. :: HTTP/3 runs on QUIC.
+- HTTP versions :: 1.1 reuses connections, 2 multiplexes streams on one connection, 3 moves to QUIC. :: gRPC relies on HTTP/2.
+- REST, gRPC and GraphQL :: REST is resource based and cacheable, gRPC is binary and typed, GraphQL lets clients choose fields. :: Public: REST. Internal low latency: gRPC. Many client shapes: GraphQL.
+- WebSocket, SSE and long polling :: WebSocket is two-way, SSE streams server to client over HTTP, long polling holds a request open. :: Pick SSE when only the server pushes.
+- Proxies :: A forward proxy acts for clients; a reverse proxy acts for servers, doing TLS, caching and routing. :: Load balancers and gateways are reverse proxies.
+@ Storage and caching choices
+- Read replicas :: Copies serve reads while the primary takes writes. They lag behind. :: Route a user's own reads to the primary just after a write.
+- Sharding keys :: The key decides which server holds a row. It should spread load and keep related data together. :: A bad key is very costly to change.
+- Cache invalidation :: Delete or update cached values when the source changes, with a TTL as a safety net. :: Delete after the database write, not before.
+- Blob storage and CDN :: Large files live in object storage and are served from edge locations. :: Keep only metadata in the database.
+- Search engines :: An inverted index maps terms to documents and ranks matches. :: A secondary copy, never the source of truth.
+@@ advanced
+@ Reliability engineering
+- SLI, SLO and error budget :: Measure what users feel, set a target, and spend the allowed failure on change. :: When the budget is gone, prioritise reliability.
+- Redundancy levels :: N+1 survives one failure; multi-zone survives a data centre; multi-region survives a region. :: Each level multiplies cost.
+- Graceful degradation :: Turn off non-essential features to keep the core working. :: Decide which features are optional before the incident.
+- Failover :: Detect failure, promote a standby, redirect traffic, avoid two primaries. :: Untested failover should be assumed broken.
+- Overload control :: Admission control, priority queues and shedding protect goodput. :: A fast rejection is better than a slow timeout.
+- Deployment safety :: Canary, automatic rollback and feature flags limit the blast radius. :: Most outages follow a change.
+@ Data at large scale
+- Fan-out strategies :: Write-time fan-out makes reads cheap; read-time fan-out makes writes cheap. :: Mix them by follower count.
+- Global unique ids :: Database sequences, range allocation, UUIDv7 or Snowflake. :: Need sortable, short or unguessable? Choose accordingly.
+- Counting at scale :: Sharded counters, batched writes and approximate structures. :: Exact real-time counts are expensive.
+- Geo indexing :: Geohash, quadtree or S2 cells turn nearby search into prefix or cell lookups. :: Also search neighbouring cells.
+- Stream and batch processing :: Streams give low latency; batch gives complete recomputation. :: Watermarks handle late events.
+- Exactly-once money :: Idempotency key, double-entry ledger, reconciliation. :: Assume every message can arrive twice.
+
++++ software-architecture
+@@ medium
+@ Principles and styles
+- Separation of concerns :: Each part handles one kind of problem, such as UI, rules or storage. :: It lets teams change one without the others.
+- Dependency rule :: Source code depends towards the stable business core. :: Frameworks become replaceable details.
+- Synchronous vs asynchronous coupling :: A synchronous call ties availability and latency together; messaging ties only the contract. :: Async adds eventual consistency.
+- Layered style :: Simple and familiar, but changes often cross every layer. :: Fine for CRUD systems.
+- Event-driven style :: Producers emit facts and consumers react. :: Easy to extend, harder to follow end to end.
+- Pipeline and microkernel styles :: Stages transforming data, or a small core with plugins. :: Good for processing and for products with extensions.
+@ Documentation and communication
+- Views of a system :: Logical, process, development and deployment views plus scenarios (4+1). :: Different readers need different views.
+- Sequence diagrams :: Show calls over time between parts. :: The quickest way to expose a chatty or fragile design.
+- Stakeholder concerns :: Business cares about cost and time, operations about run safety, developers about change. :: Answer each in their words.
+- Non-functional requirements :: State numbers for latency, availability, throughput, recovery and retention. :: Without numbers you cannot choose.
+@@ advanced
+@ Trade-offs and evolution
+- CAP to PACELC thinking :: Even without failures you trade latency against consistency. :: State it per business operation.
+- Coupling types :: Data, temporal, deployment and domain coupling hurt in different ways. :: Name which one you are reducing.
+- Connascence :: A vocabulary for how strongly two pieces must change together. :: Weaken it as distance between pieces grows.
+- One-way and two-way doors :: Reversible decisions can be made fast; irreversible ones need study. :: Spend effort where undoing is expensive.
+- Last responsible moment :: Delay a decision until the cost of delay exceeds the value of more information. :: Not the same as avoiding it.
+- Strategic domain design :: Core, supporting and generic subdomains get different investment. :: Build the core, buy the generic.
+@ Leading architecture
+- Governance :: Guardrails, templates and automated checks beat approval boards. :: Teams stay fast and consistent.
+- Technology selection :: Criteria, prototype, operating cost, skills, exit path. :: Popularity is not a criterion.
+- Risk register :: List risks with likelihood, impact and owner. :: Review it, do not file it.
+- Cost as architecture :: Design choices fix most of the running cost. :: Present cost per user or per order.
+- Incident learning :: Blameless reviews turn failures into design changes. :: Track the actions to completion.
+
++++ architectural-patterns
+@@ medium
+@ Presentation and application patterns
+- MVP :: A presenter holds UI logic and the view stays passive. :: Easier to test than a fat view.
+- Flux and Redux :: One-way flow: action, reducer, store, view. :: Predictable state at the cost of boilerplate.
+- Front controller :: One entry point dispatches every request. :: Spring's DispatcherServlet.
+- Service layer :: A boundary defining application operations and transactions. :: Keeps controllers thin.
+- Domain model vs transaction script :: Objects with behaviour, or one procedure per request. :: Scripts suit simple rules.
+@ Integration styles
+- File transfer and shared database :: Old, simple integration with tight coupling to formats or schema. :: Avoid a shared database between services.
+- Remote procedure call :: Looks like a local call but can fail or be slow. :: Always set deadlines.
+- Messaging :: Durable asynchronous delivery between systems. :: Needs idempotent consumers.
+- Webhooks :: The provider calls your endpoint on events. :: Verify signatures and expect retries.
+- API gateway offloading :: Auth, limits, TLS and logging at the edge. :: Keep domain logic out.
+@@ advanced
+@ Resilience and data patterns
+- Retry, timeout, breaker, bulkhead :: Together they stop one failure spreading. :: Order and budgets matter.
+- Throttling and queue-based levelling :: Limit intake and let workers drain at a steady rate. :: Protects fragile dependencies.
+- Materialised view :: Precomputed data shaped for a query. :: Define how and when it refreshes.
+- Database per service :: Each service owns its schema. :: Joins become composition or projections.
+- Transactional inbox :: Record processed message ids with the work. :: The mirror of the outbox.
+- Competing consumers :: Several workers share one queue. :: Order is not preserved.
+- Claim check :: Store a large payload and send its reference. :: Keeps brokers fast.
+@ Modernisation and deployment
+- Strangler fig :: Route one capability at a time to the new system. :: Keeps delivery running.
+- Branch by abstraction :: Put an interface in front, build the new implementation behind it, switch. :: Avoids long branches.
+- Parallel run :: Run old and new and compare results. :: Use for calculations that must match.
+- Blue-green and canary as architecture :: Requires stateless services and compatible data. :: Plan for them early.
+- Static stability :: The system keeps working when a control plane is down. :: Cache what you need to run.
+
++++ design-patterns
+@@ medium
+@ Choosing creational and structural patterns
+- When to use a factory :: The exact type depends on input or configuration and callers should not care. :: Avoid it when `new` is clear enough.
+- When to use a builder :: Many optional values or a valid-state check before construction. :: Records plus a builder stay immutable.
+- When to use an adapter :: A third-party or legacy interface does not fit yours. :: It also limits how far the dependency spreads.
+- When to use a decorator :: Features combine in many ways and subclassing would explode. :: Deep stacks are hard to debug.
+- When to use a proxy :: You need lazy load, access control, caching or remoting around an object. :: Self-calls bypass Spring proxies.
+@ Choosing behavioural patterns
+- Strategy signals :: A switch on type chooses an algorithm. :: Replace it with a map of implementations.
+- State signals :: Behaviour depends on status and transitions have rules. :: Illegal transitions become impossible.
+- Observer signals :: Several parts react to one change. :: Decide about errors, order and unsubscribe.
+- Template vs strategy :: Template varies steps by inheritance; strategy swaps behaviour by composition. :: Prefer composition.
+- Command signals :: Actions must be queued, logged, retried or undone. :: The base of job queues.
+@@ advanced
+@ Patterns in frameworks
+- Dependency injection container :: A generalised factory that wires object graphs. :: Removes most hand-written singletons.
+- Interceptor chain :: Servlet filters, Angular interceptors and middleware. :: Order changes behaviour.
+- Template classes :: JdbcTemplate and RestTemplate fix resource handling and take your callback. :: Removes repeated try and close code.
+- Reactive observer :: Publishers and subscribers with backpressure. :: Reactive Streams and RxJS.
+- Double-checked locking :: Lazy singleton with a volatile field. :: The holder class idiom is simpler.
+```
+class Lazy {
+    private static class Holder { static final Lazy INSTANCE = new Lazy(); }
+    static Lazy get() { return Holder.INSTANCE; }
+}
+```
+- Immutable and copy-on-write :: Share freely; change by creating a new version. :: Removes locks for readers.
+
++++ solid-principles
+@@ medium
+@ Applying each principle
+- Finding responsibilities :: List who would ask for a change: finance, operations, UI. Each is a reason to change. :: Split along those lines.
+- Extension points :: Put them where change is frequent, not everywhere. :: Guessing wrong adds useless abstraction.
+- Contracts in LSP :: A subtype must not require more or promise less, and must keep invariants. :: Exceptions are part of the contract.
+- Role interfaces :: Name an interface after what the client needs. :: Better than one header interface per class.
+- Where interfaces live :: The consumer should own the interface it depends on. :: That is what inverts the dependency.
+@@ advanced
+@ Limits and trade-offs
+- Over-engineering :: Layers of single implementations slow reading and change. :: Start simple and refactor on evidence.
+- Functional equivalents :: A function parameter is a one-method interface. :: Strategy and DIP without classes.
+- Testability as a signal :: Hard setup usually means too many responsibilities or hidden dependencies. :: Let tests drive refactoring.
+- Architecture metrics :: Instability and abstractness show risky packages. :: Stable packages should be abstract.
+
++++ microservices
+@@ medium
+@ Design and communication
+- Bounded context mapping :: Each service speaks its own model and translates at the edges. :: Sharing entity classes couples releases.
+- API design between services :: Coarse operations that match business actions. :: Chatty calls multiply latency.
+- Backward compatibility :: Only add optional fields; consumers ignore unknown ones. :: Lets services deploy separately.
+- Service discovery :: Clients find healthy instances through a registry or platform DNS. :: Kubernetes does this for you.
+- Backend for frontend :: One API per client type that aggregates services. :: Avoids one bloated gateway.
+- Shared libraries :: Share technical utilities, not domain logic. :: Otherwise you rebuild a monolith.
+@@ advanced
+@ Data and workflow
+- Saga isolation gaps :: Other requests see half-finished sagas. :: Use pending states and semantic locks.
+- Compensation design :: Some steps cannot be undone, so order them last. :: Emails and shipments are final.
+- Event-carried state :: Services keep local copies from events. :: Less calling, more staleness.
+- Distributed queries :: Compose at run time or project into a read model. :: Reporting usually needs a separate store.
+- Zero-trust between services :: Authenticate and authorise every hop. :: A mesh helps but domain rules stay in code.
+- Platform requirements :: Automated pipeline, logging, metrics, tracing and on-call must exist first. :: Without them, do not split.
+
++++ distributed-systems
+@@ medium
+@ Communication and failure
+- Delivery semantics :: Networks allow loss and duplication, so choose what your handler tolerates. :: Idempotency is the usual answer.
+- Failure models :: Crash, omission, timing and Byzantine failures need different defences. :: Most business systems assume crash or omission.
+- Heartbeats and leases :: Silence past a limit means suspected dead; leases expire by themselves. :: Short limits cause false alarms.
+- Backoff with jitter :: Spread retries over time. :: Stops synchronised waves.
+- Clock synchronisation :: NTP keeps clocks close, not equal. :: Use monotonic clocks for durations.
+@@ advanced
+@ Protocols and algorithms
+- Raft log replication :: The leader appends, followers confirm, a majority commits. :: Elections use terms to reject old leaders.
+- Paxos :: The classic consensus protocol with proposers and acceptors. :: Raft was designed to be easier to follow.
+- Two and three phase commit :: Coordinator-based atomic commit. :: 2PC blocks; 3PC assumes timing that real networks break.
+- Merkle trees :: Hash trees find differing ranges cheaply. :: Used by replicas and by Git.
+- Gossip membership :: SWIM spreads liveness with indirect probes. :: Scales without a central monitor.
+- Rendezvous hashing :: Each key picks the node with the highest hash score. :: Simpler than a ring.
+- Coordination services :: etcd and ZooKeeper give locks, elections and config. :: Do not put high-volume data in them.
+
++++ messaging-event-driven
+@@ medium
+@ Broker features
+- Acknowledgements :: A message stays until the consumer confirms it. :: Ack after the work, not before.
+- Visibility timeout :: A taken message reappears if not acknowledged in time. :: Set it above the processing time.
+- Priority and delay :: Some brokers order by priority or deliver later. :: Kafka does neither natively.
+- Exchange and routing keys :: RabbitMQ routes through bindings. :: Change routing without changing producers.
+- Batching and compression :: Larger batches raise throughput and add a little delay. :: Tune linger and batch size.
+@@ advanced
+@ Kafka internals and operations
+- Replication and ISR :: A write is safe when the in-sync replicas have it. :: `min.insync.replicas` with `acks=all` prevents silent loss.
+- Leader election :: A partition leader is replaced from the in-sync set. :: Unclean election trades data for availability.
+- KRaft :: Kafka manages its metadata with its own consensus, without ZooKeeper. :: Simpler operation.
+- Kafka transactions :: Atomic writes across partitions plus offsets. :: Consumers must read committed.
+- Hot partitions :: One popular key overloads one consumer. :: Split the key if order allows.
+- Backlog recovery :: Add consumers up to the partition count and watch downstream capacity. :: Draining too fast can break the database.

@@ -122,5 +122,18 @@
 "5bcb34f64d875217726ce166bb072ca03deaba0e": "14",
 "81519abb035cc9633a6bac25c55bf8650d7cb844": "upi paid 250",
 "0b92a181d9e0b2ec28536473b342c3c75fb83c1a": "3 commands, view {asha=80, ravi=20}",
-"f58d31583f2c47e4fde6335de9fb0f027d1395f8": "do order\ndo payment\nundo payment\nundo order\ncancelled"
+"f58d31583f2c47e4fde6335de9fb0f027d1395f8": "do order\ndo payment\nundo payment\nundo order\ncancelled",
+"9151f8c7ce96b2f0a08e1da9c6c44ca09c476fd7": "kth largest = 5",
+"fb151c549363ee18ef460587edae2fd35115a7f9": "3",
+"a420c8c39b91eadfd8265afdc2de82e68c85a04d": "4",
+"e7c7df0d0b9a4a49255531ad148ddaabcfb72c9c": "[0, 3, 1, 4]",
+"a532ed3364a570466a168411ae428cf6c1c580d1": "[0, 1, 2, 3]",
+"32d309b64ab05dd285bbb90616d03e75d590aa53": "true false",
+"ca93408e1c200381b43ec19a4513240586d0792b": "3",
+"e6c459c48a3667d46fd7b3e7739e60369f72709a": "true false",
+"3153ee53b63c6a45b975d37e9422f5c883707f45": "[1, 6][8, 10]",
+"01e70d1465528a91815e6500af5830ab6930ec67": "[5, 5, 6, 6, -1]",
+"1ea4c06231def98f0f684a3b9b8ac5183a98b833": "9",
+"e520b1415869afaa49fdfe8d7f4a0a440fe7bdfd": "3",
+"ac02addd682ced63f2ac7008b1822c670645007f": "3"
 }

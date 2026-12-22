@@ -277,7 +277,7 @@ body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
   .chapter{break-before:page}
   body .card .secret{display:block!important}
 }
-</style>
+.side li.level{margin:12px 4px 5px;padding-top:9px;border-top:2px solid var(--line);color:var(--blue);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}.levelhead{margin:30px 0 -6px;padding-top:12px;border-top:2px solid var(--line);color:var(--blue);font-weight:800;font-size:15px;letter-spacing:.08em;text-transform:uppercase}</style>
 </head>
 <body data-look="studio" data-mode="light">
 <svg style="display:none">
@@ -307,7 +307,7 @@ body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
 <header class="bar">
   <button type="button" class="tool" id="menu" title="Show or hide chapters" aria-label="Show or hide chapters"><svg><use href="#i-menu"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo"><svg><use href="#i-code"/></svg></span><span>DSA Java Pocket Book</span></a>
-  <nav class="mainnav" aria-label="Main"><a href="cheatsheet.html">Cheat Sheet</a><a href="../index.html">All subjects</a></nav>
+  <nav class="mainnav" aria-label="Main"><a href="pocket-book.html" id="navBook" class="active" aria-current="page">Pocket Book</a><a href="pocket-book.html#statements" id="navStmt">Problem Statements</a><a href="pocket-book.html#patterns" id="navPat">Patterns</a><a href="cheatsheet.html">Cheat Sheet</a><a href="../index.html">All subjects</a></nav>
   <span class="break"></span>
   <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="q" placeholder="Search topics, programs, LeetCode number... (e.g. cycle, BST, 41)" aria-label="Search programs"><kbd>/</kbd></label>
   <div class="theme" role="group" aria-label="Colour theme">
@@ -331,7 +331,7 @@ body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
   <div class="sidehead"><a href="#top"><svg><use href="#i-chart"/></svg>Top</a><button type="button" id="closeSide" aria-label="Hide chapters"><svg><use href="#i-close"/></svg></button></div>
   <a class="sidestmt" href="#statements" data-view="statements"><svg><use href="#i-list"/></svg>Problem Statements</a>
   <a class="sidestmt" href="#patterns" data-view="patterns"><svg><use href="#i-bulb"/></svg>Patterns</a>
-  <ol><li style="--a:#4f46e5"><a href="#ch1"><span class="idx">1</span><span class="name">Programming &amp; Java Fundamentals</span><span class="count">5</span></a></li><li style="--a:#0d9488"><a href="#ch2"><span class="idx">2</span><span class="name">Introduction to Recursion</span><span class="count">4</span></a></li><li style="--a:#db2777"><a href="#ch3"><span class="idx">3</span><span class="name">Level 1 Questions</span><span class="count">8</span></a></li><li style="--a:#ea580c"><a href="#ch4"><span class="idx">4</span><span class="name">Array Questions</span><span class="count">10</span></a></li><li style="--a:#7c3aed"><a href="#ch5"><span class="idx">5</span><span class="name">Subsets, Subsequences, Strings</span><span class="count">4</span></a></li><li style="--a:#0284c7"><a href="#ch6"><span class="idx">6</span><span class="name">Backtracking and Maze Problems</span><span class="count">7</span></a></li><li style="--a:#16a34a"><a href="#ch7"><span class="idx">7</span><span class="name">Linked Lists: Singly, Doubly and Circular</span><span class="count">7</span></a></li><li style="--a:#e11d48"><a href="#ch8"><span class="idx">8</span><span class="name">Linked List Interview Questions</span><span class="count">12</span></a></li><li style="--a:#b45309"><a href="#ch9"><span class="idx">9</span><span class="name">Stacks and Queues</span><span class="count">6</span></a></li><li style="--a:#4f46e5"><a href="#ch10"><span class="idx">10</span><span class="name">Stack and Queue Interview Questions</span><span class="count">3</span></a></li><li style="--a:#0d9488"><a href="#ch11"><span class="idx">11</span><span class="name">N-Queens, N-Knights and Sudoku</span><span class="count">3</span></a></li><li style="--a:#db2777"><a href="#ch12"><span class="idx">12</span><span class="name">Binary Trees, BST, AVL and Segment Trees</span><span class="count">15</span></a></li><li style="--a:#ea580c"><a href="#ch13"><span class="idx">13</span><span class="name">Binary Tree Interview Questions</span><span class="count">26</span></a></li><li style="--a:#7c3aed"><a href="#ch14"><span class="idx">14</span><span class="name">Binary Search</span><span class="count">4</span></a></li><li style="--a:#0284c7"><a href="#ch15"><span class="idx">15</span><span class="name">Binary Search Interview Questions</span><span class="count">13</span></a></li><li style="--a:#16a34a"><a href="#ch16"><span class="idx">16</span><span class="name">Binary Search in 2D Arrays and Basic Sorts</span><span class="count">5</span></a></li><li style="--a:#e11d48"><a href="#ch17"><span class="idx">17</span><span class="name">Linear Search and Cycle Sort</span><span class="count">15</span></a></li></ol>
+  <ol><li style="--a:#4f46e5"><a href="#ch1"><span class="idx">1</span><span class="name">Programming &amp; Java Fundamentals</span><span class="count">5</span></a></li><li style="--a:#0d9488"><a href="#ch2"><span class="idx">2</span><span class="name">Introduction to Recursion</span><span class="count">4</span></a></li><li style="--a:#db2777"><a href="#ch3"><span class="idx">3</span><span class="name">Level 1 Questions</span><span class="count">8</span></a></li><li style="--a:#ea580c"><a href="#ch4"><span class="idx">4</span><span class="name">Array Questions</span><span class="count">10</span></a></li><li style="--a:#7c3aed"><a href="#ch5"><span class="idx">5</span><span class="name">Subsets, Subsequences, Strings</span><span class="count">4</span></a></li><li style="--a:#0284c7"><a href="#ch6"><span class="idx">6</span><span class="name">Backtracking and Maze Problems</span><span class="count">7</span></a></li><li style="--a:#16a34a"><a href="#ch7"><span class="idx">7</span><span class="name">Linked Lists: Singly, Doubly and Circular</span><span class="count">7</span></a></li><li style="--a:#e11d48"><a href="#ch8"><span class="idx">8</span><span class="name">Linked List Interview Questions</span><span class="count">12</span></a></li><li style="--a:#b45309"><a href="#ch9"><span class="idx">9</span><span class="name">Stacks and Queues</span><span class="count">6</span></a></li><li style="--a:#4f46e5"><a href="#ch10"><span class="idx">10</span><span class="name">Stack and Queue Interview Questions</span><span class="count">3</span></a></li><li style="--a:#0d9488"><a href="#ch11"><span class="idx">11</span><span class="name">N-Queens, N-Knights and Sudoku</span><span class="count">3</span></a></li><li style="--a:#db2777"><a href="#ch12"><span class="idx">12</span><span class="name">Binary Trees, BST, AVL and Segment Trees</span><span class="count">15</span></a></li><li style="--a:#ea580c"><a href="#ch13"><span class="idx">13</span><span class="name">Binary Tree Interview Questions</span><span class="count">26</span></a></li><li style="--a:#7c3aed"><a href="#ch14"><span class="idx">14</span><span class="name">Binary Search</span><span class="count">4</span></a></li><li style="--a:#0284c7"><a href="#ch15"><span class="idx">15</span><span class="name">Binary Search Interview Questions</span><span class="count">13</span></a></li><li style="--a:#16a34a"><a href="#ch16"><span class="idx">16</span><span class="name">Binary Search in 2D Arrays and Basic Sorts</span><span class="count">5</span></a></li><li style="--a:#e11d48"><a href="#ch17"><span class="idx">17</span><span class="name">Linear Search and Cycle Sort</span><span class="count">15</span></a></li><li class="level">Medium</li><li style="--a:#b45309"><a href="#ch18"><span class="idx">18</span><span class="name">Heaps, hashing and windows</span><span class="count">3</span></a></li><li style="--a:#4f46e5"><a href="#ch19"><span class="idx">19</span><span class="name">Intervals, stacks and search</span><span class="count">2</span></a></li><li class="level">Advanced</li><li style="--a:#0d9488"><a href="#ch20"><span class="idx">20</span><span class="name">Graphs and dynamic programming</span><span class="count">5</span></a></li><li style="--a:#db2777"><a href="#ch21"><span class="idx">21</span><span class="name">More dynamic programming and greedy</span><span class="count">3</span></a></li></ol>
 </nav>
 
 <main id="top">
@@ -15281,7 +15281,329 @@ q.add(root);
 }</pre><p class="warn"><b>Watch out:</b> Fix the lower node&#x27;s height before the upper one after a rotation.</p><details><summary>Practise these</summary><div class="chips"><button type="button" data-key="t12-9/AvlRotations"><b>78</b> AVL trees: balance and rotations</button><button type="button" data-key="t12-10/AvlExamples"><b>79</b> AVL insertion examples</button><button type="button" data-key="t12-11/AvlHeight"><b>80</b> AVL tree code</button><button type="button" data-key="t12-12/SegmentIdea"><b>81</b> Segment trees: range queries and updates</button><button type="button" data-key="t12-13/SegmentTreeDemo"><b>82</b> Segment tree code</button></div></details></article><article class="pcard" id="p-basics"><h3><span class="no">17</span>Java basics (not a pattern)<small>7 problems</small></h3><p class="clues"><span>language features</span><span>references</span><span>big numbers</span></p><p><b>Confirm:</b> Is this about how Java works rather than an algorithm?</p><p class="rem"><b>Remember:</b> References point, primitives copy, big values need BigInteger or BigDecimal.</p><pre><i class="k">int</i> m = s + (e - s) / <i class="n">2</i>;                       <i class="c">// no overflow</i>
 BigInteger f = BigInteger.ONE;                 <i class="c">// beyond long</i>
 BigDecimal d = <i class="k">new</i> BigDecimal(<i class="s">"0.04"</i>);         <i class="c">// exact decimals</i></pre><p class="warn"><b>Watch out:</b> == compares references for objects. Use equals().</p><details><summary>Practise these</summary><div class="chips"><button type="button" data-key="t1-1/Paradigms"><b>1</b> Types of programming languages</button><button type="button" data-key="t1-2/StackHeapDemo"><b>2</b> Memory: stack, heap and references</button><button type="button" data-key="t1-3/SalaryBonus"><b>3</b> Flowcharts and pseudocode</button><button type="button" data-key="t1-4/PrimeCheck"><b>4</b> Prime number: flowchart to optimized pseudocode</button><button type="button" data-key="t1-5/HelloJvm"><b>5</b> How Java runs: JDK, JRE, JVM, JIT</button><button type="button" data-key="t12-14/BigIntegerDemo"><b>83</b> BigInteger</button><button type="button" data-key="t12-15/BigDecimalDemo"><b>84</b> BigDecimal</button></div></details></article></div></div>
-  <p id="none" class="hidden">Nothing matches. Clear the search or switch off the filter buttons.</p>
+  <section class="chapter" id="ch18" style="--a:#b45309"><div class="levelhead">Medium</div><h2><svg><use href="#i-book"/></svg>Heaps, hashing and windows</h2><div class="grid"><article class="card" data-key="Heaps, hashing and windows/Top K elements"><header><span class="no">148</span><h3>Top K elements<small>min heap of size K</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Keep only the K best seen so far.</span></p><p class="keyline">O(n log k) time, O(k) space.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> heap = <i class="k">new</i> PriorityQueue&lt;Integer&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> x : <i class="k">new</i> <i class="k">int</i>[]{<i class="n">5</i>, <i class="n">1</i>, <i class="n">9</i>, <i class="n">3</i>, <i class="n">7</i>}) { heap.add(x); <i class="k">if</i> (heap.size() &gt; <i class="n">3</i>) heap.poll(); }</span>
+<span>        System.out.println(<i class="s">"kth largest = "</i> + heap.peek());</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>kth largest = 5</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> heap = <i class="k">new</i> PriorityQueue&lt;Integer&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> x : <i class="k">new</i> <i class="k">int</i>[]{<i class="n">5</i>, <i class="n">1</i>, <i class="n">9</i>, <i class="n">3</i>, <i class="n">7</i>}) { heap.add(x); <i class="k">if</i> (heap.size() &gt; <i class="n">3</i>) heap.poll(); }</span>
+<span>        System.out.println(<i class="s">"kth largest = "</i> + heap.peek());</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Keep only the K best seen so far.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Heaps, hashing and windows/Longest substring without repeats"><header><span class="no">149</span><h3>Longest substring without repeats<small>sliding window</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Move the left edge past the last copy of the letter.</span></p><p class="keyline">O(n) time.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> last = <i class="k">new</i> HashMap&lt;Character, Integer&gt;();</span>
+<span>        String s = <i class="s">"abcabcbb"</i>;</span>
+<span>        <i class="k">int</i> best = <i class="n">0</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> r = <i class="n">0</i>, l = <i class="n">0</i>; r &lt; s.length(); r++) {</span>
+<span>            Integer p = last.put(s.charAt(r), r);</span>
+<span>            <i class="k">if</i> (p != <i class="k">null</i>) l = Math.max(l, p + <i class="n">1</i>);</span>
+<span>            best = Math.max(best, r - l + <i class="n">1</i>);</span>
+<span>        }</span>
+<span>        System.out.println(best);</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>3</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> last = <i class="k">new</i> HashMap&lt;Character, Integer&gt;();</span>
+<span>        String s = <i class="s">"abcabcbb"</i>;</span>
+<span>        <i class="k">int</i> best = <i class="n">0</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> r = <i class="n">0</i>, l = <i class="n">0</i>; r &lt; s.length(); r++) {</span>
+<span>            Integer p = last.put(s.charAt(r), r);</span>
+<span>            <i class="k">if</i> (p != <i class="k">null</i>) l = Math.max(l, p + <i class="n">1</i>);</span>
+<span>            best = Math.max(best, r - l + <i class="n">1</i>);</span>
+<span>        }</span>
+<span>        System.out.println(best);</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Move the left edge past the last copy of the letter.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Heaps, hashing and windows/Prefix sum with map"><header><span class="no">150</span><h3>Prefix sum with map<small>count subarrays</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>A subarray sums to k when two prefixes differ by k.</span></p><p class="keyline">Works with negatives.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> seen = <i class="k">new</i> HashMap&lt;Integer, Integer&gt;(Map.of(<i class="n">0</i>, <i class="n">1</i>));</span>
+<span>        <i class="k">int</i> sum = <i class="n">0</i>, count = <i class="n">0</i>, k = <i class="n">3</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> x : <i class="k">new</i> <i class="k">int</i>[]{<i class="n">1</i>, <i class="n">2</i>, <i class="n">1</i>, <i class="n">2</i>, <i class="n">1</i>}) {</span>
+<span>            sum += x;</span>
+<span>            count += seen.getOrDefault(sum - k, <i class="n">0</i>);</span>
+<span>            seen.merge(sum, <i class="n">1</i>, Integer::sum);</span>
+<span>        }</span>
+<span>        System.out.println(count);</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>4</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> seen = <i class="k">new</i> HashMap&lt;Integer, Integer&gt;(Map.of(<i class="n">0</i>, <i class="n">1</i>));</span>
+<span>        <i class="k">int</i> sum = <i class="n">0</i>, count = <i class="n">0</i>, k = <i class="n">3</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> x : <i class="k">new</i> <i class="k">int</i>[]{<i class="n">1</i>, <i class="n">2</i>, <i class="n">1</i>, <i class="n">2</i>, <i class="n">1</i>}) {</span>
+<span>            sum += x;</span>
+<span>            count += seen.getOrDefault(sum - k, <i class="n">0</i>);</span>
+<span>            seen.merge(sum, <i class="n">1</i>, Integer::sum);</span>
+<span>        }</span>
+<span>        System.out.println(count);</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">A subarray sums to k when two prefixes differ by k.</p></template></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch19" style="--a:#4f46e5"><h2><svg><use href="#i-book"/></svg>Intervals, stacks and search</h2><div class="grid"><article class="card" data-key="Intervals, stacks and search/Merge intervals"><header><span class="no">151</span><h3>Merge intervals<small>sort then sweep</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Sort by start and extend the last interval.</span></p><p class="keyline">O(n log n).</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][] <i class="k">in</i> = {{<i class="n">8</i>, <i class="n">10</i>}, {<i class="n">1</i>, <i class="n">3</i>}, {<i class="n">2</i>, <i class="n">6</i>}};</span>
+<span>        Arrays.sort(<i class="k">in</i>, (a, b) -&gt; a[<i class="n">0</i>] - b[<i class="n">0</i>]);</span>
+<span>        <i class="k">var</i> out = <i class="k">new</i> ArrayList&lt;<i class="k">int</i>[]&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i>[] i : <i class="k">in</i>)</span>
+<span>            <i class="k">if</i> (out.isEmpty() || out.getLast()[<i class="n">1</i>] &lt; i[<i class="n">0</i>]) out.add(i);</span>
+<span>            <i class="k">else</i> out.getLast()[<i class="n">1</i>] = Math.max(out.getLast()[<i class="n">1</i>], i[<i class="n">1</i>]);</span>
+<span>        out.forEach(i -&gt; System.out.print(Arrays.toString(i)));</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>[1, 6][8, 10]</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][] <i class="k">in</i> = {{<i class="n">8</i>, <i class="n">10</i>}, {<i class="n">1</i>, <i class="n">3</i>}, {<i class="n">2</i>, <i class="n">6</i>}};</span>
+<span>        Arrays.sort(<i class="k">in</i>, (a, b) -&gt; a[<i class="n">0</i>] - b[<i class="n">0</i>]);</span>
+<span>        <i class="k">var</i> out = <i class="k">new</i> ArrayList&lt;<i class="k">int</i>[]&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i>[] i : <i class="k">in</i>)</span>
+<span>            <i class="k">if</i> (out.isEmpty() || out.getLast()[<i class="n">1</i>] &lt; i[<i class="n">0</i>]) out.add(i);</span>
+<span>            <i class="k">else</i> out.getLast()[<i class="n">1</i>] = Math.max(out.getLast()[<i class="n">1</i>], i[<i class="n">1</i>]);</span>
+<span>        out.forEach(i -&gt; System.out.print(Arrays.toString(i)));</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Sort by start and extend the last interval.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Intervals, stacks and search/Next greater element"><header><span class="no">152</span><h3>Next greater element<small>monotonic stack</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Keep indexes still waiting for a bigger value.</span></p><p class="keyline">Each element is pushed and popped once: O(n).</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[] a = {<i class="n">2</i>, <i class="n">1</i>, <i class="n">5</i>, <i class="n">3</i>, <i class="n">6</i>}, res = <i class="k">new</i> <i class="k">int</i>[a.length];</span>
+<span>        Arrays.fill(res, -<i class="n">1</i>);</span>
+<span>        <i class="k">var</i> st = <i class="k">new</i> ArrayDeque&lt;Integer&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; a.length; i++) {</span>
+<span>            <i class="k">while</i> (!st.isEmpty() &amp;&amp; a[st.peek()] &lt; a[i]) res[st.pop()] = a[i];</span>
+<span>            st.push(i);</span>
+<span>        }</span>
+<span>        System.out.println(Arrays.toString(res));</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>[5, 5, 6, 6, -1]</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[] a = {<i class="n">2</i>, <i class="n">1</i>, <i class="n">5</i>, <i class="n">3</i>, <i class="n">6</i>}, res = <i class="k">new</i> <i class="k">int</i>[a.length];</span>
+<span>        Arrays.fill(res, -<i class="n">1</i>);</span>
+<span>        <i class="k">var</i> st = <i class="k">new</i> ArrayDeque&lt;Integer&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; a.length; i++) {</span>
+<span>            <i class="k">while</i> (!st.isEmpty() &amp;&amp; a[st.peek()] &lt; a[i]) res[st.pop()] = a[i];</span>
+<span>            st.push(i);</span>
+<span>        }</span>
+<span>        System.out.println(Arrays.toString(res));</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Keep indexes still waiting for a bigger value.</p></template></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch20" style="--a:#0d9488"><div class="levelhead">Advanced</div><h2><svg><use href="#i-book"/></svg>Graphs and dynamic programming</h2><div class="grid"><article class="card" data-key="Graphs and dynamic programming/Dijkstra"><header><span class="no">153</span><h3>Dijkstra<small>shortest path with weights</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Always expand the closest unvisited node.</span></p><p class="keyline">O((V + E) log V); no negative edges.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][][] g = {{{<i class="n">1</i>, <i class="n">4</i>}, {<i class="n">2</i>, <i class="n">1</i>}}, {{<i class="n">3</i>, <i class="n">1</i>}}, {{<i class="n">1</i>, <i class="n">2</i>}, {<i class="n">3</i>, <i class="n">5</i>}}, {}};</span>
+<span>        <i class="k">int</i>[] d = {<i class="n">0</i>, 1_000_000, 1_000_000, 1_000_000};</span>
+<span>        <i class="k">var</i> q = <i class="k">new</i> PriorityQueue&lt;<i class="k">int</i>[]&gt;((a, b) -&gt; a[<i class="n">1</i>] - b[<i class="n">1</i>]);</span>
+<span>        q.add(<i class="k">new</i> <i class="k">int</i>[]{<i class="n">0</i>, <i class="n">0</i>});</span>
+<span>        <i class="k">while</i> (!q.isEmpty()) {</span>
+<span>            <i class="k">int</i>[] c = q.poll();</span>
+<span>            <i class="k">if</i> (c[<i class="n">1</i>] &gt; d[c[<i class="n">0</i>]]) <i class="k">continue</i>;</span>
+<span>            <i class="k">for</i> (<i class="k">int</i>[] e : g[c[<i class="n">0</i>]])</span>
+<span>                <i class="k">if</i> (c[<i class="n">1</i>] + e[<i class="n">1</i>] &lt; d[e[<i class="n">0</i>]]) { d[e[<i class="n">0</i>]] = c[<i class="n">1</i>] + e[<i class="n">1</i>]; q.add(<i class="k">new</i> <i class="k">int</i>[]{e[<i class="n">0</i>], d[e[<i class="n">0</i>]]}); }</span>
+<span>        }</span>
+<span>        System.out.println(Arrays.toString(d));</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>[0, 3, 1, 4]</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][][] g = {{{<i class="n">1</i>, <i class="n">4</i>}, {<i class="n">2</i>, <i class="n">1</i>}}, {{<i class="n">3</i>, <i class="n">1</i>}}, {{<i class="n">1</i>, <i class="n">2</i>}, {<i class="n">3</i>, <i class="n">5</i>}}, {}};</span>
+<span>        <i class="k">int</i>[] d = {<i class="n">0</i>, 1_000_000, 1_000_000, 1_000_000};</span>
+<span>        <i class="k">var</i> q = <i class="k">new</i> PriorityQueue&lt;<i class="k">int</i>[]&gt;((a, b) -&gt; a[<i class="n">1</i>] - b[<i class="n">1</i>]);</span>
+<span>        q.add(<i class="k">new</i> <i class="k">int</i>[]{<i class="n">0</i>, <i class="n">0</i>});</span>
+<span>        <i class="k">while</i> (!q.isEmpty()) {</span>
+<span>            <i class="k">int</i>[] c = q.poll();</span>
+<span>            <i class="k">if</i> (c[<i class="n">1</i>] &gt; d[c[<i class="n">0</i>]]) <i class="k">continue</i>;</span>
+<span>            <i class="k">for</i> (<i class="k">int</i>[] e : g[c[<i class="n">0</i>]])</span>
+<span>                <i class="k">if</i> (c[<i class="n">1</i>] + e[<i class="n">1</i>] &lt; d[e[<i class="n">0</i>]]) { d[e[<i class="n">0</i>]] = c[<i class="n">1</i>] + e[<i class="n">1</i>]; q.add(<i class="k">new</i> <i class="k">int</i>[]{e[<i class="n">0</i>], d[e[<i class="n">0</i>]]}); }</span>
+<span>        }</span>
+<span>        System.out.println(Arrays.toString(d));</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Always expand the closest unvisited node.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Graphs and dynamic programming/Topological sort"><header><span class="no">154</span><h3>Topological sort<small>order with dependencies</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Take nodes with no remaining prerequisites.</span></p><p class="keyline">If not all are taken there is a cycle. Used by build tools.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][] next = {{<i class="n">1</i>, <i class="n">2</i>}, {<i class="n">3</i>}, {<i class="n">3</i>}, {}};</span>
+<span>        <i class="k">int</i>[] <i class="k">in</i> = <i class="k">new</i> <i class="k">int</i>[<i class="n">4</i>];</span>
+<span>        <i class="k">for</i> (<i class="k">int</i>[] l : next) <i class="k">for</i> (<i class="k">int</i> v : l) <i class="k">in</i>[v]++;</span>
+<span>        <i class="k">var</i> q = <i class="k">new</i> ArrayDeque&lt;Integer&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; <i class="n">4</i>; i++) <i class="k">if</i> (<i class="k">in</i>[i] == <i class="n">0</i>) q.add(i);</span>
+<span>        <i class="k">var</i> <i class="k">order</i> = <i class="k">new</i> ArrayList&lt;Integer&gt;();</span>
+<span>        <i class="k">while</i> (!q.isEmpty()) {</span>
+<span>            <i class="k">int</i> u = q.poll(); <i class="k">order</i>.add(u);</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> v : next[u]) <i class="k">if</i> (--<i class="k">in</i>[v] == <i class="n">0</i>) q.add(v);</span>
+<span>        }</span>
+<span>        System.out.println(<i class="k">order</i>);</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>[0, 1, 2, 3]</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][] next = {{<i class="n">1</i>, <i class="n">2</i>}, {<i class="n">3</i>}, {<i class="n">3</i>}, {}};</span>
+<span>        <i class="k">int</i>[] <i class="k">in</i> = <i class="k">new</i> <i class="k">int</i>[<i class="n">4</i>];</span>
+<span>        <i class="k">for</i> (<i class="k">int</i>[] l : next) <i class="k">for</i> (<i class="k">int</i> v : l) <i class="k">in</i>[v]++;</span>
+<span>        <i class="k">var</i> q = <i class="k">new</i> ArrayDeque&lt;Integer&gt;();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; <i class="n">4</i>; i++) <i class="k">if</i> (<i class="k">in</i>[i] == <i class="n">0</i>) q.add(i);</span>
+<span>        <i class="k">var</i> <i class="k">order</i> = <i class="k">new</i> ArrayList&lt;Integer&gt;();</span>
+<span>        <i class="k">while</i> (!q.isEmpty()) {</span>
+<span>            <i class="k">int</i> u = q.poll(); <i class="k">order</i>.add(u);</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> v : next[u]) <i class="k">if</i> (--<i class="k">in</i>[v] == <i class="n">0</i>) q.add(v);</span>
+<span>        }</span>
+<span>        System.out.println(<i class="k">order</i>);</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Take nodes with no remaining prerequisites.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Graphs and dynamic programming/Union-find"><header><span class="no">155</span><h3>Union-find<small>connectivity</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Each set has a root; compress paths as you search.</span></p><p class="keyline">Nearly O(1) per operation.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">int</i>[] p = {<i class="n">0</i>, <i class="n">1</i>, <i class="n">2</i>, <i class="n">3</i>, <i class="n">4</i>};</span>
+<span>    <i class="k">static</i> <i class="k">int</i> find(<i class="k">int</i> x) { <i class="k">return</i> p[x] == x ? x : (p[x] = find(p[x])); }</span>
+<span>    <i class="k">static</i> <i class="k">void</i> union(<i class="k">int</i> a, <i class="k">int</i> b) { p[find(a)] = find(b); }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        union(<i class="n">0</i>, <i class="n">1</i>); union(<i class="n">3</i>, <i class="n">4</i>); union(<i class="n">1</i>, <i class="n">4</i>);</span>
+<span>        System.out.println((find(<i class="n">0</i>) == find(<i class="n">3</i>)) + <i class="s">" "</i> + (find(<i class="n">0</i>) == find(<i class="n">2</i>)));</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>true false</code></p><template class="src"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">int</i>[] p = {<i class="n">0</i>, <i class="n">1</i>, <i class="n">2</i>, <i class="n">3</i>, <i class="n">4</i>};</span>
+<span>    <i class="k">static</i> <i class="k">int</i> find(<i class="k">int</i> x) { <i class="k">return</i> p[x] == x ? x : (p[x] = find(p[x])); }</span>
+<span>    <i class="k">static</i> <i class="k">void</i> union(<i class="k">int</i> a, <i class="k">int</i> b) { p[find(a)] = find(b); }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        union(<i class="n">0</i>, <i class="n">1</i>); union(<i class="n">3</i>, <i class="n">4</i>); union(<i class="n">1</i>, <i class="n">4</i>);</span>
+<span>        System.out.println((find(<i class="n">0</i>) == find(<i class="n">3</i>)) + <i class="s">" "</i> + (find(<i class="n">0</i>) == find(<i class="n">2</i>)));</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Each set has a root; compress paths as you search.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Graphs and dynamic programming/Coin change"><header><span class="no">156</span><h3>Coin change<small>bottom-up DP</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Best for an amount builds on smaller amounts.</span></p><p class="keyline">Define state, transition, base case.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i> amt = <i class="n">11</i>;</span>
+<span>        <i class="k">int</i>[] dp = <i class="k">new</i> <i class="k">int</i>[amt + <i class="n">1</i>];</span>
+<span>        Arrays.fill(dp, amt + <i class="n">1</i>);</span>
+<span>        dp[<i class="n">0</i>] = <i class="n">0</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> a = <i class="n">1</i>; a &lt;= amt; a++)</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> c : <i class="k">new</i> <i class="k">int</i>[]{<i class="n">1</i>, <i class="n">2</i>, <i class="n">5</i>})</span>
+<span>                <i class="k">if</i> (c &lt;= a) dp[a] = Math.min(dp[a], dp[a - c] + <i class="n">1</i>);</span>
+<span>        System.out.println(dp[amt]);</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>3</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i> amt = <i class="n">11</i>;</span>
+<span>        <i class="k">int</i>[] dp = <i class="k">new</i> <i class="k">int</i>[amt + <i class="n">1</i>];</span>
+<span>        Arrays.fill(dp, amt + <i class="n">1</i>);</span>
+<span>        dp[<i class="n">0</i>] = <i class="n">0</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> a = <i class="n">1</i>; a &lt;= amt; a++)</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> c : <i class="k">new</i> <i class="k">int</i>[]{<i class="n">1</i>, <i class="n">2</i>, <i class="n">5</i>})</span>
+<span>                <i class="k">if</i> (c &lt;= a) dp[a] = Math.min(dp[a], dp[a - c] + <i class="n">1</i>);</span>
+<span>        System.out.println(dp[amt]);</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Best for an amount builds on smaller amounts.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Graphs and dynamic programming/Trie"><header><span class="no">157</span><h3>Trie<small>prefix search</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>A tree of characters shared by words.</span></p><p class="keyline">Search cost depends on word length, not word count.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">class</i> Node { Node[] next = <i class="k">new</i> Node[<i class="n">26</i>]; <i class="k">boolean</i> word; }</span>
+<span>    <i class="k">static</i> <i class="k">final</i> Node root = <i class="k">new</i> Node();</span>
+<span>    <i class="k">static</i> <i class="k">void</i> add(String s) {</span>
+<span>        Node n = root;</span>
+<span>        <i class="k">for</i> (char c : s.toCharArray()) {</span>
+<span>            <i class="k">if</i> (n.next[c - <i class="s">'a'</i>] == <i class="k">null</i>) n.next[c - <i class="s">'a'</i>] = <i class="k">new</i> Node();</span>
+<span>            n = n.next[c - <i class="s">'a'</i>];</span>
+<span>        }</span>
+<span>        n.word = <i class="k">true</i>;</span>
+<span>    }</span>
+<span>    <i class="k">static</i> <i class="k">boolean</i> prefix(String s) {</span>
+<span>        Node n = root;</span>
+<span>        <i class="k">for</i> (char c : s.toCharArray()) <i class="k">if</i> ((n = n.next[c - <i class="s">'a'</i>]) == <i class="k">null</i>) <i class="k">return</i> <i class="k">false</i>;</span>
+<span>        <i class="k">return</i> <i class="k">true</i>;</span>
+<span>    }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        add(<i class="s">"cart"</i>); add(<i class="s">"cat"</i>);</span>
+<span>        System.out.println(prefix(<i class="s">"ca"</i>) + <i class="s">" "</i> + prefix(<i class="s">"cow"</i>));</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>true false</code></p><template class="src"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">class</i> Node { Node[] next = <i class="k">new</i> Node[<i class="n">26</i>]; <i class="k">boolean</i> word; }</span>
+<span>    <i class="k">static</i> <i class="k">final</i> Node root = <i class="k">new</i> Node();</span>
+<span>    <i class="k">static</i> <i class="k">void</i> add(String s) {</span>
+<span>        Node n = root;</span>
+<span>        <i class="k">for</i> (char c : s.toCharArray()) {</span>
+<span>            <i class="k">if</i> (n.next[c - <i class="s">'a'</i>] == <i class="k">null</i>) n.next[c - <i class="s">'a'</i>] = <i class="k">new</i> Node();</span>
+<span>            n = n.next[c - <i class="s">'a'</i>];</span>
+<span>        }</span>
+<span>        n.word = <i class="k">true</i>;</span>
+<span>    }</span>
+<span>    <i class="k">static</i> <i class="k">boolean</i> prefix(String s) {</span>
+<span>        Node n = root;</span>
+<span>        <i class="k">for</i> (char c : s.toCharArray()) <i class="k">if</i> ((n = n.next[c - <i class="s">'a'</i>]) == <i class="k">null</i>) <i class="k">return</i> <i class="k">false</i>;</span>
+<span>        <i class="k">return</i> <i class="k">true</i>;</span>
+<span>    }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        add(<i class="s">"cart"</i>); add(<i class="s">"cat"</i>);</span>
+<span>        System.out.println(prefix(<i class="s">"ca"</i>) + <i class="s">" "</i> + prefix(<i class="s">"cow"</i>));</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">A tree of characters shared by words.</p></template></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch21" style="--a:#db2777"><h2><svg><use href="#i-book"/></svg>More dynamic programming and greedy</h2><div class="grid"><article class="card" data-key="More dynamic programming and greedy/0/1 knapsack"><header><span class="no">158</span><h3>0/1 knapsack<small>take or skip</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Iterate capacity backwards so each item is used once.</span></p><p class="keyline">O(n × W).</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[] w = {<i class="n">1</i>, <i class="n">3</i>, <i class="n">4</i>, <i class="n">5</i>}, v = {<i class="n">1</i>, <i class="n">4</i>, <i class="n">5</i>, <i class="n">7</i>};</span>
+<span>        <i class="k">int</i>[] dp = <i class="k">new</i> <i class="k">int</i>[<i class="n">8</i>];</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; w.length; i++)</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> c = <i class="n">7</i>; c &gt;= w[i]; c--)</span>
+<span>                dp[c] = Math.max(dp[c], dp[c - w[i]] + v[i]);</span>
+<span>        System.out.println(dp[<i class="n">7</i>]);</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>9</code></p><template class="src"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[] w = {<i class="n">1</i>, <i class="n">3</i>, <i class="n">4</i>, <i class="n">5</i>}, v = {<i class="n">1</i>, <i class="n">4</i>, <i class="n">5</i>, <i class="n">7</i>};</span>
+<span>        <i class="k">int</i>[] dp = <i class="k">new</i> <i class="k">int</i>[<i class="n">8</i>];</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; w.length; i++)</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> c = <i class="n">7</i>; c &gt;= w[i]; c--)</span>
+<span>                dp[c] = Math.max(dp[c], dp[c - w[i]] + v[i]);</span>
+<span>        System.out.println(dp[<i class="n">7</i>]);</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Iterate capacity backwards so each item is used once.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="More dynamic programming and greedy/Longest common subsequence"><header><span class="no">159</span><h3>Longest common subsequence<small>2D DP</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Match extends the diagonal; otherwise take the better neighbour.</span></p><p class="keyline">O(m × n). The base of diff tools.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        String a = <i class="s">"abcde"</i>, b = <i class="s">"ace"</i>;</span>
+<span>        <i class="k">int</i>[][] d = <i class="k">new</i> <i class="k">int</i>[a.length() + <i class="n">1</i>][b.length() + <i class="n">1</i>];</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">1</i>; i &lt;= a.length(); i++)</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> j = <i class="n">1</i>; j &lt;= b.length(); j++)</span>
+<span>                d[i][j] = a.charAt(i - <i class="n">1</i>) == b.charAt(j - <i class="n">1</i>) ? d[i - <i class="n">1</i>][j - <i class="n">1</i>] + <i class="n">1</i> : Math.max(d[i - <i class="n">1</i>][j], d[i][j - <i class="n">1</i>]);</span>
+<span>        System.out.println(d[a.length()][b.length()]);</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>3</code></p><template class="src"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        String a = <i class="s">"abcde"</i>, b = <i class="s">"ace"</i>;</span>
+<span>        <i class="k">int</i>[][] d = <i class="k">new</i> <i class="k">int</i>[a.length() + <i class="n">1</i>][b.length() + <i class="n">1</i>];</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">1</i>; i &lt;= a.length(); i++)</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> j = <i class="n">1</i>; j &lt;= b.length(); j++)</span>
+<span>                d[i][j] = a.charAt(i - <i class="n">1</i>) == b.charAt(j - <i class="n">1</i>) ? d[i - <i class="n">1</i>][j - <i class="n">1</i>] + <i class="n">1</i> : Math.max(d[i - <i class="n">1</i>][j], d[i][j - <i class="n">1</i>]);</span>
+<span>        System.out.println(d[a.length()][b.length()]);</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Match extends the diagonal; otherwise take the better neighbour.</p></template></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="More dynamic programming and greedy/Activity selection"><header><span class="no">160</span><h3>Activity selection<small>greedy</small></h3><button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button><button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg><use href="#i-bulb"/></svg><span>Always take the activity that ends first.</span></p><p class="keyline">Prove the greedy choice before using it.</p><div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][] act = {{<i class="n">1</i>, <i class="n">4</i>}, {<i class="n">3</i>, <i class="n">5</i>}, {<i class="n">0</i>, <i class="n">6</i>}, {<i class="n">5</i>, <i class="n">7</i>}, {<i class="n">8</i>, <i class="n">9</i>}};</span>
+<span>        Arrays.sort(act, (x, y) -&gt; x[<i class="n">1</i>] - y[<i class="n">1</i>]);</span>
+<span>        <i class="k">int</i> count = <i class="n">0</i>, <i class="k">end</i> = -<i class="n">1</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i>[] s : act) <i class="k">if</i> (s[<i class="n">0</i>] &gt;= <i class="k">end</i>) { count++; <i class="k">end</i> = s[<i class="n">1</i>]; }</span>
+<span>        System.out.println(count);</span>
+<span>    }</span>
+<span>}</span></pre></div><p class="keyline">Output: <code>3</code></p><template class="src"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">int</i>[][] act = {{<i class="n">1</i>, <i class="n">4</i>}, {<i class="n">3</i>, <i class="n">5</i>}, {<i class="n">0</i>, <i class="n">6</i>}, {<i class="n">5</i>, <i class="n">7</i>}, {<i class="n">8</i>, <i class="n">9</i>}};</span>
+<span>        Arrays.sort(act, (x, y) -&gt; x[<i class="n">1</i>] - y[<i class="n">1</i>]);</span>
+<span>        <i class="k">int</i> count = <i class="n">0</i>, <i class="k">end</i> = -<i class="n">1</i>;</span>
+<span>        <i class="k">for</i> (<i class="k">int</i>[] s : act) <i class="k">if</i> (s[<i class="n">0</i>] &gt;= <i class="k">end</i>) { count++; <i class="k">end</i> = s[<i class="n">1</i>]; }</span>
+<span>        System.out.println(count);</span>
+<span>    }</span>
+<span>}</span></template><template class="js"><span>// This problem is shown in Java only.</span></template><template class="q"><p class="stmt">Always take the activity that ends first.</p></template></div><button class="reveal" type="button">Show answer</button></article></div></section><p id="none" class="hidden">Nothing matches. Clear the search or switch off the filter buttons.</p>
 </main>
 <a class="up" href="#top" title="Back to top" aria-label="Back to top">&#8593;</a>
 
