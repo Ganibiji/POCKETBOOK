@@ -184,6 +184,87 @@ def page(title, body, script, extra_css=""):
 """
 
 
+def menu(slug):
+    return '<a href="cheatsheet.html">Cheat Sheet</a><a href="../index.html">All subjects</a>'
+
+
+def read_sheets():
+    sheets = {}
+    for line in (SRC / "cheatsheet.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("== "):
+            rows = sheets[line[3:].strip()] = []
+        elif line.strip():
+            rows.append(line.split(" :: ", 1))
+    missing = set(ORDER) ^ set(sheets)
+    if missing:
+        raise SystemExit(f"cheatsheet.txt does not match the subjects: {sorted(missing)}")
+    return sheets
+
+
+def box(heading, rows, color, anchor=""):
+    """One boxed list. rows are (term, answer) pairs already turned into HTML."""
+    items = "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in rows)
+    return f'<section class="sheet" id="{anchor}" style="--a:{color}"><h2>{heading}</h2><dl>{items}</dl></section>'
+
+
+SHEET_CSS = ("main{margin-left:0}.jump{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0}"
+    ".jump a{padding:2px 10px;border:1px solid var(--a);border-radius:999px;background:var(--page);color:var(--ink);font-weight:600;font-size:12px}"
+    ".sheets{columns:330px;column-gap:12px}.sheet{break-inside:avoid;margin:0 0 12px;border:1px solid var(--line);border-top:4px solid var(--a);border-radius:10px;background:var(--page);padding:8px 10px}"
+    ".sheet h2{margin:0 0 6px;padding:0 0 5px;font-size:14px}.sheet h2::after{display:none}.sheet h2 a{color:var(--ink)}"
+    "dl{margin:0}dl div{display:grid;grid-template-columns:34% 1fr;gap:8px;padding:3px 0;border-top:1px solid var(--line)}"
+    "dt{font-weight:700;overflow-wrap:anywhere}dd{margin:0;overflow-wrap:anywhere}dd code,dt code{color:var(--blue)}"
+    "body.hide dd{filter:blur(5px);cursor:pointer;user-select:none}body.hide dd.show{filter:none}"
+    "@media print{@page{size:A4;margin:8mm}.jump{display:none}.sheets{columns:3}body,.sheet{font-size:8.5px}body.hide dd{filter:none}}")
+
+
+def sheet_page(path, title, brand, home, nav, lead):
+    body = f"""<header class="bar"><a class="brand" href="{home}"><span class="logo">{icon("book")}</span><span>{brand}</span></a>
+<nav class="mainnav" aria-label="Main">{nav}</nav>
+<span class="break"></span><label class="search">{icon("search")}<input type="search" id="q" placeholder="Recall anything..." aria-label="Search the cheat sheet"><kbd>/</kbd></label>
+<button type="button" class="tool" id="hide" aria-pressed="false" title="Hide answers; tap a line to reveal it">Self test</button>
+<button type="button" class="tool" onclick="print()">Print</button>{THEME}</header>
+<main>{lead}<p id="none" class="hidden">Nothing matches.</p></main>
+<a class="up" href="#" aria-label="Back to top">&#8593;</a>"""
+    path.write_text(page(title, body, (SRC / "sheet.js").read_text(encoding="utf-8"), SHEET_CSS), encoding="utf-8")
+
+
+def dsa_recall(text):
+    """Chapter -> (title, hint) pairs read from the existing DSA pocket book."""
+    chapters = []
+    for section in re.split(r'<section class="chapter', text)[1:]:
+        name = re.sub(r"<[^>]+>", "", re.search(r"<h2[^>]*>(.*?)</h2>", section, re.S).group(1)).strip()
+        rows = []
+        for card in section.split('<article class="card"')[1:]:
+            title = re.search(r"<h3>(.*?)(?:<small|</h3>)", card, re.S)
+            hint = re.search(r'<p class="hook">.*?<span>(.*?)</span></p>', card, re.S)
+            if title and hint:
+                rows.append((title.group(1), hint.group(1)))
+        if rows:
+            chapters.append((name, rows))
+    return chapters
+
+
+def cheatsheets(titles, recall):
+    """A cheat sheet in every subject folder, plus one page with the key points of all subjects."""
+    sheets = read_sheets()
+    boxes, jump = [], []
+    for number, slug in enumerate(ORDER, 1):
+        color = COLORS[(number - 1) % len(COLORS)]
+        title = html.escape(titles[slug])
+        folder = f"{number:02d}-{slug}"
+        points = [(inline(t), inline(d)) for t, d in sheets[slug]]
+        jump.append(f'<a href="#{slug}" style="--a:{color}">{title}</a>')
+        boxes.append(box(f'<a href="{folder}/cheatsheet.html">{number}. {title}</a>', points, color, slug))
+        own = [box("Must recall", points, color)]
+        own += [box(html.escape(html.unescape(name)), rows, COLORS[i % len(COLORS)]) for i, (name, rows) in enumerate(recall[slug])]
+        sheet_page(ROOT / folder / "cheatsheet.html", f"{titles[slug]} Cheat Sheet", f"{title} Cheat Sheet", "../index.html",
+                   '<a href="cheatsheet.html" class="active" aria-current="page">Cheat Sheet</a><a href="pocket-book.html">Pocket Book</a>'
+                   '<a href="../index.html">All subjects</a>', f'<div class="sheets" style="padding-top:12px">{"".join(own)}</div>')
+    sheet_page(ROOT / "cheatsheet.html", "Cheat Sheet", "Pocket Guides", "index.html",
+               '<a href="cheatsheet.html" class="active" aria-current="page">Cheat Sheet</a><a href="index.html">All subjects</a>',
+               f'<nav class="jump" aria-label="Subjects">{"".join(jump)}</nav><div class="sheets">{"".join(boxes)}</div>')
+
+
 def card_html(no, key, c):
     out = [f'<article class="card" data-key="{html.escape(key)}"><header><span class="no">{no}</span>'
            f'<h3>{inline(c["title"])}<small>{inline(c.get("sub", ""))}</small></h3>'
@@ -225,7 +306,7 @@ def book(s, number):
     body = f"""<header class="bar">
 <button type="button" class="tool" id="menu" aria-label="Show or hide chapters">{icon("menu")}</button>
 <a class="brand" href="../index.html"><span class="logo">{icon("book")}</span><span>{title}</span></a>
-<nav class="mainnav" aria-label="Main"><a href="../index.html">All subjects</a></nav>
+<nav class="mainnav" aria-label="Main">{menu(s["slug"])}</nav>
 <span class="break"></span>
 <label class="search">{icon("search")}<input type="search" id="q" placeholder="Search this pocket book..." aria-label="Search"><kbd>/</kbd></label>
 {THEME}
@@ -266,7 +347,7 @@ def build_dsa(number):
     source = ROOT.parent.parent / "DATASTRUCTURES" / "pocket-book.html"
     if source.exists():
         text = source.read_text(encoding="utf-8")
-        text = re.sub(r'<nav class="mainnav".*?</nav>', '<nav class="mainnav" aria-label="Main"><a href="../index.html">All subjects</a></nav>', text, count=1, flags=re.S)
+        text = re.sub(r'<nav class="mainnav".*?</nav>', f'<nav class="mainnav" aria-label="Main">{menu(DSA_SLUG)}</nav>', text, count=1, flags=re.S)
         text = text.replace('class="brand" href="index.html"', 'class="brand" href="../index.html"')
         out.write_text(text, encoding="utf-8")
     elif not out.exists():
@@ -276,22 +357,26 @@ def build_dsa(number):
 
 def build():
     subjects = parse()
-    groups, total = {}, 0
+    groups, total, titles, recall = {}, 0, {}, {}
     for number, slug in enumerate(ORDER, 1):
         if slug == DSA_SLUG:
             count, key = build_dsa(number), "dsa-pocket-got"
+            recall[slug] = dsa_recall((ROOT / f"{number:02d}-{slug}" / "pocket-book.html").read_text(encoding="utf-8"))
             title, group, desc = "Data Structures and Algorithms", "Foundations", "Recursion, linked lists, stacks, queues, trees, searching and sorting in Java."
         else:
             s = subjects[slug]
             count, key = book(s, number), f"pocket-{slug}-got"
+            recall[slug] = [(name, [(inline(c["title"]), inline(c.get("hook", ""))) for c in cards]) for name, cards in s["chapters"]]
             title, group, desc = s["title"], s["group"], s["desc"]
         total += count
+        titles[slug] = title
         groups.setdefault(group, []).append(
             f'<a class="card subject" href="{number:02d}-{slug}/pocket-book.html" data-got="{key}" data-total="{count}" style="--a:{COLORS[(number - 1) % len(COLORS)]}">'
             f'<header><span class="no">{number}</span><h3>{html.escape(title)}<small>{count} cards</small></h3></header>'
             f'<p>{inline(desc)}</p><div class="meter"><i></i></div><small class="done-text"></small></a>')
     sections = "".join(f'<section class="chapter"><h2>{icon("book")}{g}</h2><div class="grid">{"".join(c)}</div></section>' for g, c in groups.items())
     body = f"""<header class="bar"><a class="brand" href="index.html"><span class="logo">{icon("book")}</span><span>Pocket Guides</span></a>
+<nav class="mainnav" aria-label="Main"><a href="cheatsheet.html">Cheat Sheet</a></nav>
 <label class="search">{icon("search")}<input type="search" id="q" placeholder="Search subjects..." aria-label="Search subjects"><kbd>/</kbd></label>{THEME}</header>
 <main><div class="hero"><h1><span class="logo">{icon("book")}</span><span>All <em>Pocket Books</em></span></h1>
 <p>{len(ORDER)} subjects, {total} cards. Pick a subject.</p></div>{sections}<p id="none" class="hidden">Nothing matches.</p></main>"""
@@ -300,6 +385,7 @@ def build():
              ".meter{height:5px;border-radius:5px;background:var(--tint);overflow:hidden}.meter i{display:block;height:100%;width:0;background:#1f9d50}"
              ".done-text{color:var(--soft);margin-top:4px}")
     (ROOT / "index.html").write_text(page("Pocket Guides", body, (SRC / "index.js").read_text(encoding="utf-8"), extra), encoding="utf-8")
+    cheatsheets(titles, recall)
     CACHE.write_text(json.dumps(USED, indent=0), encoding="utf-8")
     print(f"built {len(ORDER)} books, {total} cards")
 

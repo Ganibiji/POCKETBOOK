@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat Sheet</title>
+<style>
+:root{
+  --bg:#f5f8ff;--page:#fff;--ink:#0f1b3d;--soft:#5b6785;--line:#dde5f5;--blue:#1262d6;--tint:#eaf1ff;
+  --code:#f8faff;--warn:#9a3f06;--kw:#b0176f;--str:#1d7a3a;--num:#c25e00;--top:60px;--side:262px;--a:#1262d6;
+}
+body[data-mode=dark]{
+  --bg:#0a0f1c;--page:#121a2b;--ink:#e6ecfa;--soft:#8e9ab8;--line:#25304a;--blue:#4f93ff;--tint:#19253f;
+  --code:#0c1220;--warn:#ffb066;--kw:#ff7ab2;--str:#8fdc9b;--num:#ffb86c;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--top) + 8px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+a{color:var(--blue);text-decoration:none}
+button,select,input{font:inherit;color:var(--ink)}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:var(--top);padding:8px 14px;background:var(--page);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;margin-right:12px;color:var(--ink);font-size:18px;font-weight:800;white-space:nowrap}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--blue);color:#fff}
+.search{flex:1;display:flex;align-items:center;gap:8px;min-width:200px;max-width:620px;margin-right:auto;padding:0 11px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--soft)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:11px;background:var(--page)}
+.tool{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--page);font-weight:600;white-space:nowrap}
+.tool:hover{border-color:var(--blue);color:var(--blue)}
+.tool[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.theme{display:flex;height:36px;padding:3px;gap:2px;border:1px solid var(--line);border-radius:9px}
+.theme button{display:grid;place-items:center;width:30px;border:0;border-radius:6px;background:none;color:var(--soft)}
+.theme button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+
+.mainnav{display:flex;gap:4px;max-width:100%;overflow-x:auto;margin-right:auto}
+.mainnav a{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.mainnav a:hover{background:var(--tint)}.mainnav a.active{background:var(--blue);color:#fff}
+.break{flex-basis:100%;height:0}
+
+/* sidebar */
+.side{position:fixed;z-index:15;top:var(--top);bottom:0;left:0;width:var(--side);overflow:auto;padding:12px 10px;background:var(--page);border-right:1px solid var(--line);scrollbar-width:thin}
+.sidehead{display:flex;align-items:center;gap:8px;padding:0 4px 8px;font-weight:700}
+.sidehead a{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--ink)}
+.sidehead button{display:grid;place-items:center;border:0;background:none;color:var(--blue)}
+.side ol{list-style:none;margin:0;padding:0}
+.side li a{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:9px;color:var(--ink)}
+.side li a:hover{background:var(--tint)}
+.side li a.on{background:var(--blue);color:#fff}
+.side .idx{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--a) 18%,var(--page));color:var(--a);font-weight:700;font-size:11px}
+.side .name{flex:1;line-height:1.25}
+.side .count{min-width:28px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;background:var(--page);color:var(--ink);text-align:center;font-weight:600;font-size:11px}
+body[data-mode=dark] .side .idx{color:color-mix(in srgb,var(--a) 50%,#fff)}
+main{margin-left:var(--side);padding:0 14px 40px}
+body.noside .side{display:none}
+body.noside main{margin-left:0}
+
+/* hero */
+.hero{position:relative;margin:0 -14px 4px;padding:16px 26px 6px;overflow:hidden;background:linear-gradient(180deg,var(--tint),transparent)}
+.hero .art{position:absolute;right:24px;top:6px;width:330px;height:118px;stroke:none;fill:initial}
+.hero h1{display:flex;align-items:center;gap:14px;margin:0;font-size:30px;line-height:1.2}
+.hero h1 .logo{width:42px;height:42px}
+.hero h1 .logo svg{width:24px;height:24px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{max-width:calc(100% - 350px);margin:4px 0 0 56px;font-size:14px}
+.chip{display:inline-block;padding:0 9px;border-radius:6px;font-weight:700;font-size:12px}
+.chip.blue{background:var(--blue);color:#fff}
+.chip.green{border:1px solid #9ed5ae;background:color-mix(in srgb,#22a04a 12%,var(--page));color:var(--str)}
+.title{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font-size:17px}
+.title svg{width:21px;height:21px;color:var(--blue)}
+
+/* pattern tiles */
+.patterns{display:grid;grid-template-columns:repeat(20,1fr);gap:10px}
+.pat{grid-column:span 4;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--a) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--a) 5%,var(--page))}
+.pat:nth-child(n+6){grid-column:span 5}
+.pathead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.pathead .tile{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--a) 16%,var(--page));color:var(--a)}
+.pathead .tile svg{width:22px;height:22px}
+.pat h4{margin:0;font-size:14px}
+.pat p{margin:0;font-size:11.5px;color:var(--soft)}
+.pat pre{white-space:pre-wrap;font-size:11.5px}
+
+/* code */
+pre{margin:0;padding:7px 9px;overflow:auto;border-radius:8px;background:var(--code);font:11.5px/1.45 Consolas,ui-monospace,monospace;tab-size:4;scrollbar-width:thin}
+code{font-family:Consolas,ui-monospace,monospace}
+pre i{font-style:normal}pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .c{color:var(--soft)}pre .n{color:var(--num)}
+pre.ln{counter-reset:ln}
+pre.ln span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;margin-right:1.1em;text-align:right;color:var(--soft);opacity:.65;user-select:none}
+
+/* chapters and cards */
+h2{display:flex;align-items:center;gap:10px;margin:20px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line);position:relative;font-size:18px}
+h2::after{content:"";position:absolute;left:0;bottom:-2px;width:44px;height:3px;border-radius:3px;background:var(--a)}
+h2 svg{width:22px;height:22px;color:var(--a)}
+.shared{margin-bottom:10px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--page)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
+.card{min-width:0;padding:9px;border:1px solid var(--line);border-radius:13px;background:var(--page);box-shadow:0 4px 14px -10px rgba(16,40,100,.35);transition:box-shadow .15s,border-color .15s}
+.card:hover{border-color:var(--a);box-shadow:0 12px 26px -16px var(--a)}
+.card header{display:flex;align-items:center;gap:6px}
+.no{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:var(--a);color:#fff;font-weight:800}
+h3{flex:1;min-width:0;margin:0;font-size:12.5px;line-height:1.25}
+h3 small{display:block;color:var(--soft);font-weight:400;font-size:11.5px;overflow-wrap:anywhere}
+.ib{display:grid;place-items:center;flex:none;width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--blue)}
+.ib:hover{background:var(--tint)}
+.mark[aria-pressed=true] svg{fill:currentColor}
+.got{display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--soft);font-weight:700;font-size:11.5px;white-space:nowrap}
+.got svg{width:14px;height:14px;stroke-width:3}
+.got:hover{border-color:#4bb46b}
+.got[aria-pressed=true]{border-color:#9ed5ae;background:color-mix(in srgb,#22a04a 14%,var(--page));color:var(--str)}
+.card.done .no{background:#1f9d50}
+.lc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.lc a{padding:0 8px;border:1px solid #e09a12;border-radius:999px;background:color-mix(in srgb,#ffa116 14%,var(--page));color:var(--ink);font:600 11px/1.6 system-ui,"Segoe UI",sans-serif}
+.lc a:hover{background:#ffa116;color:#000}
+.hook{display:flex;gap:8px;align-items:flex-start;margin:7px 0 6px;padding:6px 8px;border-radius:8px;background:var(--tint);font-weight:500}
+.hook svg{color:#e3a008}
+.keyline{margin:0 0 4px;padding:0 2px;font-size:12px}
+.keyline code{color:var(--blue);font-weight:700}
+.warn{margin:0 0 6px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,#f59e0b 15%,var(--page));color:var(--warn);font-size:12px}
+.big{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px;font-size:11px;color:var(--soft)}
+.big span{padding:0 8px;border:1px solid var(--line);border-radius:999px}
+.big b{color:var(--ink)}
+.code{position:relative}
+.card pre{max-height:200px;border:1px solid var(--line)}
+body.tall .card pre{max-height:none}
+.copy{position:absolute;z-index:1;right:12px;top:5px;background:var(--code)}
+.mainbar{display:flex;align-items:flex-start;gap:4px;margin-top:6px;padding:0 3px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
+.mainbar details{flex:1;min-width:0}
+.mainbar summary{padding:5px 9px;font-weight:600}
+.mainbar summary::marker{color:var(--blue)}
+.mainbar pre{margin:0 0 4px 4px}
+.reveal{display:none;width:100%;margin-top:9px;padding:6px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700}
+body.recall .card:not(.open) .secret{display:none}
+body.recall .card:not(.open) .reveal{display:block}
+body.nocode .card:not(.open) .code{display:none}
+#none{padding:30px;text-align:center;color:var(--soft)}
+.up{position:fixed;z-index:10;right:18px;bottom:18px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 8px 20px -8px var(--blue)}
+
+/* full code viewer */
+dialog{width:min(1100px,94vw);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--page);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(5,12,30,.6)}
+.vhead button[hidden]{display:none}
+.vhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vhead h3{font-size:14px;min-width:200px}
+.vtabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
+.vtabs button{padding:6px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:700;font-size:14px}
+.vtabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden],#vq[hidden]{display:none}
+#vcode{flex:1;min-height:0;margin:8px 10px 10px;font-size:14px;line-height:1.55}
+#vq{display:block;overflow:auto;padding:12px 18px 18px;font-size:15px;line-height:1.55}
+#vq .lc{margin:0 0 8px}
+.stmt{margin:0 0 12px;font-size:17px;font-weight:600}
+#vq h4{margin:14px 0 6px;font-size:14px;color:var(--blue)}
+#vq dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:10px 14px;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;background:var(--tint)}
+#vq dt{font-weight:700}
+#vq dd{margin:0;font-family:Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+.figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--code)}
+.figs figure{margin:0;max-width:100%;overflow-x:auto}
+.figs figcaption{margin-top:4px;font-size:12px;color:var(--soft)}
+svg.dg{display:block;max-width:100%;height:auto;stroke:none;stroke-linecap:round;fill:var(--ink);font:600 14px Consolas,ui-monospace,monospace;text-anchor:middle}
+.dg .cell{fill:var(--page);stroke:var(--blue);stroke-width:2}
+.dg .hot{fill:color-mix(in srgb,#ffa116 45%,var(--page));stroke:#d98e04;stroke-width:2}
+.dg .wall{fill:var(--soft);stroke:var(--soft)}
+.dg .edge{fill:none;stroke:var(--soft);stroke-width:2}
+.dg .sm{fill:var(--soft);font-size:11px;font-weight:400}
+.hint{margin-top:14px}
+.hint summary{color:var(--blue);font-weight:700}
+
+/* Look: Flashcards */
+body[data-look=flash] .grid{align-items:stretch}
+body[data-look=flash] .card{display:flex;flex-direction:column;min-height:230px}
+body[data-look=flash] .secret{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+body[data-look=flash] .hook{justify-content:center;background:none;font-size:18px;line-height:1.4}
+body[data-look=flash] .hook svg,body[data-look=flash] .code{display:none}
+body[data-look=flash] .big{justify-content:center}
+body[data-look=flash] .card:not(.open) :is(.keyline,.warn,.big){visibility:hidden}
+body[data-look=flash] .reveal{display:block}
+body[data-look=flash].recall .card:not(.open) .secret{display:flex}
+body[data-look=flash].recall .card:not(.open) .hook{visibility:hidden}
+
+/* Look: List */
+body[data-look=list] .grid{grid-template-columns:1fr;gap:5px}
+body[data-look=list] .card{display:grid;grid-template-columns:minmax(290px,370px) 1fr;column-gap:10px;align-items:center;padding:5px 9px;border-left:4px solid var(--a)}
+body[data-look=list] .card header{grid-column:1}
+body[data-look=list] .card .lc{grid-column:1;margin:3px 0 0 38px}
+body[data-look=list] .secret{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:center}
+body[data-look=list] .hook{margin:0;padding:0;background:none}
+body[data-look=list] .keyline,body[data-look=list] .big{margin:0}
+body[data-look=list] :is(.code,.warn){display:none}
+body[data-look=list].recall .card:not(.open) .secret{display:none}
+body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
+
+@media (max-width:1400px){
+  .hero .art{display:none}.hero p{max-width:none}
+  .patterns{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .pat,.pat:nth-child(n+6){grid-column:auto}
+}
+@media (max-width:1000px){
+  .side{box-shadow:10px 0 30px rgba(0,0,0,.25)}
+  main{margin-left:0}
+  .brand span:last-child,kbd,.break{display:none}
+  body[data-look=list] .card,body[data-look=list] .secret{grid-template-columns:1fr}
+  body[data-look=list] .secret,body[data-look=list] .reveal{grid-column:1;grid-row:auto}
+}
+@media (max-width:600px){
+  :root{--top:0px}
+  .bar{position:static}
+  .side{top:0}
+  .hero p{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+@media print{
+  @page{size:A5;margin:9mm}
+  body,body[data-mode=dark]{--bg:#fff;--page:#fff;--ink:#000;--soft:#444;--line:#bbb;--tint:#f2f2f2;--code:#f7f7f7;--kw:#8a0f55;--str:#145a2a;--num:#8a4200;font-size:11px}
+  .bar,.mainnav,.side,.art,.up,dialog,.ib,.got,.lc,.reveal,.mainbar{display:none!important}
+  main{margin:0;padding:0}
+  .hero{margin:0;padding:0;background:none}.hero p{margin:4px 0;max-width:none}
+  .patterns{display:block}.pat{margin-bottom:5px;break-inside:avoid}
+  .grid{display:block}.card{margin-bottom:6px;box-shadow:none}
+  .card pre{max-height:none}pre{white-space:pre-wrap;font-size:9px}
+  .card header,.hook{break-after:avoid}
+  .chapter{break-before:page}
+  body .card .secret{display:block!important}
+}
+main{margin-left:0}.jump{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0}.jump a{padding:2px 10px;border:1px solid var(--a);border-radius:999px;background:var(--page);color:var(--ink);font-weight:600;font-size:12px}.sheets{columns:330px;column-gap:12px}.sheet{break-inside:avoid;margin:0 0 12px;border:1px solid var(--line);border-top:4px solid var(--a);border-radius:10px;background:var(--page);padding:8px 10px}.sheet h2{margin:0 0 6px;padding:0 0 5px;font-size:14px}.sheet h2::after{display:none}.sheet h2 a{color:var(--ink)}dl{margin:0}dl div{display:grid;grid-template-columns:34% 1fr;gap:8px;padding:3px 0;border-top:1px solid var(--line)}dt{font-weight:700;overflow-wrap:anywhere}dd{margin:0;overflow-wrap:anywhere}dd code,dt code{color:var(--blue)}body.hide dd{filter:blur(5px);cursor:pointer;user-select:none}body.hide dd.show{filter:none}@media print{@page{size:A4;margin:8mm}.jump{display:none}.sheets{columns:3}body,.sheet{font-size:8.5px}body.hide dd{filter:none}}</style>
+</head>
+<body data-look="studio" data-mode="light">
+<svg style="display:none">
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-2H3zM21 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-2h6z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+<header class="bar"><a class="brand" href="index.html"><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>Pocket Guides</span></a>
+<nav class="mainnav" aria-label="Main"><a href="cheatsheet.html" class="active" aria-current="page">Cheat Sheet</a><a href="index.html">All subjects</a></nav>
+<span class="break"></span><label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Recall anything..." aria-label="Search the cheat sheet"><kbd>/</kbd></label>
+<button type="button" class="tool" id="hide" aria-pressed="false" title="Hide answers; tap a line to reveal it">Self test</button>
+<button type="button" class="tool" onclick="print()">Print</button><div class="theme" role="group" aria-label="Colour theme">
+<button type="button" data-mode="light" aria-label="Light theme"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+<button type="button" data-mode="dark" aria-label="Dark theme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button></div></header>
+<main><nav class="jump" aria-label="Subjects"><a href="#programming-fundamentals" style="--a:#4f46e5">Programming Fundamentals</a><a href="#java" style="--a:#0d9488">Java</a><a href="#data-structures-algorithms" style="--a:#db2777">Data Structures and Algorithms</a><a href="#javascript" style="--a:#ea580c">JavaScript</a><a href="#typescript" style="--a:#7c3aed">TypeScript</a><a href="#angular" style="--a:#0284c7">Angular</a><a href="#react" style="--a:#16a34a">React</a><a href="#html-css" style="--a:#e11d48">HTML and CSS</a><a href="#spring-boot" style="--a:#b45309">Spring Boot</a><a href="#spring-security" style="--a:#4f46e5">Spring Security</a><a href="#hibernate-jpa" style="--a:#0d9488">Hibernate and JPA</a><a href="#microservices" style="--a:#db2777">Microservices</a><a href="#database-architecture" style="--a:#ea580c">Database Architecture</a><a href="#sql-plsql" style="--a:#7c3aed">SQL and PL/SQL</a><a href="#system-design" style="--a:#0284c7">System Design</a><a href="#software-architecture" style="--a:#16a34a">Software Architecture</a><a href="#design-patterns" style="--a:#e11d48">Design Patterns</a><a href="#solid-principles" style="--a:#b45309">SOLID Principles</a><a href="#architectural-patterns" style="--a:#4f46e5">Architectural Patterns</a><a href="#distributed-systems" style="--a:#0d9488">Distributed Systems</a><a href="#messaging-event-driven" style="--a:#db2777">Messaging and Event-Driven Architecture</a><a href="#cloud-devops" style="--a:#ea580c">Cloud and DevOps</a><a href="#docker-kubernetes" style="--a:#7c3aed">Docker and Kubernetes</a><a href="#ci-cd" style="--a:#0284c7">CI/CD</a><a href="#git" style="--a:#16a34a">Git</a><a href="#testing-automation" style="--a:#e11d48">Testing and Automation</a><a href="#performance-engineering" style="--a:#b45309">Performance Engineering</a><a href="#application-security" style="--a:#4f46e5">Application Security</a><a href="#genai-rag" style="--a:#0d9488">GenAI and RAG</a><a href="#nodejs" style="--a:#db2777">Node.js</a></nav><div class="sheets"><section class="sheet" id="programming-fundamentals" style="--a:#4f46e5"><h2><a href="01-programming-fundamentals/cheatsheet.html">1. Programming Fundamentals</a></h2><dl><div><dt>Big O order</dt><dd>O(1) &lt; log n &lt; n &lt; n log n &lt; n² &lt; 2ⁿ</dd></div><div><dt>Stack vs heap</dt><dd>calls and locals vs objects</dd></div><div><dt>Recursion</dt><dd>base case first, then smaller call</dd></div><div><dt>Value passing</dt><dd>Java copies the value, also of a reference</dd></div><div><dt>Int division</dt><dd><code>7/2 = 3</code>, <code>7/2.0 = 3.5</code></dd></div><div><dt>Digits</dt><dd><code>n%10</code> last digit, <code>n/10</code> drop it</dd></div><div><dt>Binary search</dt><dd>sorted data, <code>mid = lo+(hi-lo)/2</code></dd></div><div><dt>Structures</dt><dd>list index, map key, set unique, stack LIFO, queue FIFO</dd></div><div><dt>Test edges</dt><dd>empty, one, many, negative, max</dd></div></dl></section><section class="sheet" id="java" style="--a:#0d9488"><h2><a href="02-java/cheatsheet.html">2. Java</a></h2><dl><div><dt>OOP</dt><dd>encapsulation, inheritance, polymorphism, abstraction</dd></div><div><dt><code>==</code> vs <code>equals</code></dt><dd>reference vs content</dd></div><div><dt>Contract</dt><dd>equal objects, equal hashCode</dd></div><div><dt>final / finally</dt><dd>no reassign or override / always runs</dd></div><div><dt>Overload / override</dt><dd>compile time / run time</dd></div><div><dt>Collections</dt><dd>ArrayList get O(1); HashMap O(1); TreeMap O(log n)</dd></div><div><dt>PECS</dt><dd>producer extends, consumer super</dd></div><div><dt>Streams</dt><dd>lazy until terminal op, single use</dd></div><div><dt>Exceptions</dt><dd>checked declare or catch; runtime = bug</dd></div><div><dt>volatile / synchronized</dt><dd>visibility / atomicity plus visibility</dd></div><div><dt>Thread safe</dt><dd>AtomicInteger, ConcurrentHashMap, BlockingQueue</dd></div><div><dt>Modern</dt><dd>record, sealed, switch patterns, var, virtual threads</dd></div><div><dt>Memory</dt><dd>GC frees unreachable objects; leaks are kept references</dd></div></dl></section><section class="sheet" id="data-structures-algorithms" style="--a:#db2777"><h2><a href="03-data-structures-algorithms/cheatsheet.html">3. Data Structures and Algorithms</a></h2><dl><div><dt>Array</dt><dd>access O(1), insert middle O(n)</dd></div><div><dt>Linked list</dt><dd>insert at node O(1), search O(n)</dd></div><div><dt>Stack / queue</dt><dd>push, pop, offer, poll O(1)</dd></div><div><dt>HashMap</dt><dd>average O(1), worst O(n), Java trees long chains: O(log n)</dd></div><div><dt>BST balanced</dt><dd>O(log n); skewed O(n)</dd></div><div><dt>Heap</dt><dd>peek O(1), add and remove O(log n), build O(n)</dd></div><div><dt>Sorts</dt><dd>bubble, selection, insertion O(n²); merge, heap O(n log n); quick avg n log n, worst n²</dd></div><div><dt>Cycle sort</dt><dd>values 1..n, find missing or duplicate in O(n)</dd></div><div><dt>Fast and slow</dt><dd>cycle detection, middle of list</dd></div><div><dt>Two pointers</dt><dd>sorted pair, palindrome, reverse</dd></div><div><dt>Sliding window</dt><dd>best subarray or substring</dd></div><div><dt>BFS / DFS</dt><dd>queue, level by level / stack or recursion</dd></div><div><dt>Inorder BST</dt><dd>gives sorted order</dd></div><div><dt>Backtracking</dt><dd>choose, recurse, un-choose</dd></div></dl></section><section class="sheet" id="javascript" style="--a:#ea580c"><h2><a href="04-javascript/cheatsheet.html">4. JavaScript</a></h2><dl><div><dt>Falsy</dt><dd><code>false 0 -0 0n "" null undefined NaN</code></dd></div><div><dt><code>let const var</code></dt><dd>block, block fixed binding, function scope</dd></div><div><dt>Closure</dt><dd>function keeps its outer variables</dd></div><div><dt>this</dt><dd>set by the call; arrow uses outer</dd></div><div><dt>Order</dt><dd>sync, then microtasks, then timers</dd></div><div><dt>Promise</dt><dd>all, allSettled, race, any</dd></div><div><dt><code>??</code> vs <code>||</code></dt><dd>null or undefined vs any falsy</dd></div><div><dt>Arrays</dt><dd>map, filter, reduce, find, some, every, flatMap</dd></div><div><dt>Mutating</dt><dd>push, splice, sort, reverse</dd></div><div><dt>Copy</dt><dd>spread is shallow, <code>structuredClone</code> deep</dd></div><div><dt>fetch</dt><dd>check <code>res.ok</code></dd></div></dl></section><section class="sheet" id="typescript" style="--a:#7c3aed"><h2><a href="05-typescript/cheatsheet.html">5. TypeScript</a></h2><dl><div><dt>unknown / any / never</dt><dd>narrow first / unchecked / impossible</dd></div><div><dt>interface / type</dt><dd>mergeable shapes / unions and computed types</dd></div><div><dt>Narrow</dt><dd>typeof, instanceof, in, literal tag, <code>is</code> guard</dd></div><div><dt>Utility</dt><dd>Partial, Required, Readonly, Pick, Omit, Record, ReturnType, Awaited</dd></div><div><dt>keyof / typeof</dt><dd>key union / type from value</dd></div><div><dt>Generics</dt><dd><code>&lt;T extends X&gt;</code></dd></div><div><dt>Mapped / conditional</dt><dd><code>[K in keyof T]</code> / <code>T extends U ? X : Y</code></dd></div><div><dt>satisfies</dt><dd>check without widening</dd></div><div><dt>Runtime</dt><dd>types are erased; validate input</dd></div></dl></section><section class="sheet" id="angular" style="--a:#0284c7"><h2><a href="06-angular/cheatsheet.html">6. Angular</a></h2><dl><div><dt>Signals</dt><dd><code>signal</code>, <code>computed</code>, <code>effect</code></dd></div><div><dt>I/O</dt><dd><code>input()</code>, <code>output()</code>, <code>model()</code></dd></div><div><dt>Control flow</dt><dd><code>@if</code>, <code>@for (track)</code>, <code>@switch</code>, <code>@defer</code></dd></div><div><dt>DI</dt><dd><code>inject()</code>, <code>providedIn: "root"</code></dd></div><div><dt>Lifecycle</dt><dd>OnChanges, OnInit, AfterViewInit, OnDestroy</dd></div><div><dt>RxJS</dt><dd>switch cancels, merge parallel, concat queues, exhaust ignores</dd></div><div><dt>Subscriptions</dt><dd><code>async</code> pipe, <code>toSignal</code>, <code>takeUntilDestroyed</code></dd></div><div><dt>Routing</dt><dd>lazy <code>loadComponent</code>, guards are UX only</dd></div><div><dt>Forms</dt><dd>reactive: FormGroup, FormArray, validators</dd></div></dl></section><section class="sheet" id="react" style="--a:#16a34a"><h2><a href="07-react/cheatsheet.html">7. React</a></h2><dl><div><dt>Rule</dt><dd>UI = f(state), never mutate state</dd></div><div><dt>Hooks</dt><dd>top level only</dd></div><div><dt>useState / useReducer</dt><dd>simple / many transitions</dd></div><div><dt>useEffect</dt><dd>sync with outside world, return cleanup</dd></div><div><dt>useRef</dt><dd>value or DOM node, no re-render</dd></div><div><dt>Memo</dt><dd>memo, useMemo, useCallback</dd></div><div><dt>Keys</dt><dd>stable ids</dd></div><div><dt>Derive</dt><dd>compute, do not duplicate state</dd></div><div><dt>Server state</dt><dd>query library</dd></div><div><dt>React 19</dt><dd>actions, useActionState, useOptimistic, use</dd></div></dl></section><section class="sheet" id="html-css" style="--a:#e11d48"><h2><a href="08-html-css/cheatsheet.html">8. HTML and CSS</a></h2><dl><div><dt>Semantic</dt><dd>header, nav, main, article, section, aside, footer</dd></div><div><dt>Box</dt><dd>content, padding, border, margin; use <code>border-box</code></dd></div><div><dt>Specificity</dt><dd>inline &gt; id &gt; class &gt; element</dd></div><div><dt>Position</dt><dd>static, relative, absolute, fixed, sticky</dd></div><div><dt>Flex</dt><dd><code>justify-content</code> main axis, <code>align-items</code> cross</dd></div><div><dt>Grid</dt><dd><code>repeat(auto-fill, minmax(250px, 1fr))</code></dd></div><div><dt>Units</dt><dd>rem, em, %, vw, dvh, fr, ch</dd></div><div><dt>Centre</dt><dd><code>display:grid; place-items:center</code></dd></div><div><dt>Responsive</dt><dd>viewport meta, mobile first, container queries</dd></div><div><dt>Access</dt><dd>labels, alt, focus visible, contrast 4.5:1</dd></div></dl></section><section class="sheet" id="spring-boot" style="--a:#b45309"><h2><a href="09-spring-boot/cheatsheet.html">9. Spring Boot</a></h2><dl><div><dt>Starts</dt><dd><code>@SpringBootApplication</code> = config, auto-config, scan</dd></div><div><dt>Beans</dt><dd>singleton by default, constructor injection</dd></div><div><dt>Stereotypes</dt><dd>Component, Service, Repository, RestController</dd></div><div><dt>Web</dt><dd>GetMapping, PathVariable, RequestParam, RequestBody, Valid</dd></div><div><dt>Errors</dt><dd><code>@RestControllerAdvice</code>, ProblemDetail</dd></div><div><dt>Config</dt><dd>properties, env vars, profiles, ConfigurationProperties</dd></div><div><dt>Transaction</dt><dd>proxy; self-call skips it; runtime exception rolls back</dd></div><div><dt>Test</dt><dd>WebMvcTest, DataJpaTest, SpringBootTest</dd></div><div><dt>Ops</dt><dd>Actuator health, metrics, graceful shutdown</dd></div></dl></section><section class="sheet" id="spring-security" style="--a:#4f46e5"><h2><a href="10-spring-security/cheatsheet.html">10. Spring Security</a></h2><dl><div><dt>Flow</dt><dd>filter, AuthenticationManager, provider, SecurityContext</dd></div><div><dt>Rules</dt><dd><code>authorizeHttpRequests</code>, end with <code>anyRequest().authenticated()</code></dd></div><div><dt>Role</dt><dd>authority with <code>ROLE_</code> prefix</dd></div><div><dt>Method</dt><dd><code>@EnableMethodSecurity</code>, <code>@PreAuthorize</code></dd></div><div><dt>Password</dt><dd>BCrypt or Argon2</dd></div><div><dt>401 / 403</dt><dd>not authenticated / not allowed</dd></div><div><dt>JWT</dt><dd>verify signature, expiry, issuer, audience</dd></div><div><dt>OAuth</dt><dd>code + PKCE; machines client credentials</dd></div><div><dt>CSRF / CORS</dt><dd>needed for cookies / browser origin rule</dd></div></dl></section><section class="sheet" id="hibernate-jpa" style="--a:#0d9488"><h2><a href="11-hibernate-jpa/cheatsheet.html">11. Hibernate and JPA</a></h2><dl><div><dt>States</dt><dd>transient, managed, detached, removed</dd></div><div><dt>Dirty check</dt><dd>managed changes saved at flush</dd></div><div><dt>Fetch</dt><dd>ManyToOne, OneToOne eager by default; make LAZY</dd></div><div><dt>N+1</dt><dd>join fetch, EntityGraph, batch size</dd></div><div><dt>Owning side</dt><dd>has the foreign key; other uses <code>mappedBy</code></dd></div><div><dt>Cascade</dt><dd>parent to owned child only</dd></div><div><dt>Locking</dt><dd><code>@Version</code> optimistic; PESSIMISTIC_WRITE</dd></div><div><dt>Lazy error</dt><dd>fetch in transaction, return DTO</dd></div><div><dt>Schema</dt><dd>migrations, not ddl-auto</dd></div></dl></section><section class="sheet" id="microservices" style="--a:#db2777"><h2><a href="12-microservices/cheatsheet.html">12. Microservices</a></h2><dl><div><dt>Boundaries</dt><dd>by business capability</dd></div><div><dt>Data</dt><dd>database per service</dd></div><div><dt>Talk</dt><dd>REST or gRPC sync; events async</dd></div><div><dt>Resilience</dt><dd>timeout, retry+jitter, circuit breaker, bulkhead</dd></div><div><dt>Consistency</dt><dd>saga, outbox, idempotency</dd></div><div><dt>Edge</dt><dd>gateway, discovery, auth</dd></div><div><dt>Observe</dt><dd>logs, metrics, traces, correlation id</dd></div><div><dt>Avoid</dt><dd>shared database, long sync chains</dd></div></dl></section><section class="sheet" id="database-architecture" style="--a:#ea580c"><h2><a href="13-database-architecture/cheatsheet.html">13. Database Architecture</a></h2><dl><div><dt>Normal forms</dt><dd>1NF atomic, 2NF whole key, 3NF only key</dd></div><div><dt>ACID</dt><dd>atomic, consistent, isolated, durable</dd></div><div><dt>Index</dt><dd>faster reads, slower writes; leftmost column rule</dd></div><div><dt>Storage</dt><dd>B-tree reads, LSM writes</dd></div><div><dt>Scale order</dt><dd>tune, scale up, cache, replicas, partition, shard</dd></div><div><dt>Replication</dt><dd>sync safe, async may lag</dd></div><div><dt>CAP</dt><dd>in a partition choose C or A</dd></div><div><dt>OLTP / OLAP</dt><dd>transactions / analytics star schema</dd></div><div><dt>Recovery</dt><dd>RPO data loss, RTO downtime</dd></div></dl></section><section class="sheet" id="sql-plsql" style="--a:#7c3aed"><h2><a href="14-sql-plsql/cheatsheet.html">14. SQL and PL/SQL</a></h2><dl><div><dt>Logical order</dt><dd>FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY</dd></div><div><dt>Joins</dt><dd>inner, left, right, full, cross, self</dd></div><div><dt>NULL</dt><dd><code>IS NULL</code>, <code>COALESCE</code>, <code>NOT EXISTS</code> over <code>NOT IN</code></dd></div><div><dt>Window</dt><dd>ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, SUM OVER</dd></div><div><dt>Nth highest</dt><dd>DENSE_RANK = n</dd></div><div><dt>Duplicates</dt><dd>GROUP BY HAVING COUNT(*) &gt; 1</dd></div><div><dt>DELETE / TRUNCATE / DROP</dt><dd>rows / all rows / table</dd></div><div><dt>PL/SQL</dt><dd>DECLARE, BEGIN, EXCEPTION, END</dd></div><div><dt>Bulk</dt><dd>BULK COLLECT, FORALL</dd></div></dl></section><section class="sheet" id="system-design" style="--a:#0284c7"><h2><a href="15-system-design/cheatsheet.html">15. System Design</a></h2><dl><div><dt>Steps</dt><dd>requirements, estimate, API, data, design, deep dive</dd></div><div><dt>Numbers</dt><dd>day ≈ 10⁵ s; 1M/day ≈ 12 rps</dd></div><div><dt>Nines</dt><dd>99.9 ≈ 8.8 h/year; 99.99 ≈ 53 min</dd></div><div><dt>Blocks</dt><dd>DNS, CDN, LB, app, cache, DB, queue, object store</dd></div><div><dt>Cache</dt><dd>aside, through, behind; LRU, TTL</dd></div><div><dt>Scale data</dt><dd>replicas, partition, consistent hashing</dd></div><div><dt>Protect</dt><dd>rate limit, timeout, backpressure</dd></div><div><dt>Writes safe</dt><dd>idempotency key</dd></div></dl></section><section class="sheet" id="software-architecture" style="--a:#16a34a"><h2><a href="16-software-architecture/cheatsheet.html">16. Software Architecture</a></h2><dl><div><dt>Meaning</dt><dd>decisions that are costly to change</dd></div><div><dt>Qualities</dt><dd>performance, scalability, availability, security, maintainability, cost</dd></div><div><dt>Goal</dt><dd>low coupling, high cohesion</dd></div><div><dt>DDD</dt><dd>bounded context, entity, value object, aggregate</dd></div><div><dt>Record</dt><dd>ADR: context, decision, consequences</dd></div><div><dt>C4</dt><dd>context, container, component, code</dd></div><div><dt>Conway</dt><dd>system mirrors the team structure</dd></div></dl></section><section class="sheet" id="design-patterns" style="--a:#e11d48"><h2><a href="17-design-patterns/cheatsheet.html">17. Design Patterns</a></h2><dl><div><dt>Creational</dt><dd>Singleton, Factory, Abstract Factory, Builder, Prototype</dd></div><div><dt>Structural</dt><dd>Adapter, Decorator, Facade, Proxy, Composite, Bridge, Flyweight</dd></div><div><dt>Behavioural</dt><dd>Strategy, Observer, Command, Template, State, Chain, Iterator, Mediator, Visitor, Memento</dd></div><div><dt>Swap algorithm</dt><dd>Strategy</dd></div><div><dt>Wrap to add / control</dt><dd>Decorator / Proxy</dd></div><div><dt>Convert / simplify</dt><dd>Adapter / Facade</dd></div><div><dt>Notify many</dt><dd>Observer</dd></div><div><dt>Undo</dt><dd>Command, Memento</dd></div></dl></section><section class="sheet" id="solid-principles" style="--a:#b45309"><h2><a href="18-solid-principles/cheatsheet.html">18. SOLID Principles</a></h2><dl><div><dt>S</dt><dd>one reason to change</dd></div><div><dt>O</dt><dd>extend without modifying</dd></div><div><dt>L</dt><dd>subtype usable as base type</dd></div><div><dt>I</dt><dd>small client-specific interfaces</dd></div><div><dt>D</dt><dd>depend on abstractions</dd></div><div><dt>Also</dt><dd>DRY, KISS, YAGNI, composition over inheritance</dd></div><div><dt>Smells</dt><dd>god class, type switch, unsupported method, <code>new</code> inside logic</dd></div></dl></section><section class="sheet" id="architectural-patterns" style="--a:#4f46e5"><h2><a href="19-architectural-patterns/cheatsheet.html">19. Architectural Patterns</a></h2><dl><div><dt>Layered</dt><dd>controller, service, repository</dd></div><div><dt>Hexagonal / Clean</dt><dd>dependencies point to domain</dd></div><div><dt>MVC / MVVM</dt><dd>controller / data binding</dd></div><div><dt>Modular monolith</dt><dd>one deploy, clear modules</dd></div><div><dt>CQRS</dt><dd>separate write and read models</dd></div><div><dt>Event sourcing</dt><dd>events are the truth</dd></div><div><dt>Saga / Outbox</dt><dd>compensations / reliable publish</dd></div><div><dt>BFF / Strangler</dt><dd>backend per client / replace gradually</dd></div></dl></section><section class="sheet" id="distributed-systems" style="--a:#0d9488"><h2><a href="20-distributed-systems/cheatsheet.html">20. Distributed Systems</a></h2><dl><div><dt>Fallacy</dt><dd>the network is not reliable</dd></div><div><dt>Timeout</dt><dd>outcome unknown</dd></div><div><dt>Consistency</dt><dd>linearizable, causal, eventual</dd></div><div><dt>Quorum</dt><dd>W + R &gt; N</dd></div><div><dt>Raft</dt><dd>leader, log, majority; 2f+1 tolerates f</dd></div><div><dt>Clocks</dt><dd>Lamport order, vector detects concurrency</dd></div><div><dt>Retry</dt><dd>backoff, jitter, idempotent</dd></div><div><dt>Split brain</dt><dd>quorum, fencing token</dd></div></dl></section><section class="sheet" id="messaging-event-driven" style="--a:#db2777"><h2><a href="21-messaging-event-driven/cheatsheet.html">21. Messaging and Event-Driven Architecture</a></h2><dl><div><dt>Queue / topic</dt><dd>one worker / every group</dd></div><div><dt>Kafka</dt><dd>topic, partition, offset, consumer group</dd></div><div><dt>Order</dt><dd>within a partition, chosen by key</dd></div><div><dt>Delivery</dt><dd>at most, at least, exactly-once effect</dd></div><div><dt>Safe producer</dt><dd><code>acks=all</code>, idempotence</dd></div><div><dt>Consumer</dt><dd>process, then commit; dedupe</dd></div><div><dt>Failures</dt><dd>retry, dead-letter queue</dd></div><div><dt>Publish with DB</dt><dd>outbox or CDC</dd></div><div><dt>Health</dt><dd>consumer lag</dd></div></dl></section><section class="sheet" id="cloud-devops" style="--a:#ea580c"><h2><a href="22-cloud-devops/cheatsheet.html">22. Cloud and DevOps</a></h2><dl><div><dt>Models</dt><dd>IaaS, PaaS, FaaS, SaaS</dd></div><div><dt>Availability</dt><dd>region has zones; spread across zones</dd></div><div><dt>Network</dt><dd>VPC, public and private subnets, security groups</dd></div><div><dt>IAM</dt><dd>least privilege, roles not keys</dd></div><div><dt>IaC</dt><dd>plan, apply, remote locked state</dd></div><div><dt>SRE</dt><dd>SLI measured, SLO target, SLA contract</dd></div><div><dt>CIDR</dt><dd>/24 = 256, /16 = 65,536 addresses</dd></div><div><dt>DR</dt><dd>backup, pilot light, warm standby, active-active</dd></div></dl></section><section class="sheet" id="docker-kubernetes" style="--a:#7c3aed"><h2><a href="23-docker-kubernetes/cheatsheet.html">23. Docker and Kubernetes</a></h2><dl><div><dt>Build, run</dt><dd><code>docker build -t a:1 .</code> <code>docker run -p 8080:8080 a:1</code></dd></div><div><dt>Debug</dt><dd><code>docker logs</code>, <code>docker exec -it x sh</code></dd></div><div><dt>Image</dt><dd>multi-stage, non-root, pinned tag</dd></div><div><dt>Objects</dt><dd>Pod, Deployment, StatefulSet, DaemonSet, Job, Service, Ingress</dd></div><div><dt>Config</dt><dd>ConfigMap, Secret</dd></div><div><dt>Probes</dt><dd>readiness traffic, liveness restart, startup slow boot</dd></div><div><dt>Look</dt><dd><code>kubectl get</code>, <code>describe</code>, <code>logs --previous</code></dd></div><div><dt>Rollback</dt><dd><code>kubectl rollout undo deploy/x</code></dd></div></dl></section><section class="sheet" id="ci-cd" style="--a:#0284c7"><h2><a href="24-ci-cd/cheatsheet.html">24. CI/CD</a></h2><dl><div><dt>Flow</dt><dd>build, test, scan, package, deploy, verify</dd></div><div><dt>CI / delivery / deployment</dt><dd>integrate / releasable / auto release</dd></div><div><dt>Artefact</dt><dd>build once, promote</dd></div><div><dt>Release</dt><dd>rolling, blue-green, canary, feature flag</dd></div><div><dt>Secrets</dt><dd>vault or OIDC, never in code</dd></div><div><dt>DB change</dt><dd>expand, then contract</dd></div><div><dt>DORA</dt><dd>frequency, lead time, failure rate, recovery time</dd></div></dl></section><section class="sheet" id="git" style="--a:#16a34a"><h2><a href="25-git/cheatsheet.html">25. Git</a></h2><dl><div><dt>Daily</dt><dd><code>status</code>, <code>add -p</code>, <code>commit</code>, <code>pull --rebase</code>, <code>push</code></dd></div><div><dt>Branch</dt><dd><code>switch -c name</code></dd></div><div><dt>Undo file</dt><dd><code>restore file</code></dd></div><div><dt>Unstage</dt><dd><code>restore --staged file</code></dd></div><div><dt>Undo commit</dt><dd>local <code>reset --soft HEAD~1</code>, shared <code>revert</code></dd></div><div><dt>Park</dt><dd><code>stash push -u</code>, <code>stash pop</code></dd></div><div><dt>Recover</dt><dd><code>reflog</code></dd></div><div><dt>Find bug</dt><dd><code>bisect</code>, <code>blame</code>, <code>log -S text</code></dd></div><div><dt>Rule</dt><dd>never rebase shared history</dd></div></dl></section><section class="sheet" id="testing-automation" style="--a:#e11d48"><h2><a href="26-testing-automation/cheatsheet.html">26. Testing and Automation</a></h2><dl><div><dt>Pyramid</dt><dd>unit, integration, few end-to-end</dd></div><div><dt>Shape</dt><dd>arrange, act, assert</dd></div><div><dt>Doubles</dt><dd>dummy, stub, spy, mock, fake</dd></div><div><dt>JUnit</dt><dd>Test, BeforeEach, ParameterizedTest, assertThrows</dd></div><div><dt>Mockito</dt><dd>when/thenReturn, verify</dd></div><div><dt>Cases</dt><dd>boundaries and equivalence classes</dd></div><div><dt>TDD</dt><dd>red, green, refactor</dd></div><div><dt>UI</dt><dd>Playwright, locate by role and label</dd></div><div><dt>Flaky</dt><dd>time, shared data, order</dd></div></dl></section><section class="sheet" id="performance-engineering" style="--a:#b45309"><h2><a href="27-performance-engineering/cheatsheet.html">27. Performance Engineering</a></h2><dl><div><dt>Rule</dt><dd>measure, find bottleneck, fix one thing, re-measure</dd></div><div><dt>Latency</dt><dd>p50, p95, p99</dd></div><div><dt>Little</dt><dd>concurrency = throughput × latency</dd></div><div><dt>USE / RED</dt><dd>utilisation, saturation, errors / rate, errors, duration</dd></div><div><dt>Tools</dt><dd>JFR, thread dump, heap dump, EXPLAIN</dd></div><div><dt>Fixes</dt><dd>index, N+1, cache, batch, async, pagination</dd></div><div><dt>Web</dt><dd>LCP 2.5 s, INP 200 ms, CLS 0.1</dd></div><div><dt>Tests</dt><dd>load, stress, spike, soak</dd></div></dl></section><section class="sheet" id="application-security" style="--a:#4f46e5"><h2><a href="28-application-security/cheatsheet.html">28. Application Security</a></h2><dl><div><dt>Access control</dt><dd>check owner on every object, server side</dd></div><div><dt>Injection</dt><dd>parameterised queries</dd></div><div><dt>XSS</dt><dd>encode output, CSP</dd></div><div><dt>CSRF</dt><dd>token, SameSite cookie</dd></div><div><dt>SSRF</dt><dd>allow-list hosts</dd></div><div><dt>Passwords</dt><dd>Argon2, bcrypt, scrypt; MFA</dd></div><div><dt>Crypto</dt><dd>AES-GCM, TLS; never home-made</dd></div><div><dt>Secrets</dt><dd>vault, rotate, never log</dd></div><div><dt>STRIDE</dt><dd>spoof, tamper, repudiate, disclose, deny, elevate</dd></div></dl></section><section class="sheet" id="genai-rag" style="--a:#0d9488"><h2><a href="29-genai-rag/cheatsheet.html">29. GenAI and RAG</a></h2><dl><div><dt>Flow</dt><dd>chunk, embed, store, retrieve, rerank, prompt, answer</dd></div><div><dt>Better search</dt><dd>hybrid + rerank + metadata filter</dd></div><div><dt>Prompt</dt><dd>role, task, context, constraints, format</dd></div><div><dt>Temperature</dt><dd>low focused, high varied</dd></div><div><dt>Choose</dt><dd>prompt first, RAG for facts, fine-tune for behaviour</dd></div><div><dt>Agent</dt><dd>model calls tools in a loop</dd></div><div><dt>Evaluate</dt><dd>recall@k, faithfulness, latency, cost</dd></div><div><dt>Safety</dt><dd>prompt injection, least-privilege tools, human approval</dd></div></dl></section><section class="sheet" id="nodejs" style="--a:#db2777"><h2><a href="30-nodejs/cheatsheet.html">30. Node.js</a></h2><dl><div><dt>Model</dt><dd>one JS thread, non-blocking I/O</dd></div><div><dt>Never</dt><dd>sync I/O or heavy CPU in a request</dd></div><div><dt>Order</dt><dd>sync, nextTick, promises, timers and I/O</dd></div><div><dt>Modules</dt><dd>ESM <code>import</code>, CJS <code>require</code></dd></div><div><dt>CPU work</dt><dd>worker_threads</dd></div><div><dt>Big data</dt><dd>streams with <code>pipeline</code></dd></div><div><dt>Errors</dt><dd>central handler; exit on uncaughtException</dd></div><div><dt>Shutdown</dt><dd>SIGTERM, close server and pool</dd></div><div><dt>npm</dt><dd><code>ci</code>, <code>audit</code>, lock file</dd></div></dl></section></div><p id="none" class="hidden">Nothing matches.</p></main>
+<a class="up" href="#" aria-label="Back to top">&#8593;</a>
+<script>(function(){
+  function $(id){ return document.getElementById(id); }
+  function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var sheets = [].slice.call(document.querySelectorAll(".sheet"));
+  var buttons = [].slice.call(document.querySelectorAll(".theme button"));
+  function setMode(m){
+    document.body.dataset.mode = m;
+    buttons.forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.mode === m); });
+  }
+  buttons.forEach(function(b){ b.addEventListener("click", function(){
+    setMode(b.dataset.mode);
+    try { localStorage.setItem("dsa-pocket-mode", b.dataset.mode); } catch (e) {}
+  }); });
+  setMode(load("dsa-pocket-mode") || "light");
+
+  /* a match on the subject name keeps the whole box, otherwise only matching lines */
+  $("q").addEventListener("input", function(){
+    var q = $("q").value.trim().toLowerCase(), any = false;
+    sheets.forEach(function(s){
+      var whole = s.querySelector("h2").textContent.toLowerCase().indexOf(q) > -1, hit = false;
+      [].forEach.call(s.querySelectorAll("dl div"), function(row){
+        var ok = whole || row.textContent.toLowerCase().indexOf(q) > -1;
+        row.classList.toggle("hidden", !ok);
+        hit = hit || ok;
+      });
+      s.classList.toggle("hidden", !hit);
+      any = any || hit;
+    });
+    var jump = document.querySelector(".jump");
+    if (jump) jump.classList.toggle("hidden", !!q);
+    $("none").classList.toggle("hidden", any);
+    if (q) scrollTo(0, 0);
+  });
+  $("hide").addEventListener("click", function(){
+    $("hide").setAttribute("aria-pressed", document.body.classList.toggle("hide"));
+    [].forEach.call(document.querySelectorAll("dd.show"), function(d){ d.classList.remove("show"); });
+  });
+  document.addEventListener("click", function(e){
+    var row = e.target.closest("dl div");
+    if (row) row.querySelector("dd").classList.toggle("show");
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); }
+  });
+})();
+</script>
+</body>
+</html>

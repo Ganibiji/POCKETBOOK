@@ -1,0 +1,327 @@
+== programming-fundamentals
+Big O order :: O(1) < log n < n < n log n < n² < 2ⁿ
+Stack vs heap :: calls and locals vs objects
+Recursion :: base case first, then smaller call
+Value passing :: Java copies the value, also of a reference
+Int division :: `7/2 = 3`, `7/2.0 = 3.5`
+Digits :: `n%10` last digit, `n/10` drop it
+Binary search :: sorted data, `mid = lo+(hi-lo)/2`
+Structures :: list index, map key, set unique, stack LIFO, queue FIFO
+Test edges :: empty, one, many, negative, max
+
+== java
+OOP :: encapsulation, inheritance, polymorphism, abstraction
+`==` vs `equals` :: reference vs content
+Contract :: equal objects, equal hashCode
+final / finally :: no reassign or override / always runs
+Overload / override :: compile time / run time
+Collections :: ArrayList get O(1); HashMap O(1); TreeMap O(log n)
+PECS :: producer extends, consumer super
+Streams :: lazy until terminal op, single use
+Exceptions :: checked declare or catch; runtime = bug
+volatile / synchronized :: visibility / atomicity plus visibility
+Thread safe :: AtomicInteger, ConcurrentHashMap, BlockingQueue
+Modern :: record, sealed, switch patterns, var, virtual threads
+Memory :: GC frees unreachable objects; leaks are kept references
+
+== data-structures-algorithms
+Array :: access O(1), insert middle O(n)
+Linked list :: insert at node O(1), search O(n)
+Stack / queue :: push, pop, offer, poll O(1)
+HashMap :: average O(1), worst O(n), Java trees long chains: O(log n)
+BST balanced :: O(log n); skewed O(n)
+Heap :: peek O(1), add and remove O(log n), build O(n)
+Sorts :: bubble, selection, insertion O(n²); merge, heap O(n log n); quick avg n log n, worst n²
+Cycle sort :: values 1..n, find missing or duplicate in O(n)
+Fast and slow :: cycle detection, middle of list
+Two pointers :: sorted pair, palindrome, reverse
+Sliding window :: best subarray or substring
+BFS / DFS :: queue, level by level / stack or recursion
+Inorder BST :: gives sorted order
+Backtracking :: choose, recurse, un-choose
+
+== javascript
+Falsy :: `false 0 -0 0n "" null undefined NaN`
+`let const var` :: block, block fixed binding, function scope
+Closure :: function keeps its outer variables
+this :: set by the call; arrow uses outer
+Order :: sync, then microtasks, then timers
+Promise :: all, allSettled, race, any
+`??` vs `||` :: null or undefined vs any falsy
+Arrays :: map, filter, reduce, find, some, every, flatMap
+Mutating :: push, splice, sort, reverse
+Copy :: spread is shallow, `structuredClone` deep
+fetch :: check `res.ok`
+
+== typescript
+unknown / any / never :: narrow first / unchecked / impossible
+interface / type :: mergeable shapes / unions and computed types
+Narrow :: typeof, instanceof, in, literal tag, `is` guard
+Utility :: Partial, Required, Readonly, Pick, Omit, Record, ReturnType, Awaited
+keyof / typeof :: key union / type from value
+Generics :: `<T extends X>`
+Mapped / conditional :: `[K in keyof T]` / `T extends U ? X : Y`
+satisfies :: check without widening
+Runtime :: types are erased; validate input
+
+== angular
+Signals :: `signal`, `computed`, `effect`
+I/O :: `input()`, `output()`, `model()`
+Control flow :: `@if`, `@for (track)`, `@switch`, `@defer`
+DI :: `inject()`, `providedIn: "root"`
+Lifecycle :: OnChanges, OnInit, AfterViewInit, OnDestroy
+RxJS :: switch cancels, merge parallel, concat queues, exhaust ignores
+Subscriptions :: `async` pipe, `toSignal`, `takeUntilDestroyed`
+Routing :: lazy `loadComponent`, guards are UX only
+Forms :: reactive: FormGroup, FormArray, validators
+
+== react
+Rule :: UI = f(state), never mutate state
+Hooks :: top level only
+useState / useReducer :: simple / many transitions
+useEffect :: sync with outside world, return cleanup
+useRef :: value or DOM node, no re-render
+Memo :: memo, useMemo, useCallback
+Keys :: stable ids
+Derive :: compute, do not duplicate state
+Server state :: query library
+React 19 :: actions, useActionState, useOptimistic, use
+
+== html-css
+Semantic :: header, nav, main, article, section, aside, footer
+Box :: content, padding, border, margin; use `border-box`
+Specificity :: inline > id > class > element
+Position :: static, relative, absolute, fixed, sticky
+Flex :: `justify-content` main axis, `align-items` cross
+Grid :: `repeat(auto-fill, minmax(250px, 1fr))`
+Units :: rem, em, %, vw, dvh, fr, ch
+Centre :: `display:grid; place-items:center`
+Responsive :: viewport meta, mobile first, container queries
+Access :: labels, alt, focus visible, contrast 4.5:1
+
+== spring-boot
+Starts :: `@SpringBootApplication` = config, auto-config, scan
+Beans :: singleton by default, constructor injection
+Stereotypes :: Component, Service, Repository, RestController
+Web :: GetMapping, PathVariable, RequestParam, RequestBody, Valid
+Errors :: `@RestControllerAdvice`, ProblemDetail
+Config :: properties, env vars, profiles, ConfigurationProperties
+Transaction :: proxy; self-call skips it; runtime exception rolls back
+Test :: WebMvcTest, DataJpaTest, SpringBootTest
+Ops :: Actuator health, metrics, graceful shutdown
+
+== spring-security
+Flow :: filter, AuthenticationManager, provider, SecurityContext
+Rules :: `authorizeHttpRequests`, end with `anyRequest().authenticated()`
+Role :: authority with `ROLE_` prefix
+Method :: `@EnableMethodSecurity`, `@PreAuthorize`
+Password :: BCrypt or Argon2
+401 / 403 :: not authenticated / not allowed
+JWT :: verify signature, expiry, issuer, audience
+OAuth :: code + PKCE; machines client credentials
+CSRF / CORS :: needed for cookies / browser origin rule
+
+== hibernate-jpa
+States :: transient, managed, detached, removed
+Dirty check :: managed changes saved at flush
+Fetch :: ManyToOne, OneToOne eager by default; make LAZY
+N+1 :: join fetch, EntityGraph, batch size
+Owning side :: has the foreign key; other uses `mappedBy`
+Cascade :: parent to owned child only
+Locking :: `@Version` optimistic; PESSIMISTIC_WRITE
+Lazy error :: fetch in transaction, return DTO
+Schema :: migrations, not ddl-auto
+
+== microservices
+Boundaries :: by business capability
+Data :: database per service
+Talk :: REST or gRPC sync; events async
+Resilience :: timeout, retry+jitter, circuit breaker, bulkhead
+Consistency :: saga, outbox, idempotency
+Edge :: gateway, discovery, auth
+Observe :: logs, metrics, traces, correlation id
+Avoid :: shared database, long sync chains
+
+== database-architecture
+Normal forms :: 1NF atomic, 2NF whole key, 3NF only key
+ACID :: atomic, consistent, isolated, durable
+Index :: faster reads, slower writes; leftmost column rule
+Storage :: B-tree reads, LSM writes
+Scale order :: tune, scale up, cache, replicas, partition, shard
+Replication :: sync safe, async may lag
+CAP :: in a partition choose C or A
+OLTP / OLAP :: transactions / analytics star schema
+Recovery :: RPO data loss, RTO downtime
+
+== sql-plsql
+Logical order :: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY
+Joins :: inner, left, right, full, cross, self
+NULL :: `IS NULL`, `COALESCE`, `NOT EXISTS` over `NOT IN`
+Window :: ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, SUM OVER
+Nth highest :: DENSE_RANK = n
+Duplicates :: GROUP BY HAVING COUNT(*) > 1
+DELETE / TRUNCATE / DROP :: rows / all rows / table
+PL/SQL :: DECLARE, BEGIN, EXCEPTION, END
+Bulk :: BULK COLLECT, FORALL
+
+== system-design
+Steps :: requirements, estimate, API, data, design, deep dive
+Numbers :: day ≈ 10⁵ s; 1M/day ≈ 12 rps
+Nines :: 99.9 ≈ 8.8 h/year; 99.99 ≈ 53 min
+Blocks :: DNS, CDN, LB, app, cache, DB, queue, object store
+Cache :: aside, through, behind; LRU, TTL
+Scale data :: replicas, partition, consistent hashing
+Protect :: rate limit, timeout, backpressure
+Writes safe :: idempotency key
+
+== software-architecture
+Meaning :: decisions that are costly to change
+Qualities :: performance, scalability, availability, security, maintainability, cost
+Goal :: low coupling, high cohesion
+DDD :: bounded context, entity, value object, aggregate
+Record :: ADR: context, decision, consequences
+C4 :: context, container, component, code
+Conway :: system mirrors the team structure
+
+== design-patterns
+Creational :: Singleton, Factory, Abstract Factory, Builder, Prototype
+Structural :: Adapter, Decorator, Facade, Proxy, Composite, Bridge, Flyweight
+Behavioural :: Strategy, Observer, Command, Template, State, Chain, Iterator, Mediator, Visitor, Memento
+Swap algorithm :: Strategy
+Wrap to add / control :: Decorator / Proxy
+Convert / simplify :: Adapter / Facade
+Notify many :: Observer
+Undo :: Command, Memento
+
+== solid-principles
+S :: one reason to change
+O :: extend without modifying
+L :: subtype usable as base type
+I :: small client-specific interfaces
+D :: depend on abstractions
+Also :: DRY, KISS, YAGNI, composition over inheritance
+Smells :: god class, type switch, unsupported method, `new` inside logic
+
+== architectural-patterns
+Layered :: controller, service, repository
+Hexagonal / Clean :: dependencies point to domain
+MVC / MVVM :: controller / data binding
+Modular monolith :: one deploy, clear modules
+CQRS :: separate write and read models
+Event sourcing :: events are the truth
+Saga / Outbox :: compensations / reliable publish
+BFF / Strangler :: backend per client / replace gradually
+
+== distributed-systems
+Fallacy :: the network is not reliable
+Timeout :: outcome unknown
+Consistency :: linearizable, causal, eventual
+Quorum :: W + R > N
+Raft :: leader, log, majority; 2f+1 tolerates f
+Clocks :: Lamport order, vector detects concurrency
+Retry :: backoff, jitter, idempotent
+Split brain :: quorum, fencing token
+
+== messaging-event-driven
+Queue / topic :: one worker / every group
+Kafka :: topic, partition, offset, consumer group
+Order :: within a partition, chosen by key
+Delivery :: at most, at least, exactly-once effect
+Safe producer :: `acks=all`, idempotence
+Consumer :: process, then commit; dedupe
+Failures :: retry, dead-letter queue
+Publish with DB :: outbox or CDC
+Health :: consumer lag
+
+== cloud-devops
+Models :: IaaS, PaaS, FaaS, SaaS
+Availability :: region has zones; spread across zones
+Network :: VPC, public and private subnets, security groups
+IAM :: least privilege, roles not keys
+IaC :: plan, apply, remote locked state
+SRE :: SLI measured, SLO target, SLA contract
+CIDR :: /24 = 256, /16 = 65,536 addresses
+DR :: backup, pilot light, warm standby, active-active
+
+== docker-kubernetes
+Build, run :: `docker build -t a:1 .` `docker run -p 8080:8080 a:1`
+Debug :: `docker logs`, `docker exec -it x sh`
+Image :: multi-stage, non-root, pinned tag
+Objects :: Pod, Deployment, StatefulSet, DaemonSet, Job, Service, Ingress
+Config :: ConfigMap, Secret
+Probes :: readiness traffic, liveness restart, startup slow boot
+Look :: `kubectl get`, `describe`, `logs --previous`
+Rollback :: `kubectl rollout undo deploy/x`
+
+== ci-cd
+Flow :: build, test, scan, package, deploy, verify
+CI / delivery / deployment :: integrate / releasable / auto release
+Artefact :: build once, promote
+Release :: rolling, blue-green, canary, feature flag
+Secrets :: vault or OIDC, never in code
+DB change :: expand, then contract
+DORA :: frequency, lead time, failure rate, recovery time
+
+== git
+Daily :: `status`, `add -p`, `commit`, `pull --rebase`, `push`
+Branch :: `switch -c name`
+Undo file :: `restore file`
+Unstage :: `restore --staged file`
+Undo commit :: local `reset --soft HEAD~1`, shared `revert`
+Park :: `stash push -u`, `stash pop`
+Recover :: `reflog`
+Find bug :: `bisect`, `blame`, `log -S text`
+Rule :: never rebase shared history
+
+== testing-automation
+Pyramid :: unit, integration, few end-to-end
+Shape :: arrange, act, assert
+Doubles :: dummy, stub, spy, mock, fake
+JUnit :: Test, BeforeEach, ParameterizedTest, assertThrows
+Mockito :: when/thenReturn, verify
+Cases :: boundaries and equivalence classes
+TDD :: red, green, refactor
+UI :: Playwright, locate by role and label
+Flaky :: time, shared data, order
+
+== performance-engineering
+Rule :: measure, find bottleneck, fix one thing, re-measure
+Latency :: p50, p95, p99
+Little :: concurrency = throughput × latency
+USE / RED :: utilisation, saturation, errors / rate, errors, duration
+Tools :: JFR, thread dump, heap dump, EXPLAIN
+Fixes :: index, N+1, cache, batch, async, pagination
+Web :: LCP 2.5 s, INP 200 ms, CLS 0.1
+Tests :: load, stress, spike, soak
+
+== application-security
+Access control :: check owner on every object, server side
+Injection :: parameterised queries
+XSS :: encode output, CSP
+CSRF :: token, SameSite cookie
+SSRF :: allow-list hosts
+Passwords :: Argon2, bcrypt, scrypt; MFA
+Crypto :: AES-GCM, TLS; never home-made
+Secrets :: vault, rotate, never log
+STRIDE :: spoof, tamper, repudiate, disclose, deny, elevate
+
+== genai-rag
+Flow :: chunk, embed, store, retrieve, rerank, prompt, answer
+Better search :: hybrid + rerank + metadata filter
+Prompt :: role, task, context, constraints, format
+Temperature :: low focused, high varied
+Choose :: prompt first, RAG for facts, fine-tune for behaviour
+Agent :: model calls tools in a loop
+Evaluate :: recall@k, faithfulness, latency, cost
+Safety :: prompt injection, least-privilege tools, human approval
+
+== nodejs
+Model :: one JS thread, non-blocking I/O
+Never :: sync I/O or heavy CPU in a request
+Order :: sync, nextTick, promises, timers and I/O
+Modules :: ESM `import`, CJS `require`
+CPU work :: worker_threads
+Big data :: streams with `pipeline`
+Errors :: central handler; exit on uncaughtException
+Shutdown :: SIGTERM, close server and pool
+npm :: `ci`, `audit`, lock file

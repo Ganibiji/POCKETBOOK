@@ -12,3 +12,6 @@ Progress and bookmarks are stored in the browser (localStorage).
 
 Examples marked ```run are executed by the build (Node 22+, Java 21+, Python 3).
 Results are cached in _src/outputs.json, so tools are needed only for new or changed examples.
+
+Cheat sheets: each subject folder has cheatsheet.html; the root cheatsheet.html has the key points of all.
+Edit the key points in _src/cheatsheet.txt.
