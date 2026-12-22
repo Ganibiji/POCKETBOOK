@@ -1,0 +1,316 @@
++++ system-design
+@@ architect
+@ Deep dives: method and scale
+% How to run a design interview | 45 minutes, in order
+> The interviewer judges how you decide, not whether you draw the "right" picture.
++ 1. Clarify (5 min)
+. Name the users and the two or three actions that matter.
+. Ask for scale: daily users, reads versus writes, data size, peak factor.
+. Ask what must never be wrong (money, stock) and what may be stale (counts, feeds).
++ 2. Estimate (5 min)
+. Requests per second = daily requests / 100,000, then multiply by 3 to 5 for peak.
+. Storage = writes per day × size × retention × replicas.
+. State what the number changes: "80k reads per second means a cache is mandatory".
++ 3. Contract and data (10 min)
+. List the few APIs with their idempotency and pagination.
+. Choose the data model from the access patterns, and name the partition key.
++ 4. Design and deep dive (20 min)
+. Draw the simple path first: client, load balancer, service, database.
+. Add one component at a time and say which requirement forces it.
+. Pick the hardest part yourself and go deep.
++ 5. Failures and trade-offs (5 min)
+. Walk each box: what if it is slow, down or duplicated?
+. Say what you would do differently at 10 times the load.
+
+% Scaling a read-heavy system | from one server to millions
+> Remove the current bottleneck, measure, repeat. Each step adds a new problem.
++ Steps in order
+. Index and fix queries, then scale the database up.
+. Run several stateless app servers behind a load balancer; move sessions out.
+. Cache hot reads with cache-aside; serve static content from a CDN.
+. Add read replicas; route read-after-write to the primary.
+. Partition or shard only when writes or data size exceed one server.
++ New problems each step creates
+. Cache: staleness, stampede on expiry, cold start after restart.
+. Replicas: lag, so a user may not see their own change.
+. Shards: cross-shard queries, rebalancing, no simple global uniqueness.
++ How to decide
+. Read ratio high and data tolerates seconds of staleness: cache first.
+. Writes are the limit: queue and batch, then shard.
++ Interviewer asks
+. "The cache dies at peak. What happens?" Answer: database overload; limit concurrency, coalesce requests, warm gradually.
+
+% Making writes safe | idempotency, queues and ledgers
+> Every network call can be repeated or lost, so design each write to survive both.
++ Problem
+. The client times out and retries; did the first attempt succeed?
++ Solution
+. The client sends an idempotency key; the server stores key and result in the same transaction as the change.
+. A unique constraint, not an earlier "does it exist" check, stops races.
+. Slow side effects go through an outbox and queue.
+. Money is recorded as immutable double-entry ledger rows.
++ Failure cases to say aloud
+. Crash after charging the provider but before saving: reconcile with the provider.
+. Duplicate webhook: dedupe on the provider's event id.
++ Trade-off
+. Storing keys costs space and needs an expiry policy longer than any retry window.
+
++++ microservices
+@@ architect
+@ Deep dives: decisions
+% Monolith or microservices | the decision and how to defend it
+> Services buy independent deployment and scaling, and charge you distribution for it.
++ Signals to split
+. Many teams blocked by one release train.
+. Parts with very different scaling, availability or security needs.
+. Domain boundaries that have stayed stable for a while.
++ Signals not to
+. One small team, a new product, unclear domain.
+. No automated deployment, tracing or on-call.
++ Path I would take
+. Modular monolith with enforced module APIs and separate schemas.
+. Extract one module with a clear boundary and real need, behind its API.
+. Measure lead time and incidents before extracting the next.
++ Costs to name
+. Network latency and partial failure, eventual consistency, test environments, infrastructure and people.
++ Interviewer asks
+. "How do you know a boundary is wrong?" Services that always change together, or chatty calls and shared transactions between them.
+
+% Consistency across services | saga, outbox and what the user sees
+> There is no shared transaction, so model the business process as states.
++ Example: place an order
+. Order saved as PENDING, with an outbox event in the same transaction.
+. Payment charges and publishes the result; inventory reserves.
+. Success moves to CONFIRMED; failure refunds and moves to CANCELLED.
++ Choosing the style
+. Choreography: few steps, teams react to events, flow is implicit.
+. Orchestration: many steps, timeouts and compensation in one visible place.
++ Hard parts
+. Other users can see in-between states: show "processing" and lock logically.
+. Compensation can fail: retry it, and alert for manual repair.
+. Events arrive twice or late: idempotent handlers and version checks.
++ Decide
+. If two pieces of data must always agree, keep them in one service.
+
+% Preventing cascading failure | one slow dependency takes all down
+> Threads and connections wait on the slow service until the caller cannot serve anything.
++ Defences in order
+. Timeout on every call, shorter the deeper you go.
+. Retry only idempotent calls, with backoff, jitter and a retry budget.
+. Circuit breaker to stop calling; bulkhead to cap concurrency.
+. A fallback the business accepts: cached value, default, or a clear error.
+. Load shedding at the entry when saturated.
++ Mistakes
+. Three layers each retrying three times make 27 attempts.
+. Liveness probes that check dependencies restart healthy pods.
++ Verify
+. Inject latency in a test environment and watch pool usage and error rate.
+
++++ distributed-systems
+@@ architect
+@ Deep dives: consistency and agreement
+% Choosing a consistency level | per operation, not per system
+> Stronger consistency costs latency and availability; pay only where a wrong answer hurts.
++ Levels, strongest first
+. Linearizable: behaves like one copy. Locks, unique names, balances.
+. Causal: effects never appear before causes. Comments and replies.
+. Read-your-writes: a user sees their own update. Profiles.
+. Eventual: replicas converge. Likes, view counts.
++ Mechanisms
+. Consensus or a single leader for linearizable operations.
+. Quorums (W + R > N) give overlap, but concurrent and failed writes still need care.
+. Sticky routing or version tokens for session guarantees.
++ Questions to ask the business
+. What is the cost if a user sees old data for five seconds?
+. Can we detect and repair a conflict afterwards?
+
+% Consensus with Raft | how a cluster agrees
+> A leader orders all changes and a change counts once a majority has stored it.
++ Election
+. Followers that hear nothing start an election with a higher term.
+. A node votes once per term and only for a candidate whose log is at least as current.
++ Replication
+. The leader appends, sends to followers, commits on majority, then applies.
++ Sizing
+. 3 nodes survive 1 failure, 5 survive 2; more nodes make writes slower.
+. Across regions, each commit pays the round trip to the majority.
++ Use it for
+. Configuration, locks, leader election, metadata.
+. Not as a high-volume general database.
+
++++ messaging-event-driven
+@@ architect
+@ Deep dives: event architecture
+% Designing a Kafka topic | keys, partitions, retention
+> Most later problems come from these three early choices.
++ Key
+. Pick the entity whose events must stay ordered, such as order id.
+. Check the spread: one giant customer as key makes a hot partition.
++ Partitions
+. At least target throughput / throughput per consumer, with room to grow.
+. Adding partitions later moves keys and breaks ordering across the change.
++ Durability
+. Replication factor 3, `acks=all`, `min.insync.replicas=2`.
++ Retention and schema
+. Time retention for events, compaction for latest state.
+. Schemas in a registry with a compatibility rule.
++ Consumer contract
+. At-least-once, idempotent handling, retry topic, dead-letter topic with an owner.
+
+% Operating event-driven systems | what goes wrong in production
+> Events hide the flow, so build visibility and repair from the start.
++ Typical failures
+. Lag grows: slow handler, hot partition or downstream limit.
+. Poison message blocks a partition.
+. Producer changes a field and consumers break.
+. Events lost because the database committed but publishing failed.
++ Countermeasures
+. Alert on lag age, not only lag count.
+. Bounded retries then dead-letter, with a replay tool.
+. Contract checks in the producer pipeline.
+. Transactional outbox or change data capture.
++ Before replaying
+. Confirm handlers are idempotent and external side effects are guarded.
+
++++ database-architecture
+@@ architect
+@ Deep dives: data decisions
+% Choosing a data store | a repeatable method
+> Start from access patterns and guarantees, not from product names.
++ Ask
+. What are the reads and writes, how often, and by which key?
+. What must be transactional?
+. Data size now and in three years; retention rules?
+. Who will operate it?
++ Map
+. Relations, constraints, ad hoc queries: relational.
+. Whole aggregate read by id, flexible shape: document.
+. Very high write rate by partition key: wide column.
+. Sub-millisecond lookups and counters: key-value.
+. Text ranking: search engine; analytics: columnar warehouse.
++ Trade-offs
+. Each extra store adds backups, monitoring, skills and a synchronisation path.
++ Interviewer asks
+. "Why not only PostgreSQL?" Often you can; add another store when a measured need appears.
+
+% Sharding a database | plan before you must
+> The shard key decides which queries stay cheap for the life of the system.
++ Choose a key that
+. Appears in most queries, has many values and spreads load, such as tenant or user id.
++ Schemes
+. Hash: even spread, poor range scans. Range: good scans, hot end. Directory: flexible, needs a lookup service.
++ Consequences
+. Cross-shard joins and transactions become application work.
+. Unique constraints hold only within a shard.
++ Migration
+. Create many logical shards, copy with change data capture, verify, switch reads, then writes.
++ Before sharding
+. Indexes, bigger server, caching, replicas, partitioning, archiving.
+
+% Changing a schema with zero downtime | expand, migrate, contract
+> Old and new application versions run at the same time during every release.
++ Rename a column safely
+. Add the new column, nullable.
+. Deploy code that writes both and reads the old one.
+. Backfill in small batches.
+. Deploy code that reads the new one, then stop writing the old.
+. Drop the old column in a later release.
++ Watch for
+. Long locks from index builds or constraint validation.
+. Replica lag during backfill.
+```sql
+ALTER TABLE users ADD COLUMN full_name text;
+UPDATE users SET full_name = name WHERE id BETWEEN 1 AND 1000 AND full_name IS NULL;
+CREATE INDEX CONCURRENTLY ix_users_full_name ON users (full_name);
+```
+
++++ software-architecture
+@@ architect
+@ Deep dives: the architect's craft
+% From requirements to architecture | the working method
+> Architecture follows the few requirements that are hard to satisfy.
++ Steps
+. Collect goals, constraints and quality attributes with numbers.
+. Pick the three to five drivers that shape the structure.
+. Sketch two or three options and score them against the drivers.
+. Prototype the riskiest assumption.
+. Record the decision and what would make you revisit it.
++ Deliverables
+. Context and container diagrams, decision records, risk list, rollout plan.
++ Common mistakes
+. Choosing technology first; designing for scale that will not come; ignoring who operates it.
+
+% Modernising a legacy system | without a big-bang rewrite
+> Keep delivering value while the old system shrinks.
++ Prepare
+. Map capabilities, data and integrations; find what changes most and what hurts most.
+. Add tests around behaviour and add observability.
++ Migrate
+. Put a routing layer in front.
+. Move one capability, with an anti-corruption layer to the old model.
+. Move its data with change data capture and compare results in parallel.
+. Retire the old path, then repeat.
++ Manage risk
+. Each step must be reversible and useful on its own.
++ Interviewer asks
+. "Why not rewrite?" Hidden rules get lost, value arrives late and two systems must be maintained.
+
++++ architectural-patterns
+@@ architect
+@ Deep dives: pattern choice
+% Hexagonal, clean and layered compared | where dependencies point
+> All separate concerns; they differ in whether the domain depends on infrastructure.
++ Layered
+. Controller to service to repository; quick to start, domain often shaped by the database.
++ Hexagonal and clean
+. Domain defines ports; web and database are adapters; domain tests need no framework.
++ Cost
+. More interfaces and mapping code.
++ Decide
+. Mostly CRUD: layered or vertical slices.
+. Rich rules, long life, several entry points: hexagonal.
+```text
+REST adapter -> [in port] DOMAIN [out port] <- JPA adapter
+```
+
+% CQRS and event sourcing | powerful and often misused
+> Separate models solve different read and write shapes; storing events solves history.
++ CQRS alone
+. Commands enforce rules on a normalised model; queries use projections.
+. Projections lag, so design the screen for it.
++ Event sourcing adds
+. Full history, rebuildable views, temporal questions.
+. Event versioning, snapshots, deleting personal data, harder queries.
++ Use when
+. Audit is a core need, or read load and shape differ sharply.
++ Avoid when
+. Plain CRUD, or a team new to eventual consistency under deadline.
+
++++ application-security
+@@ architect
+@ Deep dives: securing a system
+% Threat modelling a design | do it on the whiteboard
+> Find where trust changes and ask what can go wrong there.
++ Steps
+. Draw data flows, stores, external parties and trust boundaries.
+. Apply STRIDE to each boundary.
+. Rank by likelihood and impact; choose mitigate, transfer or accept.
++ Example: public order API
+. Spoofing: token validation. Tampering: server computes the price.
+. Disclosure: per-object authorisation. Denial: rate limits and payload limits.
+. Elevation: no client-set roles.
++ Deliverable
+. A short table of threats, owners and dates.
+
+% Authentication and authorisation for microservices | end to end
+> Verify identity at the edge, and authorise again where the data lives.
++ Users
+. OIDC with an identity provider; browser holds an HttpOnly cookie via a backend-for-frontend.
++ Services
+. Short access tokens with audience checks; token exchange for downstream calls; mTLS between services.
++ Authorisation
+. Coarse rules at the gateway, ownership rules in the service.
++ Operations
+. Key rotation through JWKS, revocation by short lifetime, audit logs.
++ Mistakes
+. Trusting internal network traffic; putting fine-grained rules only in the gateway.

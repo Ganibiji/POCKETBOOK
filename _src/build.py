@@ -14,6 +14,7 @@ Content format:
   ? interview question :: answer
   @@ medium | advanced                 (chapters that follow belong to that level, until +++ or ===)
   - Title :: idea :: key point         (short card)
+  % Title | subtitle                   (full-width deep dive; then "> summary", "+ heading", ". point")
 """
 import hashlib, html, json, pathlib, re, shutil, sqlite3, subprocess, sys, tempfile
 
@@ -127,6 +128,14 @@ def parse():
                 s, level = subjects[rest], ""
             elif mark == "@@":
                 level = rest.capitalize()
+            elif mark == "%":
+                title, _, sub = rest.partition(" | ")
+                card = dict(title=title, sub=sub, parts=[])
+                s["chapters"][-1][1].append(card)
+            elif mark == "+":
+                card["parts"].append((rest, []))
+            elif mark == ".":
+                card["parts"][-1][1].append(rest)
             elif mark == "-":
                 title, hook, key = rest.split(" :: ")
                 card = dict(title=title, hook=hook, key=key)
@@ -195,8 +204,13 @@ def page(title, body, script, extra_css=""):
 """
 
 
-LEVELS = ["", "Medium", "Advanced"]
-LEVEL_CSS = (".side li.level{margin:12px 4px 5px;padding-top:9px;border-top:2px solid var(--line);color:var(--blue);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}"
+LEVELS = ["", "Medium", "Advanced", "Architect"]
+LEVEL_CSS = (".card.deep{grid-column:1/-1;padding:14px}.deep h3{font-size:16px}.deep .hook{font-size:14px}"
+    ".parts{columns:340px;column-gap:22px;margin:8px 0;font-size:13px;line-height:1.5}.parts section{break-inside:avoid;margin-bottom:8px}"
+    ".parts h4{margin:0 0 3px;color:var(--blue);font-size:13px}.parts ul{margin:0;padding-left:18px}.parts li{margin-bottom:3px}"
+    "body[data-look=list] .card.deep{display:block}body[data-look=list] .deep .secret{display:block}"
+    "body[data-look=flash] .card.deep:not(.open) .parts{display:none}body[data-look=flash] .deep .secret{text-align:left}"
+    ".side li.level{margin:12px 4px 5px;padding-top:9px;border-top:2px solid var(--line);color:var(--blue);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}"
     ".levelhead{margin:30px 0 -6px;padding-top:12px;border-top:2px solid var(--line);color:var(--blue);font-weight:800;font-size:15px;letter-spacing:.08em;text-transform:uppercase}")
 
 
@@ -282,7 +296,8 @@ def cheatsheets(titles, recall):
 
 
 def card_html(no, key, c):
-    out = [f'<article class="card" data-key="{html.escape(key)}"><header><span class="no">{no}</span>'
+    wide = " deep" if c.get("parts") else ""
+    out = [f'<article class="card{wide}" data-key="{html.escape(key)}"><header><span class="no">{no}</span>'
            f'<h3>{inline(c["title"])}<small>{inline(c.get("sub", ""))}</small></h3>'
            f'<button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false">{icon("mark")}</button>'
            f'<button class="got" type="button" aria-pressed="false">{icon("check")}Got it</button></header><div class="secret">']
@@ -292,6 +307,10 @@ def card_html(no, key, c):
         out.append(f'<p class="keyline">{inline(c["key"])}</p>')
     if c.get("warn"):
         out.append(f'<p class="warn">{inline(c["warn"])}</p>')
+    if c.get("parts"):
+        out.append('<div class="parts">' + "".join(
+            f'<section><h4>{inline(h)}</h4><ul>{"".join(f"<li>{inline(b)}</li>" for b in items)}</ul></section>'
+            for h, items in c["parts"]) + "</div>")
     if c.get("code"):
         out.append(f'<div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code">{icon("copy")}</button>'
                    f'<pre class="ln">{highlight(c["code"], c["lang"])}</pre>'
