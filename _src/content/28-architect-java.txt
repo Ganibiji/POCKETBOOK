@@ -1,0 +1,519 @@
++++ java
+@@ architect
+@ Deep dives: Java in production
+% Diagnosing a slow or failing Java service | evidence first
+> Decide whether it is CPU, memory, locks or waiting on something else, then collect the matching evidence.
++ High CPU
+. Take a profile (JFR or async-profiler) or thread dumps a few seconds apart.
+. Usual causes: hot loops, regex backtracking, constant garbage collection, serialisation.
++ Memory growth
+. Watch heap after full GC; if it keeps rising, take a heap dump and check what retains it.
+. Usual causes: unbounded cache, static collection, ThreadLocal in a pool, listeners.
++ Latency with low CPU
+. Threads are waiting: pool exhaustion, locks, database or remote calls.
+. Thread dumps show where; traces show which dependency.
++ Process killed
+. Container memory exceeded: heap plus metaspace, stacks and direct buffers.
+```shell
+jcmd <pid> Thread.print
+jcmd <pid> JFR.start duration=60s filename=rec.jfr
+jcmd <pid> GC.heap_dump heap.hprof
+```
+
+% Concurrency design | threads, pools and limits
+> First decide whether work waits or computes, then bound every queue and every dependency.
++ Choosing the model
+. CPU-bound: fixed pool near the core count.
+. Blocking I/O: virtual threads, with a semaphore per scarce resource.
+. Pipelines: CompletableFuture or structured concurrency.
++ Safety
+. Prefer immutable data and message passing to shared state.
+. Then concurrent collections and atomics; locks last, in a fixed order.
++ Failure points
+. Unbounded queues hide overload until memory runs out.
+. Blocking calls in the common ForkJoin pool starve other users.
++ Interviewer asks
+. "What limits throughput after moving to virtual threads?" The connection pool and downstream capacity.
+
++++ spring-boot
+@@ architect
+@ Deep dives: service design
+% A production-ready Spring service | the checklist
+> A service is finished when it can be operated, not when the endpoint works.
++ Boundaries
+. Validate input, return ProblemDetail errors, version the API, page every list.
++ Dependencies
+. Connect and read timeouts, pool sizes, retries only where idempotent, circuit breakers.
++ Data
+. Migrations in the pipeline, short transactions, no remote calls inside them.
++ Operations
+. Liveness and readiness, graceful shutdown, metrics, traces, structured logs with a trace id.
++ Security
+. Deny by default, secrets from a vault, Actuator not public.
++ Before launch
+. Load test, failure test for each dependency, rollback rehearsed.
+
+% How @Transactional really behaves | the proxy and its traps
+> A proxy begins and ends the transaction around an external call to the method.
++ Mechanism
+. The interceptor gets a connection, binds it to the thread, then commits or rolls back.
++ Traps
+. Self-invocation skips the proxy.
+. Checked exceptions commit unless configured otherwise.
+. Catching an exception inside can leave a rollback-only transaction that fails at commit.
+. New threads do not inherit the transaction.
++ Design advice
+. Put the annotation on service methods that form one business operation.
+. Publish events through an outbox or an after-commit listener.
+
++++ spring-security
+@@ architect
+@ Deep dives: identity architecture
+% OAuth 2.0 and OIDC end to end | who holds which token
+> The client never sees the password; it receives limited tokens from an authorisation server.
++ Authorization code with PKCE
+. App redirects to the identity provider with a code challenge.
+. User signs in; the app receives a one-time code.
+. App exchanges code and verifier for access, ID and refresh tokens.
++ Who uses what
+. ID token tells the client who the user is. Access token is for the API. Refresh token gets new ones.
++ API checks
+. Signature, issuer, audience, expiry, then scopes and ownership.
++ Choices
+. Browser apps: keep tokens on a backend-for-frontend with a secure cookie.
+. Services: client credentials or workload identity.
++ Mistakes
+. Using the ID token to call APIs; skipping audience checks; long-lived access tokens.
+
+% Authorisation that scales | beyond roles
+> Roles answer "what kind of user", but most real rules are about a particular record.
++ Models
+. RBAC: simple, explodes into many roles. ABAC: rules on attributes. ReBAC: ownership and membership graphs.
++ Where to enforce
+. Gateway: authentication and coarse scopes. Service: ownership. Query: filter by tenant and owner.
++ Operating it
+. Central policy engine when many services share rules; cache decisions briefly; log denials.
+
++++ hibernate-jpa
+@@ architect
+@ Deep dives: persistence performance
+% Fixing a slow JPA endpoint | a method
+> Count the SQL before tuning anything.
++ Look
+. Log SQL and statistics; note the number of queries and rows fetched.
++ Common causes
+. N+1 from lazy associations; eager mappings loading half the database.
+. Entities loaded only to build a read model; in-memory pagination with join fetch.
+. Flushes triggered inside loops.
++ Fixes in order
+. Projection for reads; join fetch or entity graph; batch size; indexes; bulk statements.
++ Verify
+. Assert the query count in a test so it does not return.
+
+% Modelling aggregates with JPA | keep object graphs small
+> Map what changes together, and refer to everything else by id.
++ Rules
+. One aggregate, one transaction, one version column.
+. Cascade only inside the aggregate.
+. Across aggregates, store the id and use events or a service to coordinate.
++ Trade-off
+. Less convenient navigation, far more predictable queries and locking.
+
++++ sql-plsql
+@@ architect
+@ Deep dives: tuning and data logic
+% Tuning a slow query | read the plan like a story
+> Find where many rows are processed to return few.
++ Steps
+. Get the actual plan with row counts.
+. Compare estimated with actual rows; large gaps mean statistics or skew.
+. Check filters that could use an index, join order and join method, sorts and temp usage.
++ Fixes
+. Composite index matching equality then range; rewrite non-sargable predicates.
+. Aggregate before joining; fetch only needed columns and rows.
++ Do not
+. Add an index per column; force hints first; tune without realistic data volume.
+```sql
+SELECT /*+ GATHER_PLAN_STATISTICS */ * FROM orders WHERE customer_id = :c;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(format => 'ALLSTATS LAST'));
+```
+
+% Logic in the database or the application | a defensible answer
+> Keep set-based data work near the data and fast-changing business rules in the application.
++ In the database
+. Constraints, integrity, bulk transformations, reporting.
++ In the application
+. Workflow, integrations, rules that need tests, versioning and frequent release.
++ Costs of heavy PL/SQL
+. Harder scaling of the database tier, weaker tooling, vendor lock-in.
++ Migrating out
+. Wrap procedures behind a service interface, move one capability at a time, compare results.
+
++++ postgresql
+@@ architect
+@ Deep dives: operating PostgreSQL
+% Why a Postgres database slows down over time | bloat, statistics, locks
+> Updates leave dead rows, plans depend on statistics, and one long transaction can hurt both.
++ Check
+. Dead tuples and last autovacuum per table.
+. Long-running and idle-in-transaction sessions.
+. Top statements by total time; lock waits.
++ Act
+. Tune autovacuum per large table; set idle and statement timeouts.
+. Add or drop indexes from real usage; partition append-heavy tables.
++ Warning
+. VACUUM FULL takes an exclusive lock.
+
+% High availability and recovery | state the guarantees
+> Decide how much data you may lose before choosing replication settings.
++ Building blocks
+. Streaming replica, failover manager, connection pooler or virtual address.
+. Base backups plus WAL archive for point-in-time recovery.
++ Trade-off
+. Synchronous commit avoids loss and adds latency; asynchronous can lose recent writes.
++ Prove it
+. Fail over and restore on a schedule and record the times.
+
++++ redis
+@@ architect
+@ Deep dives: caching design
+% Designing a cache layer | before adding Redis
+> A cache is a second copy, so decide how wrong it may be and what happens without it.
++ Decide
+. What to cache, key format, TTL, invalidation trigger, maximum size.
++ Consistency
+. Update the database, then delete the key. A concurrent read can still store old data, so keep a TTL.
+. For stricter needs, version values or invalidate from change data capture.
++ Protect the database
+. Single-flight rebuild, TTL jitter, negative caching, circuit breaker when Redis fails.
++ Measure
+. Hit ratio, latency, evictions, memory, hot keys.
+
+% Redis beyond caching | when it is the right tool
+> It is excellent for fast shared state and risky as the only record.
++ Good fits
+. Sessions, rate limits, leaderboards, short-lived locks, lightweight streams.
++ Poor fits
+. Financial records, large history, complex queries.
++ Ask
+. What is lost on failover? Can it be rebuilt from the source of truth?
+
++++ mongodb
+@@ architect
+@ Deep dives: modelling and scaling
+% Designing a MongoDB schema | start from the queries
+> List the reads and writes first; the documents follow from them.
++ Embed when
+. Read together, owned by the parent, bounded in size.
++ Reference when
+. Unbounded, shared, or updated on its own.
++ Indexes
+. One per important query shape; check with explain; remove unused ones.
++ Sharding
+. Choose a key that appears in queries and spreads writes; test with realistic data.
++ Traps
+. Growing arrays, joins everywhere, no validation, treating flexible as schemaless.
+
+% MongoDB or relational | how to argue it
+> Choose by shape of access and the constraints you need the database to enforce.
++ Favour documents
+. Aggregate read and written as a whole, varying attributes, scale out by key.
++ Favour relational
+. Many relationships, ad hoc reporting, cross-entity constraints.
++ Honest point
+. Modern relational databases store JSON well, so flexibility alone is not enough.
+
++++ cloud-devops
+@@ architect
+@ Deep dives: cloud design
+% Designing a highly available application | zones first, regions if needed
+> Remove single points of failure layer by layer and test the failover.
++ Layers
+. DNS and CDN, load balancer across zones, stateless app in an auto-scaling group, database with a standby, backups in another region.
++ Numbers
+. Set availability, RTO and RPO per system before choosing the pattern.
++ Multi-region
+. Active-passive: simpler, some downtime. Active-active: conflict handling and higher cost.
++ Hidden single points
+. Identity, DNS, a shared database, the deployment pipeline, one person.
+
+% Controlling cloud cost | an architecture concern
+> Find the biggest line items, then change design before squeezing instance sizes.
++ Visibility
+. Tagging, per-team reports, unit cost per order or user.
++ Levers
+. Right-size, autoscale, schedule non-production, commitments for steady load, storage lifecycle, reduce cross-zone and egress traffic.
++ Trade-off
+. Every saving has a reliability or effort price; state it.
+
++++ docker-kubernetes
+@@ architect
+@ Deep dives: platform decisions
+% What happens during a deployment | and why errors appear
+> Old and new pods overlap; errors come from traffic reaching pods that are not ready or already stopping.
++ Flow
+. New pod scheduled, image pulled, started, readiness passes, added to endpoints.
+. Old pod removed from endpoints, preStop, SIGTERM, grace period, SIGKILL.
++ For zero downtime
+. Real readiness probe, maxUnavailable 0, short preStop delay, application drains requests, compatible schema and API.
++ Debug
+. Events, previous logs, probe failures, resource pressure.
+
+% Should we use Kubernetes? | a fair assessment
+> It gives a common platform for many services and costs real skill to run.
++ Worth it
+. Many services and teams, portability needs, a platform team.
++ Overkill
+. A few services; a managed container or app platform is enough.
++ If yes
+. Managed control plane, templates for teams, quotas, policy, observability from day one.
+
++++ ci-cd
+@@ architect
+@ Deep dives: delivery design
+% Designing a delivery pipeline | fast, safe, repeatable
+> Build once, prove it in stages, release gradually and be able to go back.
++ Stages
+. Commit checks in minutes; integration and contract tests; scans; signed artefact; staging; canary; full rollout.
++ Gates
+. Automated where possible; manual approval only where it adds judgement.
++ Safety
+. Feature flags, compatible migrations, automatic rollback on error-rate increase.
++ Security
+. Short-lived credentials, protected runners, pinned dependencies, provenance.
++ Measure
+. Lead time, deployment frequency, change failure rate, recovery time.
+
++++ git
+@@ architect
+@ Deep dives: working at scale
+% Choosing a branching and release model | match how you deploy
+> The longer a branch lives, the more painful and risky its merge.
++ Trunk-based
+. Short branches, flags, continuous deployment. Needs good tests.
++ Release branches
+. Useful when several versions are supported in the field.
++ Monorepo or many repositories
+. Monorepo eases atomic change and needs selective builds; many repositories ease autonomy and need version management.
++ Guardrails
+. Protected main, required reviews and checks, merge queue.
+
++++ testing-automation
+@@ architect
+@ Deep dives: test strategy
+% A test strategy for microservices | confidence without a slow suite
+> Test each service thoroughly alone and verify the agreements between them.
++ Layers
+. Unit tests for rules; component tests with real database; contract tests between services; very few end-to-end journeys.
++ In the pipeline
+. Fast tests on every commit, slower ones before release, smoke tests after deploy.
++ In production
+. Canary analysis, synthetic journeys, alerts.
++ Watch
+. Flake rate and run time; a suite nobody trusts gives no safety.
+
++++ performance-engineering
+@@ architect
+@ Deep dives: performance work
+% Investigating "the system is slow" | from symptom to cause
+> Define slow with numbers, then narrow by time, endpoint and layer.
++ Frame
+. Which users, which operation, since when, what changed?
++ Narrow
+. Traces to find the slow span; then resource view: CPU, memory, disk, network, pools, locks.
++ Prove
+. Form one hypothesis, change one thing, compare percentiles under the same load.
++ Prevent
+. Budgets in CI, dashboards, capacity reviews.
++ Interviewer asks
+. "p99 jumped but p50 did not." Look at GC pauses, lock contention, one slow shard or instance, retries.
+
++++ genai-rag
+@@ architect
+@ Deep dives: GenAI systems
+% Designing an enterprise RAG system | the whole path
+> Answer quality is mostly data and retrieval; safety is mostly permissions.
++ Ingestion
+. Connectors, parsing, chunking, metadata and permissions, embeddings, incremental updates and deletes.
++ Query
+. Rewrite, filter by user rights, hybrid search, rerank, build prompt, generate with citations.
++ Quality
+. A labelled question set; separate retrieval and answer metrics; run on every change.
++ Operations
+. Cost and latency budgets, model fallback, tracing, feedback.
++ Risks
+. Leaking documents, injected instructions in content, stale answers, unsupported claims.
+
+% Agents | when to give a model tools and freedom
+> Use a fixed workflow when steps are known; use an agent only when they are not.
++ Design
+. Few well-described tools, validated arguments, step and budget limits, approval for irreversible actions.
++ Failure modes
+. Loops, wrong tool, partial side effects, instruction injection.
++ Evaluate
+. Task success over many runs, not one demo.
+
++++ nodejs
+@@ architect
+@ Deep dives: Node services
+% Keeping the event loop healthy | the core Node design rule
+> Anything slow on the main thread delays every request.
++ Sources of blocking
+. Large JSON parsing, synchronous crypto or fs, heavy loops, bad regex.
++ Remedies
+. Stream large data, paginate, move CPU work to workers or a queue.
++ Observe
+. Event loop lag, heap, active handles, p99 latency.
++ Production shape
+. Stateless processes, one per container, graceful shutdown, timeouts and backpressure everywhere.
+
++++ javascript
+@@ architect
+@ Deep dives: the JavaScript platform
+% Async JavaScript without surprises | ordering, errors, cancellation
+> Know when code runs, where errors go and how to stop work.
++ Ordering
+. Current stack, then all microtasks, then the next task and rendering.
++ Errors
+. Await or return every promise; handle rejection once at a sensible level.
++ Concurrency
+. Parallel with Promise.all, bounded with a pool for many items.
++ Cancellation
+. AbortController for requests and listeners; ignore stale results.
+```js
+async function pool(items, limit, fn) {
+  const out = [], running = new Set();
+  for (const [i, x] of items.entries()) {
+    const p = fn(x).then(v => { out[i] = v; }).finally(() => running.delete(p));
+    running.add(p);
+    if (running.size >= limit) await Promise.race(running);
+  }
+  await Promise.all(running);
+  return out;
+}
+```
+
++++ typescript
+@@ architect
+@ Deep dives: types as design
+% Using types to design a system | contracts at the boundaries
+> Types should describe valid states and stop at places where data comes from outside.
++ Inside
+. Discriminated unions for states, branded ids, readonly data.
++ Boundaries
+. Validate API, storage and message data with schemas; derive types from them.
++ Across teams
+. Generate clients from OpenAPI; version shared packages; avoid sharing domain internals.
++ Limits
+. Types vanish at run time and do not replace tests.
+
++++ angular
+@@ architect
+@ Deep dives: frontend architecture
+% Structuring a large Angular application | boundaries that last
+> Organise by business domain and allow dependencies in one direction only.
++ Layers per domain
+. Feature components, presentational UI, data access, utilities.
++ State
+. Component signals first; domain store services; server cache handled in data access.
++ Cross-cutting
+. Interceptors for auth and errors, guards for navigation, a shared design system.
++ Delivery
+. Lazy routes, budgets, lint rules for imports, CI per affected project.
++ Micro frontends
+. Only when teams must release independently; they cost bundle size and consistency.
+
++++ react
+@@ architect
+@ Deep dives: frontend architecture
+% Choosing how a React app renders | SPA, SSR, static, server components
+> Choose per route by how fresh the data is, whether search engines matter and how interactive it is.
++ Options
+. SPA: internal tools behind login. Static: rarely changing content. SSR: fresh and indexable. Server components: less client JavaScript.
++ Data
+. Fetch near where it is used but avoid waterfalls; cache with clear invalidation.
++ Structure
+. Feature folders, shared UI library, one data layer, error boundaries per area.
++ Measure
+. LCP, INP, CLS from real users.
+
++++ html-css
+@@ architect
+@ Deep dives: web platform quality
+% Accessibility and performance as requirements | design them in
+> Both are cheap at the start and expensive to retrofit.
++ Accessibility
+. Semantic elements, keyboard paths, focus management, labels, contrast; test with a screen reader.
++ Performance
+. Critical content first, sized images, few blocking resources, font strategy, CDN caching.
++ Enforce
+. Component library with these built in, automated checks in CI, budgets.
+
++++ design-patterns
+@@ architect
+@ Deep dives: patterns in design
+% Refactoring a growing switch into patterns | a worked path
+> Introduce a pattern when change keeps landing in the same place.
++ Symptom
+. The same switch on type appears in pricing, validation and notification.
++ Steps
+. Cover behaviour with tests; define an interface; move each branch into a class; select by map or injection.
++ Result
+. Adding a type is one new class.
++ Cost
+. More files and indirection; not worth it for two stable cases.
+```java
+Map<Type, Handler> handlers = list.stream().collect(toMap(Handler::type, identity()));
+handlers.get(order.type()).process(order);
+```
+
++++ solid-principles
+@@ architect
+@ Deep dives: principles at scale
+% Applying SOLID to modules and services | same ideas, bigger units
+> The principles guide where to draw boundaries, not only how to write classes.
++ Responsibility
+. A module has one owning team and one reason to change.
++ Extension
+. New behaviour through events, plugins or configuration.
++ Substitution
+. A new service version honours the old contract.
++ Segregation
+. Small APIs per consumer.
++ Inversion
+. Business modules define the ports; infrastructure plugs in.
+
++++ programming-fundamentals
+@@ architect
+@ Deep dives: thinking like an engineer
+% Breaking down an unfamiliar problem | a habit that carries to architecture
+> Make the problem smaller and the unknowns visible before building.
++ Steps
+. State inputs, outputs, limits and what failure looks like.
+. Work a small example by hand.
+. Write the simplest solution; find what is repeated or slow.
+. Choose data structures from the operations needed.
+. Test edges, then explain the trade-off.
++ At system scale
+. Inputs become traffic, data structures become stores, errors become partial failures.
+
++++ data-structures-algorithms
+@@ architect
+@ Deep dives: structures inside real systems
+% Where data structures appear in architecture | link DSA to design rounds
+> Architect interviews expect you to say why a system uses a structure.
++ Mapping
+. Hash map and consistent hashing: caches and sharding.
+. B-tree and LSM tree: database indexes and write-heavy stores.
+. Heap: schedulers, top-K, timers.
+. Queue and ring buffer: brokers and backpressure.
+. Trie: typeahead. Graph: dependencies and routing.
+. Bloom filter: avoid needless disk reads.
++ Choosing
+. Start from the frequent operation and its required cost.
+```java
+// LRU cache: access-ordered LinkedHashMap
+new LinkedHashMap<K, V>(16, 0.75f, true) {
+    protected boolean removeEldestEntry(Map.Entry<K, V> e) { return size() > capacity; }
+};
+```

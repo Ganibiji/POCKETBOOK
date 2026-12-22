@@ -417,13 +417,16 @@ def add_dsa_levels(text, s):
             no += 1
             code = highlight(c["code"], "java")
             out = f'<p class="keyline">Output: <code>{html.escape(c["out"]).replace(chr(10), "<br>")}</code></p>' if c.get("out") else ""
+            parts = "".join(f'<section><h4>{inline(h)}</h4><ul>{"".join(f"<li>{inline(b)}</li>" for b in items)}</ul></section>'
+                            for h, items in c.get("parts", []))
+            wide, parts, key_line = (" deep", f'<div class="parts">{parts}</div>', "") if parts else ("", "", f'<p class="keyline">{inline(c["key"])}</p>')
             cells.append(
-                f'<article class="card" data-key="{html.escape(name + "/" + c["title"])}"><header><span class="no">{no}</span>'
+                f'<article class="card{wide}" data-key="{html.escape(name + "/" + c["title"])}"><header><span class="no">{no}</span>'
                 f'<h3>{inline(c["title"])}<small>{inline(c.get("sub", ""))}</small></h3>'
                 '<button class="ib view" type="button" title="View question and code" aria-label="View question and code"><svg><use href="#i-eye"/></svg></button>'
                 '<button class="ib mark" type="button" title="Bookmark" aria-label="Bookmark" aria-pressed="false"><svg><use href="#i-mark"/></svg></button>'
                 '<button class="got" type="button" aria-pressed="false"><svg><use href="#i-check"/></svg>Got it</button></header><div class="secret">'
-                f'<p class="hook"><svg><use href="#i-bulb"/></svg><span>{inline(c["hook"])}</span></p><p class="keyline">{inline(c["key"])}</p>'
+                f'<p class="hook"><svg><use href="#i-bulb"/></svg><span>{inline(c["hook"])}</span></p>{key_line}{parts}'
                 '<div class="code"><button class="ib copy" type="button" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button>'
                 f'<pre class="ln">{code}</pre></div>{out}<template class="src">{code}</template>'
                 '<template class="js"><span>// This problem is shown in Java only.</span></template>'
