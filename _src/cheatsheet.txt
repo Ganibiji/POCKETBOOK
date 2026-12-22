@@ -325,3 +325,36 @@ Big data :: streams with `pipeline`
 Errors :: central handler; exit on uncaughtException
 Shutdown :: SIGTERM, close server and pool
 npm :: `ci`, `audit`, lock file
+
+== redis
+Types :: string, hash, list, set, sorted set, stream, HyperLogLog, geo
+Expiry :: `SET k v EX 60`, `TTL`, `EXPIRE`
+Atomic :: `INCR`, `SET NX`, MULTI, Lua
+Cache :: aside: miss, load, set; on update delete
+Problems :: penetration, breakdown, avalanche
+Eviction :: allkeys-lru, allkeys-lfu, volatile-ttl
+Persistence :: RDB snapshot, AOF log
+Scale :: replica, Sentinel failover, Cluster 16384 slots
+Avoid :: `KEYS`, huge values, keys without TTL
+
+== mongodb
+Model :: database, collection, document, `_id`
+CRUD :: insertOne, find, updateOne with `$set`, deleteOne
+Operators :: `$gt $in $or $elemMatch $push $addToSet $pull`
+Design :: embed one-to-few, reference unbounded
+Index :: ESR: equality, sort, range; check `explain`
+Pipeline :: `$match $group $sort $lookup $unwind $project`
+Safety :: `w: majority`, replica set
+Shard key :: many values, even, used in queries
+Limit :: 16 MB per document
+
+== postgresql
+Client :: `\l \dt \d table \timing`
+Types :: numeric, text, timestamptz, uuid, jsonb, arrays
+Upsert :: `ON CONFLICT DO UPDATE`, `RETURNING`
+JSONB :: `->` JSON, `->>` text, `@>` contains, GIN
+Indexes :: B-tree, GIN, GiST, BRIN, partial, expression
+Plan :: `EXPLAIN (ANALYZE, BUFFERS)`
+MVCC :: dead rows cleaned by VACUUM
+Queue :: `FOR UPDATE SKIP LOCKED`
+Backup :: pg_dump, base backup + WAL

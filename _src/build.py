@@ -23,7 +23,7 @@ ORDER = """programming-fundamentals java data-structures-algorithms javascript t
 html-css spring-boot spring-security hibernate-jpa microservices database-architecture sql-plsql
 system-design software-architecture design-patterns solid-principles architectural-patterns
 distributed-systems messaging-event-driven cloud-devops docker-kubernetes ci-cd git testing-automation
-performance-engineering application-security genai-rag nodejs""".split()
+performance-engineering application-security genai-rag nodejs redis mongodb postgresql""".split()
 COLORS = "#4f46e5 #0d9488 #db2777 #ea580c #7c3aed #0284c7 #16a34a #e11d48 #b45309".split()
 
 KEYWORDS = set("""abstract and as async await begin break by case catch class const constructor continue create

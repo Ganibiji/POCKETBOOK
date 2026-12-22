@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MongoDB Pocket Book</title>
+<style>
+:root{
+  --bg:#f5f8ff;--page:#fff;--ink:#0f1b3d;--soft:#5b6785;--line:#dde5f5;--blue:#1262d6;--tint:#eaf1ff;
+  --code:#f8faff;--warn:#9a3f06;--kw:#b0176f;--str:#1d7a3a;--num:#c25e00;--top:60px;--side:262px;--a:#1262d6;
+}
+body[data-mode=dark]{
+  --bg:#0a0f1c;--page:#121a2b;--ink:#e6ecfa;--soft:#8e9ab8;--line:#25304a;--blue:#4f93ff;--tint:#19253f;
+  --code:#0c1220;--warn:#ffb066;--kw:#ff7ab2;--str:#8fdc9b;--num:#ffb86c;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--top) + 8px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+a{color:var(--blue);text-decoration:none}
+button,select,input{font:inherit;color:var(--ink)}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:var(--top);padding:8px 14px;background:var(--page);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;margin-right:12px;color:var(--ink);font-size:18px;font-weight:800;white-space:nowrap}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--blue);color:#fff}
+.search{flex:1;display:flex;align-items:center;gap:8px;min-width:200px;max-width:620px;margin-right:auto;padding:0 11px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--soft)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:11px;background:var(--page)}
+.tool{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--page);font-weight:600;white-space:nowrap}
+.tool:hover{border-color:var(--blue);color:var(--blue)}
+.tool[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.theme{display:flex;height:36px;padding:3px;gap:2px;border:1px solid var(--line);border-radius:9px}
+.theme button{display:grid;place-items:center;width:30px;border:0;border-radius:6px;background:none;color:var(--soft)}
+.theme button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+
+.mainnav{display:flex;gap:4px;max-width:100%;overflow-x:auto;margin-right:auto}
+.mainnav a{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.mainnav a:hover{background:var(--tint)}.mainnav a.active{background:var(--blue);color:#fff}
+.break{flex-basis:100%;height:0}
+
+/* sidebar */
+.side{position:fixed;z-index:15;top:var(--top);bottom:0;left:0;width:var(--side);overflow:auto;padding:12px 10px;background:var(--page);border-right:1px solid var(--line);scrollbar-width:thin}
+.sidehead{display:flex;align-items:center;gap:8px;padding:0 4px 8px;font-weight:700}
+.sidehead a{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--ink)}
+.sidehead button{display:grid;place-items:center;border:0;background:none;color:var(--blue)}
+.side ol{list-style:none;margin:0;padding:0}
+.side li a{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:9px;color:var(--ink)}
+.side li a:hover{background:var(--tint)}
+.side li a.on{background:var(--blue);color:#fff}
+.side .idx{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--a) 18%,var(--page));color:var(--a);font-weight:700;font-size:11px}
+.side .name{flex:1;line-height:1.25}
+.side .count{min-width:28px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;background:var(--page);color:var(--ink);text-align:center;font-weight:600;font-size:11px}
+body[data-mode=dark] .side .idx{color:color-mix(in srgb,var(--a) 50%,#fff)}
+main{margin-left:var(--side);padding:0 14px 40px}
+body.noside .side{display:none}
+body.noside main{margin-left:0}
+
+/* hero */
+.hero{position:relative;margin:0 -14px 4px;padding:16px 26px 6px;overflow:hidden;background:linear-gradient(180deg,var(--tint),transparent)}
+.hero .art{position:absolute;right:24px;top:6px;width:330px;height:118px;stroke:none;fill:initial}
+.hero h1{display:flex;align-items:center;gap:14px;margin:0;font-size:30px;line-height:1.2}
+.hero h1 .logo{width:42px;height:42px}
+.hero h1 .logo svg{width:24px;height:24px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{max-width:calc(100% - 350px);margin:4px 0 0 56px;font-size:14px}
+.chip{display:inline-block;padding:0 9px;border-radius:6px;font-weight:700;font-size:12px}
+.chip.blue{background:var(--blue);color:#fff}
+.chip.green{border:1px solid #9ed5ae;background:color-mix(in srgb,#22a04a 12%,var(--page));color:var(--str)}
+.title{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font-size:17px}
+.title svg{width:21px;height:21px;color:var(--blue)}
+
+/* pattern tiles */
+.patterns{display:grid;grid-template-columns:repeat(20,1fr);gap:10px}
+.pat{grid-column:span 4;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--a) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--a) 5%,var(--page))}
+.pat:nth-child(n+6){grid-column:span 5}
+.pathead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.pathead .tile{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--a) 16%,var(--page));color:var(--a)}
+.pathead .tile svg{width:22px;height:22px}
+.pat h4{margin:0;font-size:14px}
+.pat p{margin:0;font-size:11.5px;color:var(--soft)}
+.pat pre{white-space:pre-wrap;font-size:11.5px}
+
+/* code */
+pre{margin:0;padding:7px 9px;overflow:auto;border-radius:8px;background:var(--code);font:11.5px/1.45 Consolas,ui-monospace,monospace;tab-size:4;scrollbar-width:thin}
+code{font-family:Consolas,ui-monospace,monospace}
+pre i{font-style:normal}pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .c{color:var(--soft)}pre .n{color:var(--num)}
+pre.ln{counter-reset:ln}
+pre.ln span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;margin-right:1.1em;text-align:right;color:var(--soft);opacity:.65;user-select:none}
+
+/* chapters and cards */
+h2{display:flex;align-items:center;gap:10px;margin:20px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line);position:relative;font-size:18px}
+h2::after{content:"";position:absolute;left:0;bottom:-2px;width:44px;height:3px;border-radius:3px;background:var(--a)}
+h2 svg{width:22px;height:22px;color:var(--a)}
+.shared{margin-bottom:10px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--page)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
+.card{min-width:0;padding:9px;border:1px solid var(--line);border-radius:13px;background:var(--page);box-shadow:0 4px 14px -10px rgba(16,40,100,.35);transition:box-shadow .15s,border-color .15s}
+.card:hover{border-color:var(--a);box-shadow:0 12px 26px -16px var(--a)}
+.card header{display:flex;align-items:center;gap:6px}
+.no{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:var(--a);color:#fff;font-weight:800}
+h3{flex:1;min-width:0;margin:0;font-size:12.5px;line-height:1.25}
+h3 small{display:block;color:var(--soft);font-weight:400;font-size:11.5px;overflow-wrap:anywhere}
+.ib{display:grid;place-items:center;flex:none;width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--blue)}
+.ib:hover{background:var(--tint)}
+.mark[aria-pressed=true] svg{fill:currentColor}
+.got{display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--soft);font-weight:700;font-size:11.5px;white-space:nowrap}
+.got svg{width:14px;height:14px;stroke-width:3}
+.got:hover{border-color:#4bb46b}
+.got[aria-pressed=true]{border-color:#9ed5ae;background:color-mix(in srgb,#22a04a 14%,var(--page));color:var(--str)}
+.card.done .no{background:#1f9d50}
+.lc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.lc a{padding:0 8px;border:1px solid #e09a12;border-radius:999px;background:color-mix(in srgb,#ffa116 14%,var(--page));color:var(--ink);font:600 11px/1.6 system-ui,"Segoe UI",sans-serif}
+.lc a:hover{background:#ffa116;color:#000}
+.hook{display:flex;gap:8px;align-items:flex-start;margin:7px 0 6px;padding:6px 8px;border-radius:8px;background:var(--tint);font-weight:500}
+.hook svg{color:#e3a008}
+.keyline{margin:0 0 4px;padding:0 2px;font-size:12px}
+.keyline code{color:var(--blue);font-weight:700}
+.warn{margin:0 0 6px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,#f59e0b 15%,var(--page));color:var(--warn);font-size:12px}
+.big{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px;font-size:11px;color:var(--soft)}
+.big span{padding:0 8px;border:1px solid var(--line);border-radius:999px}
+.big b{color:var(--ink)}
+.code{position:relative}
+.card pre{max-height:200px;border:1px solid var(--line)}
+body.tall .card pre{max-height:none}
+.copy{position:absolute;z-index:1;right:12px;top:5px;background:var(--code)}
+.mainbar{display:flex;align-items:flex-start;gap:4px;margin-top:6px;padding:0 3px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
+.mainbar details{flex:1;min-width:0}
+.mainbar summary{padding:5px 9px;font-weight:600}
+.mainbar summary::marker{color:var(--blue)}
+.mainbar pre{margin:0 0 4px 4px}
+.reveal{display:none;width:100%;margin-top:9px;padding:6px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700}
+body.recall .card:not(.open) .secret{display:none}
+body.recall .card:not(.open) .reveal{display:block}
+body.nocode .card:not(.open) .code{display:none}
+#none{padding:30px;text-align:center;color:var(--soft)}
+.up{position:fixed;z-index:10;right:18px;bottom:18px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 8px 20px -8px var(--blue)}
+
+/* full code viewer */
+dialog{width:min(1100px,94vw);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--page);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(5,12,30,.6)}
+.vhead button[hidden]{display:none}
+.vhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vhead h3{font-size:14px;min-width:200px}
+.vtabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
+.vtabs button{padding:6px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:700;font-size:14px}
+.vtabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden],#vq[hidden]{display:none}
+#vcode{flex:1;min-height:0;margin:8px 10px 10px;font-size:14px;line-height:1.55}
+#vq{display:block;overflow:auto;padding:12px 18px 18px;font-size:15px;line-height:1.55}
+#vq .lc{margin:0 0 8px}
+.stmt{margin:0 0 12px;font-size:17px;font-weight:600}
+#vq h4{margin:14px 0 6px;font-size:14px;color:var(--blue)}
+#vq dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:10px 14px;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;background:var(--tint)}
+#vq dt{font-weight:700}
+#vq dd{margin:0;font-family:Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+.figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--code)}
+.figs figure{margin:0;max-width:100%;overflow-x:auto}
+.figs figcaption{margin-top:4px;font-size:12px;color:var(--soft)}
+svg.dg{display:block;max-width:100%;height:auto;stroke:none;stroke-linecap:round;fill:var(--ink);font:600 14px Consolas,ui-monospace,monospace;text-anchor:middle}
+.dg .cell{fill:var(--page);stroke:var(--blue);stroke-width:2}
+.dg .hot{fill:color-mix(in srgb,#ffa116 45%,var(--page));stroke:#d98e04;stroke-width:2}
+.dg .wall{fill:var(--soft);stroke:var(--soft)}
+.dg .edge{fill:none;stroke:var(--soft);stroke-width:2}
+.dg .sm{fill:var(--soft);font-size:11px;font-weight:400}
+.hint{margin-top:14px}
+.hint summary{color:var(--blue);font-weight:700}
+
+/* Look: Flashcards */
+body[data-look=flash] .grid{align-items:stretch}
+body[data-look=flash] .card{display:flex;flex-direction:column;min-height:230px}
+body[data-look=flash] .secret{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+body[data-look=flash] .hook{justify-content:center;background:none;font-size:18px;line-height:1.4}
+body[data-look=flash] .hook svg,body[data-look=flash] .code{display:none}
+body[data-look=flash] .big{justify-content:center}
+body[data-look=flash] .card:not(.open) :is(.keyline,.warn,.big){visibility:hidden}
+body[data-look=flash] .reveal{display:block}
+body[data-look=flash].recall .card:not(.open) .secret{display:flex}
+body[data-look=flash].recall .card:not(.open) .hook{visibility:hidden}
+
+/* Look: List */
+body[data-look=list] .grid{grid-template-columns:1fr;gap:5px}
+body[data-look=list] .card{display:grid;grid-template-columns:minmax(290px,370px) 1fr;column-gap:10px;align-items:center;padding:5px 9px;border-left:4px solid var(--a)}
+body[data-look=list] .card header{grid-column:1}
+body[data-look=list] .card .lc{grid-column:1;margin:3px 0 0 38px}
+body[data-look=list] .secret{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:center}
+body[data-look=list] .hook{margin:0;padding:0;background:none}
+body[data-look=list] .keyline,body[data-look=list] .big{margin:0}
+body[data-look=list] :is(.code,.warn){display:none}
+body[data-look=list].recall .card:not(.open) .secret{display:none}
+body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
+
+@media (max-width:1400px){
+  .hero .art{display:none}.hero p{max-width:none}
+  .patterns{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .pat,.pat:nth-child(n+6){grid-column:auto}
+}
+@media (max-width:1000px){
+  .side{box-shadow:10px 0 30px rgba(0,0,0,.25)}
+  main{margin-left:0}
+  .brand span:last-child,kbd,.break{display:none}
+  body[data-look=list] .card,body[data-look=list] .secret{grid-template-columns:1fr}
+  body[data-look=list] .secret,body[data-look=list] .reveal{grid-column:1;grid-row:auto}
+}
+@media (max-width:600px){
+  :root{--top:0px}
+  .bar{position:static}
+  .side{top:0}
+  .hero p{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+@media print{
+  @page{size:A5;margin:9mm}
+  body,body[data-mode=dark]{--bg:#fff;--page:#fff;--ink:#000;--soft:#444;--line:#bbb;--tint:#f2f2f2;--code:#f7f7f7;--kw:#8a0f55;--str:#145a2a;--num:#8a4200;font-size:11px}
+  .bar,.mainnav,.side,.art,.up,dialog,.ib,.got,.lc,.reveal,.mainbar{display:none!important}
+  main{margin:0;padding:0}
+  .hero{margin:0;padding:0;background:none}.hero p{margin:4px 0;max-width:none}
+  .patterns{display:block}.pat{margin-bottom:5px;break-inside:avoid}
+  .grid{display:block}.card{margin-bottom:6px;box-shadow:none}
+  .card pre{max-height:none}pre{white-space:pre-wrap;font-size:9px}
+  .card header,.hook{break-after:avoid}
+  .chapter{break-before:page}
+  body .card .secret{display:block!important}
+}
+.mainbar{justify-content:flex-end;margin-top:2px;border:0;background:none}.mainbar details{display:none}.outp summary{margin:2px 0;font-weight:600;color:var(--blue)}body.nocode .card:not(.open) .outp,body[data-look=flash] .outp,body[data-look=list] .outp{display:none}</style>
+</head>
+<body data-look="studio" data-mode="light">
+<svg style="display:none">
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-2H3zM21 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-2h6z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+<header class="bar">
+<button type="button" class="tool" id="menu" aria-label="Show or hide chapters"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+<a class="brand" href="../index.html"><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>MongoDB</span></a>
+<nav class="mainnav" aria-label="Main"><a href="cheatsheet.html">Cheat Sheet</a><a href="../index.html">All subjects</a></nav>
+<span class="break"></span>
+<label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Search this pocket book..." aria-label="Search"><kbd>/</kbd></label>
+<div class="theme" role="group" aria-label="Colour theme">
+<button type="button" data-mode="light" aria-label="Light theme"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+<button type="button" data-mode="dark" aria-label="Dark theme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button></div>
+<select class="tool" id="look" aria-label="Card template"><option value="studio">Look: Studio</option><option value="flash">Look: Flashcards</option><option value="list">Look: List</option></select>
+<button type="button" class="tool" id="recall" aria-pressed="false">Recall mode</button>
+<button type="button" class="tool" id="nocode" aria-pressed="false">Hints only</button>
+<button type="button" class="tool" id="tall" aria-pressed="false">Full code</button>
+<button type="button" class="tool" onclick="print()">Print</button>
+<button type="button" class="tool" id="saved" aria-pressed="false" title="Show only bookmarks"><svg aria-hidden="true"><use href="#i-mark"/></svg><span id="savedN">0</span></button>
+<button type="button" class="tool" id="todo" aria-pressed="false" title="Hide the ones you know"><svg aria-hidden="true"><use href="#i-check"/></svg><span id="score"></span></button>
+</header>
+<nav class="side" aria-label="Chapters"><ol><li style="--a:#4f46e5"><a href="#ch1"><span class="idx">1</span><span class="name">Basics and CRUD</span><span class="count">4</span></a></li><li style="--a:#0d9488"><a href="#ch2"><span class="idx">2</span><span class="name">Schema design</span><span class="count">2</span></a></li><li style="--a:#db2777"><a href="#ch3"><span class="idx">3</span><span class="name">Indexes and aggregation</span><span class="count">3</span></a></li><li style="--a:#ea580c"><a href="#ch4"><span class="idx">4</span><span class="name">Consistency and scale</span><span class="count">4</span></a></li><li style="--a:#7c3aed"><a href="#ch5"><span class="idx">5</span><span class="name">Query and update in depth</span><span class="count">4</span></a></li><li style="--a:#0284c7"><a href="#ch6"><span class="idx">6</span><span class="name">Design patterns and operations</span><span class="count">5</span></a></li><li style="--a:#16a34a"><a href="#ch7"><span class="idx">7</span><span class="name">Interview quick-fire</span><span class="count">6</span></a></li></ol></nav>
+<main id="top">
+<div class="cover"><div class="hero"><h1><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>MongoDB <em>Pocket Book</em></span></h1>
+<p>Documents, CRUD, schema design, indexes, aggregation, transactions, replication and sharding.</p></div>
+<div class="title">Remember these first</div><div class="patterns"><div class="pat" style="--a:#4f46e5"><h4>Model for queries</h4><p>Data read together lives together.</p></div><div class="pat" style="--a:#0d9488"><h4>Embed or reference</h4><p>Bounded embeds, unbounded references.</p></div><div class="pat" style="--a:#db2777"><h4>Index</h4><p>Check with explain.</p></div><div class="pat" style="--a:#ea580c"><h4>16 MB</h4><p>Maximum document size.</p></div><div class="pat" style="--a:#7c3aed"><h4>Shard key</h4><p>Choose with great care.</p></div></div></div>
+<section class="chapter" id="ch1" style="--a:#4f46e5"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Basics and CRUD</h2><div class="grid"><article class="card" data-key="Basics and CRUD/Documents and collections"><header><span class="no">1</span><h3>Documents and collections<small>the model</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>A document is JSON-like BSON; a collection groups documents.</span></p><p class="keyline"><code>_id</code> is the primary key.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>use shop</span>
+<span>db.users.insertOne({ name: <i class="s">"Asha"</i>, city: <i class="s">"Pune"</i>, tags: [<i class="s">"vip"</i>], joined: <i class="k">new</i> Date() })</span>
+<span>db.users.insertMany([{ name: <i class="s">"Ravi"</i> }, { name: <i class="s">"Mo"</i> }])</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Basics and CRUD/Find"><header><span class="no">2</span><h3>Find<small>filters, projection, sort</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Pass a filter, then choose fields and order.</span></p><p class="keyline">Operators start with <code>$</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.users.find({ city: <i class="s">"Pune"</i>, age: { $gte: <i class="n">18</i>, $lt: <i class="n">60</i> } }, { name: <i class="n">1</i>, _id: <i class="n">0</i> })</span>
+<span>        .sort({ name: <i class="n">1</i> }).skip(<i class="n">0</i>).limit(<i class="n">10</i>)</span>
+<span>db.users.find({ $<i class="k">or</i>: [{ city: <i class="s">"Pune"</i> }, { tags: <i class="s">"vip"</i> }] })</span>
+<span>db.users.countDocuments({ city: <i class="s">"Pune"</i> })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Basics and CRUD/Update"><header><span class="no">3</span><h3>Update<small>change in place</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Use update operators, or you may replace fields you did not mean to.</span></p><p class="keyline"><code>upsert</code> inserts when nothing matches.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.users.updateOne({ _id: id }, { $<i class="k">set</i>: { city: <i class="s">"Goa"</i> }, $inc: { visits: <i class="n">1</i> } })</span>
+<span>db.users.updateOne({ email }, { $setOnInsert: { joined: <i class="k">new</i> Date() } }, { upsert: <i class="k">true</i> })</span>
+<span>db.users.updateMany({ city: <i class="s">"Poona"</i> }, { $<i class="k">set</i>: { city: <i class="s">"Pune"</i> } })</span>
+<span>db.users.deleteOne({ _id: id })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Basics and CRUD/Arrays"><header><span class="no">4</span><h3>Arrays<small>push, pull, match</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Operators work inside arrays.</span></p><p class="keyline"><code>$elemMatch</code> requires one element to satisfy all conditions.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.users.updateOne({ _id: id }, { $addToSet: { tags: <i class="s">"gold"</i> } })</span>
+<span>db.users.updateOne({ _id: id }, { $pull: { tags: <i class="s">"trial"</i> } })</span>
+<span>db.orders.find({ items: { $elemMatch: { sku: <i class="s">"pen"</i>, qty: { $gt: <i class="n">2</i> } } } })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch2" style="--a:#0d9488"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Schema design</h2><div class="grid"><article class="card" data-key="Schema design/Embed vs reference"><header><span class="no">5</span><h3>Embed vs reference<small>the key decision</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Embed one-to-few data read together; reference large or shared data.</span></p><p class="keyline">An array that grows without limit is a bug.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="c">// embed</i></span>
+<span>{ _id: <i class="n">1</i>, name: <i class="s">"Asha"</i>, addresses: [{ city: <i class="s">"Pune"</i> }] }</span>
+<span><i class="c">// reference</i></span>
+<span>{ _id: <i class="n">100</i>, userId: <i class="n">1</i>, total: <i class="n">900</i> }</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Schema design/Validation"><header><span class="no">6</span><h3>Validation<small>enforce shape</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Flexible does not mean unchecked.</span></p><p class="keyline">Use JSON schema on the collection.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.createCollection(<i class="s">"products"</i>, { validator: { $jsonSchema: {</span>
+<span>  bsonType: <i class="s">"object"</i>,</span>
+<span>  required: [<i class="s">"sku"</i>, <i class="s">"price"</i>],</span>
+<span>  properties: { price: { bsonType: [<i class="s">"int"</i>, <i class="s">"double"</i>, <i class="s">"decimal"</i>], minimum: <i class="n">0</i> } }</span>
+<span>} } })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch3" style="--a:#db2777"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Indexes and aggregation</h2><div class="grid"><article class="card" data-key="Indexes and aggregation/Indexes"><header><span class="no">7</span><h3>Indexes<small>make reads fast</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Without one, every document is scanned.</span></p><p class="keyline">Compound order follows ESR: equality, sort, range.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.users.createIndex({ email: <i class="n">1</i> }, { unique: <i class="k">true</i> })</span>
+<span>db.orders.createIndex({ userId: <i class="n">1</i>, createdAt: -<i class="n">1</i> })</span>
+<span>db.sessions.createIndex({ createdAt: <i class="n">1</i> }, { expireAfterSeconds: <i class="n">3600</i> })</span>
+<span>db.orders.find({ userId: <i class="n">1</i> }).explain(<i class="s">"executionStats"</i>)</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Indexes and aggregation/Aggregation pipeline"><header><span class="no">8</span><h3>Aggregation pipeline<small>stages</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Filter, group, sort and reshape on the server.</span></p><p class="keyline">Put <code>$match</code> early so indexes are used.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.orders.aggregate([</span>
+<span>  { $match: { status: <i class="s">"PAID"</i> } },</span>
+<span>  { $<i class="k">group</i>: { _id: <i class="s">"$userId"</i>, total: { $sum: <i class="s">"$amount"</i> }, n: { $sum: <i class="n">1</i> } } },</span>
+<span>  { $sort: { total: -<i class="n">1</i> } },</span>
+<span>  { $limit: <i class="n">5</i> }</span>
+<span>])</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Indexes and aggregation/$lookup and $unwind"><header><span class="no">9</span><h3>$lookup and $unwind<small>join and flatten</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span><code>$lookup</code> joins another collection; <code>$unwind</code> makes one row per array item.</span></p><p class="keyline">Frequent lookups may mean the schema should change.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.orders.aggregate([</span>
+<span>  { $lookup: { <i class="k">from</i>: <i class="s">"users"</i>, localField: <i class="s">"userId"</i>, foreignField: <i class="s">"_id"</i>, <i class="k">as</i>: <i class="s">"user"</i> } },</span>
+<span>  { $unwind: <i class="s">"$user"</i> },</span>
+<span>  { $project: { amount: <i class="n">1</i>, <i class="s">"user.name"</i>: <i class="n">1</i> } }</span>
+<span>])</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch4" style="--a:#ea580c"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Consistency and scale</h2><div class="grid"><article class="card" data-key="Consistency and scale/Transactions"><header><span class="no">10</span><h3>Transactions<small>multi-document</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Single document writes are already atomic.</span></p><p class="keyline">Keep transactions short; they need a replica set.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">const</i> session = db.getMongo().startSession()</span>
+<span>session.withTransaction(() =&gt; {</span>
+<span>  <i class="k">const</i> acc = session.getDatabase(<i class="s">"bank"</i>).accounts</span>
+<span>  acc.updateOne({ _id: <i class="n">1</i> }, { $inc: { bal: -<i class="n">100</i> } })</span>
+<span>  acc.updateOne({ _id: <i class="n">2</i> }, { $inc: { bal: <i class="n">100</i> } })</span>
+<span>})</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Consistency and scale/Replica set"><header><span class="no">11</span><h3>Replica set<small>copies and failover</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>One primary takes writes, secondaries replicate and elect a new one.</span></p><p class="keyline"><code>w: "majority"</code> survives failover.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.orders.insertOne(doc, { writeConcern: { w: <i class="s">"majority"</i> } })</span>
+<span>db.orders.find().readPref(<i class="s">"secondaryPreferred"</i>)</span>
+<span>rs.status()</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Consistency and scale/Sharding"><header><span class="no">12</span><h3>Sharding<small>spread data</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span><code>mongos</code> routes by shard key.</span></p><p class="keyline">A good key has many values, even load and appears in queries.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>sh.enableSharding(<i class="s">"shop"</i>)</span>
+<span>sh.shardCollection(<i class="s">"shop.orders"</i>, { userId: <i class="s">"hashed"</i> })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Consistency and scale/Spring Data MongoDB"><header><span class="no">13</span><h3>Spring Data MongoDB<small>Java</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Repositories work like JPA ones.</span></p><p class="keyline">Annotate the class with <code>@Document</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>@Document(<i class="s">"users"</i>)</span>
+<span><i class="k">record</i> User(@Id String id, String name, String city) {}</span>
+<span></span>
+<span><i class="k">interface</i> UserRepository <i class="k">extends</i> MongoRepository&lt;User, String&gt; {</span>
+<span>    List&lt;User&gt; findByCity(String city);</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch5" style="--a:#7c3aed"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Query and update in depth</h2><div class="grid"><article class="card" data-key="Query and update in depth/Query operators"><header><span class="no">14</span><h3>Query operators<small>the toolbox</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Comparison, logical, element and regex operators.</span></p><p class="keyline">An unanchored regex cannot use an index well.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.users.find({ age: { $<i class="k">in</i>: [<i class="n">20</i>, <i class="n">30</i>] }, email: { $exists: <i class="k">true</i> } })</span>
+<span>db.users.find({ name: /^As/ })</span>
+<span>db.users.find({ city: { $ne: <i class="s">"Pune"</i> }, $nor: [{ active: <i class="k">false</i> }] })</span>
+<span>db.users.distinct(<i class="s">"city"</i>)</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Query and update in depth/findOneAndUpdate"><header><span class="no">15</span><h3>findOneAndUpdate<small>atomic read and write</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Change and return a document in one step.</span></p><p class="keyline">Good for counters and job claiming.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.jobs.findOneAndUpdate(</span>
+<span>  { status: <i class="s">"new"</i> },</span>
+<span>  { $<i class="k">set</i>: { status: <i class="s">"working"</i> } },</span>
+<span>  { sort: { createdAt: <i class="n">1</i> }, returnDocument: <i class="s">"after"</i> })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Query and update in depth/Pagination"><header><span class="no">16</span><h3>Pagination<small>skip or range</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Large skips scan and discard.</span></p><p class="keyline">Page by the last seen key.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.orders.find({ _id: { $gt: lastId } }).sort({ _id: <i class="n">1</i> }).limit(<i class="n">20</i>)</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Query and update in depth/Bulk writes"><header><span class="no">17</span><h3>Bulk writes<small>fewer round trips</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Send many operations together.</span></p><p class="keyline"><code>ordered: false</code> continues after errors.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.users.bulkWrite([</span>
+<span>  { insertOne: { document: { name: <i class="s">"A"</i> } } },</span>
+<span>  { updateOne: { filter: { name: <i class="s">"B"</i> }, <i class="k">update</i>: { $inc: { visits: <i class="n">1</i> } } } }</span>
+<span>], { ordered: <i class="k">false</i> })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch6" style="--a:#0284c7"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Design patterns and operations</h2><div class="grid"><article class="card" data-key="Design patterns and operations/Bucket pattern"><header><span class="no">18</span><h3>Bucket pattern<small>time series</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Group many readings in one document.</span></p><p class="keyline">Time series collections do this for you.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.createCollection(<i class="s">"readings"</i>, { timeseries: { timeField: <i class="s">"at"</i>, metaField: <i class="s">"sensor"</i> } })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design patterns and operations/Extended reference and computed"><header><span class="no">19</span><h3>Extended reference and computed<small>read faster</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Copy the few fields you show; store totals you read often.</span></p><p class="keyline">Update copies when the source changes.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>{ _id: <i class="n">100</i>, customer: { id: <i class="n">1</i>, name: <i class="s">"Asha"</i> }, itemCount: <i class="n">3</i>, total: <i class="n">900</i> }</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design patterns and operations/Schema versioning"><header><span class="no">20</span><h3>Schema versioning<small>evolve documents</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Keep a version field and handle old shapes.</span></p><p class="keyline">Migrate lazily or in batches.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.users.updateMany({ v: { $exists: <i class="k">false</i> } }, [{ $<i class="k">set</i>: { v: <i class="n">2</i>, fullName: { $concat: [<i class="s">"$first"</i>, <i class="s">" "</i>, <i class="s">"$last"</i>] } } }])</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design patterns and operations/Profiler and backup"><header><span class="no">21</span><h3>Profiler and backup<small>run it</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Find slow operations and take dumps.</span></p><p class="keyline">Test restores.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>mongosh --eval <i class="s">"db.setProfilingLevel(1, { slowms: 100 })"</i></span>
+<span>mongodump --db shop --out ./backup</span>
+<span>mongorestore ./backup</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design patterns and operations/Security"><header><span class="no">22</span><h3>Security<small>lock it down</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Enable authentication, use least-privilege roles, TLS.</span></p><p class="keyline">Never pass user objects straight into a query: operator injection.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>db.createUser({ user: <i class="s">"app"</i>, pwd: passwordPrompt(), roles: [{ role: <i class="s">"readWrite"</i>, db: <i class="s">"shop"</i> }] })</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch7" style="--a:#16a34a"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Interview quick-fire</h2><div class="grid"><article class="card" data-key="Interview quick-fire/SQL vs MongoDB?"><header><span class="no">23</span><h3>SQL vs MongoDB?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Tables with joins and strict schema versus documents modelled around access patterns.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/What is ObjectId?"><header><span class="no">24</span><h3>What is ObjectId?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>A 12-byte id that starts with a timestamp.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Covered query?"><header><span class="no">25</span><h3>Covered query?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>One answered entirely from an index.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Change streams?"><header><span class="no">26</span><h3>Change streams?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>A live feed of data changes for reacting to updates.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Index limits?"><header><span class="no">27</span><h3>Index limits?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Each index costs write time and memory; drop unused ones.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Oplog?"><header><span class="no">28</span><h3>Oplog?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>A capped log that secondaries replay.</span></p></div><button class="reveal" type="button">Show answer</button></article></div></section>
+<p id="none" class="hidden">Nothing matches.</p>
+</main>
+<a class="up" href="#top" aria-label="Back to top">&#8593;</a>
+<dialog id="viewer"><div class="vhead"><h3 id="vtitle"></h3>
+<button type="button" class="tool" id="vprev">&#8249; Prev</button><button type="button" class="tool" id="vnext">Next &#8250;</button>
+<button type="button" class="tool" id="vcopy">Copy</button><button type="button" class="tool" id="vclose" aria-label="Close">&#10005;</button></div>
+<div class="pane"><pre class="ln" id="vcode"></pre></div></dialog>
+<script>var SLUG="mongodb";(function(){
+  var body = document.body;
+  var cards = [].slice.call(document.querySelectorAll(".card"));
+  function $(id){ return document.getElementById(id); }
+  function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function save(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+  function loadSet(k){ try { return JSON.parse(load(k)) || {}; } catch (e) { return {}; } }
+  var gotKey = "pocket-" + SLUG + "-got", markKey = "pocket-" + SLUG + "-saved";
+  var got = loadSet(gotKey), marks = loadSet(markKey);
+  var viewer = $("viewer"), current;
+
+  function codeText(card){
+    return [].map.call(card.querySelectorAll("pre > span"), function(s){ return s.textContent; }).join("\n");
+  }
+  function copyText(text, done){
+    function old(){
+      var t = document.createElement("textarea");
+      t.value = text;
+      (viewer.open ? viewer : body).appendChild(t);
+      t.select();
+      if (document.execCommand("copy")) done();
+      t.remove();
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, old); else old();
+  }
+
+  var text = cards.map(function(c){
+    return (c.textContent + " " + c.closest(".chapter").querySelector("h2").textContent).toLowerCase();
+  });
+  function on(id){ return $(id).getAttribute("aria-pressed") === "true"; }
+  function filter(){
+    var q = $("q").value.trim().toLowerCase(), savedOnly = on("saved"), todo = on("todo"), any = false;
+    cards.forEach(function(c, i){
+      var k = c.dataset.key;
+      var hit = (!q || text[i].indexOf(q) > -1) && (!savedOnly || marks[k]) && (!todo || !got[k]);
+      c.classList.toggle("hidden", !hit);
+      any = any || hit;
+    });
+    [].forEach.call(document.querySelectorAll(".chapter"), function(s){
+      s.classList.toggle("hidden", !s.querySelector(".card:not(.hidden)"));
+    });
+    document.querySelector(".cover").classList.toggle("hidden", !!q || savedOnly || todo);
+    $("none").classList.toggle("hidden", any);
+  }
+  function counts(){
+    $("score").textContent = cards.filter(function(c){ return got[c.dataset.key]; }).length + " / " + cards.length;
+    $("savedN").textContent = cards.filter(function(c){ return marks[c.dataset.key]; }).length;
+  }
+  $("q").addEventListener("input", filter);
+  ["saved", "todo"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", !on(id));
+      filter();
+      scrollTo(0, 0);
+    });
+  });
+
+  cards.forEach(function(c){
+    var key = c.dataset.key;
+    function toggle(selector, store, storeKey){
+      var b = c.querySelector(selector);
+      function paint(){
+        b.setAttribute("aria-pressed", !!store[key]);
+        if (selector === ".got") c.classList.toggle("done", !!store[key]);
+      }
+      b.addEventListener("click", function(){
+        if (store[key]) delete store[key]; else store[key] = true;
+        save(storeKey, JSON.stringify(store));
+        paint();
+        counts();
+      });
+      paint();
+    }
+    toggle(".got", got, gotKey);
+    toggle(".mark", marks, markKey);
+    var flip = c.querySelector(".reveal");
+    flip.addEventListener("click", function(){
+      flip.textContent = c.classList.toggle("open") ? "Hide answer" : "Show answer";
+    });
+    var copy = c.querySelector(".copy");
+    if (!copy) return;
+    copy.addEventListener("click", function(){
+      copyText(codeText(c), function(){
+        var use = copy.querySelector("use");
+        use.setAttribute("href", "#i-check");
+        setTimeout(function(){ use.setAttribute("href", "#i-copy"); }, 1200);
+      });
+    });
+    c.querySelector(".expand").addEventListener("click", function(){ show(c); });
+  });
+
+  function show(card){
+    current = card;
+    $("vtitle").textContent = card.querySelector(".no").textContent + ". " + card.querySelector("h3").firstChild.textContent;
+    $("vcode").innerHTML = card.querySelector("pre").innerHTML;
+    $("vcopy").textContent = "Copy";
+    if (!viewer.open) viewer.showModal();
+  }
+  function step(by){
+    var list = cards.filter(function(c){ return c.querySelector("pre") && !c.classList.contains("hidden"); });
+    if (list.length) show(list[(list.indexOf(current) + by + list.length) % list.length]);
+  }
+  $("vprev").onclick = function(){ step(-1); };
+  $("vnext").onclick = function(){ step(1); };
+  $("vclose").onclick = function(){ viewer.close(); };
+  $("vcopy").onclick = function(){ copyText(codeText(viewer), function(){ $("vcopy").textContent = "Copied"; }); };
+  viewer.addEventListener("click", function(e){ if (e.target === viewer) viewer.close(); });
+  document.addEventListener("keydown", function(e){
+    if (viewer.open) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    } else if (e.key === "/" && document.activeElement !== $("q")) {
+      e.preventDefault();
+      $("q").focus();
+    }
+  });
+
+  function closeAll(){
+    cards.forEach(function(c){
+      c.classList.remove("open");
+      c.querySelector(".reveal").textContent = "Show answer";
+    });
+  }
+  ["recall", "nocode", "tall"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", body.classList.toggle(id));
+      closeAll();
+    });
+  });
+  var modes = [].slice.call(document.querySelectorAll(".theme button"));
+  function setMode(m){
+    body.dataset.mode = m;
+    modes.forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.mode === m); });
+  }
+  modes.forEach(function(b){ b.addEventListener("click", function(){ setMode(b.dataset.mode); save("dsa-pocket-mode", b.dataset.mode); }); });
+  setMode(load("dsa-pocket-mode") || "light");
+  var look = $("look");
+  function setLook(name){
+    look.value = name;
+    if (!look.value) look.value = "studio";
+    body.dataset.look = look.value;
+    closeAll();
+  }
+  look.addEventListener("change", function(){ setLook(look.value); save("dsa-pocket-look", look.value); });
+  setLook(load("dsa-pocket-look") || "studio");
+
+  var narrow = matchMedia("(max-width:1000px)");
+  if (narrow.matches) body.classList.add("noside");
+  $("menu").onclick = function(){ body.classList.toggle("noside"); };
+  var toc = [].slice.call(document.querySelectorAll(".side li a"));
+  toc.forEach(function(a){ a.addEventListener("click", function(){ if (narrow.matches) body.classList.add("noside"); }); });
+  function spy(){
+    var id = "";
+    [].forEach.call(document.querySelectorAll(".chapter:not(.hidden)"), function(s){
+      if (s.getBoundingClientRect().top < 160) id = s.id;
+    });
+    toc.forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
+  }
+  addEventListener("scroll", spy, {passive: true});
+  var bar = document.querySelector(".bar");
+  if (window.ResizeObserver) new ResizeObserver(function(){
+    document.documentElement.style.setProperty("--top", (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px");
+  }).observe(bar);
+  counts();
+  spy();
+})();
+</script>
+</body>
+</html>

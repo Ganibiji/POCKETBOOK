@@ -1,0 +1,126 @@
++++ mongodb
+
+@ Query and update in depth
+# Query operators | the toolbox
+> Comparison, logical, element and regex operators.
+= An unanchored regex cannot use an index well.
+```
+db.users.find({ age: { $in: [20, 30] }, email: { $exists: true } })
+db.users.find({ name: /^As/ })
+db.users.find({ city: { $ne: "Pune" }, $nor: [{ active: false }] })
+db.users.distinct("city")
+```
+# findOneAndUpdate | atomic read and write
+> Change and return a document in one step.
+= Good for counters and job claiming.
+```
+db.jobs.findOneAndUpdate(
+  { status: "new" },
+  { $set: { status: "working" } },
+  { sort: { createdAt: 1 }, returnDocument: "after" })
+```
+# Pagination | skip or range
+> Large skips scan and discard.
+= Page by the last seen key.
+```
+db.orders.find({ _id: { $gt: lastId } }).sort({ _id: 1 }).limit(20)
+```
+# Bulk writes | fewer round trips
+> Send many operations together.
+= `ordered: false` continues after errors.
+```
+db.users.bulkWrite([
+  { insertOne: { document: { name: "A" } } },
+  { updateOne: { filter: { name: "B" }, update: { $inc: { visits: 1 } } } }
+], { ordered: false })
+```
+
+@ Design patterns and operations
+# Bucket pattern | time series
+> Group many readings in one document.
+= Time series collections do this for you.
+```
+db.createCollection("readings", { timeseries: { timeField: "at", metaField: "sensor" } })
+```
+# Extended reference and computed | read faster
+> Copy the few fields you show; store totals you read often.
+= Update copies when the source changes.
+```
+{ _id: 100, customer: { id: 1, name: "Asha" }, itemCount: 3, total: 900 }
+```
+# Schema versioning | evolve documents
+> Keep a version field and handle old shapes.
+= Migrate lazily or in batches.
+```
+db.users.updateMany({ v: { $exists: false } }, [{ $set: { v: 2, fullName: { $concat: ["$first", " ", "$last"] } } }])
+```
+# Profiler and backup | run it
+> Find slow operations and take dumps.
+= Test restores.
+```shell
+mongosh --eval "db.setProfilingLevel(1, { slowms: 100 })"
+mongodump --db shop --out ./backup
+mongorestore ./backup
+```
+# Security | lock it down
+> Enable authentication, use least-privilege roles, TLS.
+= Never pass user objects straight into a query: operator injection.
+```
+db.createUser({ user: "app", pwd: passwordPrompt(), roles: [{ role: "readWrite", db: "shop" }] })
+```
+
+? Index limits? :: Each index costs write time and memory; drop unused ones.
+? Oplog? :: A capped log that secondaries replay.
+
++++ redis
+
+@ Practical use
+# Sessions | shared across servers
+> Any instance can serve the user.
+= Set the TTL on each access if sessions slide.
+```shell
+HSET session:abc user 42 role admin
+EXPIRE session:abc 1800
+```
+# Pipelining | batch commands
+> Send many without waiting for each reply.
+= Cuts network round trips; it is not a transaction.
+```shell
+printf 'SET a 1\r\nSET b 2\r\nGET a\r\n' | redis-cli --pipe
+```
+# Client code | Spring
+> `StringRedisTemplate` for simple operations.
+= Choose a serializer you can read and evolve.
+```
+redis.opsForValue().increment("hits");
+redis.opsForHash().put("user:42", "city", "Pune");
+redis.opsForZSet().incrementScore("board", "asha", 10);
+redis.expire("user:42", Duration.ofHours(1));
+```
+
++++ postgresql
+
+@ More SQL features
+# Recursive and data-changing CTEs | powerful WITH
+> Move rows in one statement.
+= All parts see the same snapshot.
+```sql
+WITH moved AS (
+  DELETE FROM jobs WHERE status = 'done' RETURNING *
+)
+INSERT INTO jobs_archive SELECT * FROM moved;
+```
+# Window functions | same as standard SQL
+> Rank and running totals per partition.
+= Name a window to reuse it.
+```sql
+SELECT customer_id, total,
+  sum(total) OVER w AS running, rank() OVER w AS rnk
+FROM orders WINDOW w AS (PARTITION BY customer_id ORDER BY total);
+```
+# Connection pooling | PgBouncer
+> Many clients share few server connections.
+= Transaction mode limits session features.
+```text
+app (500 connections) -> pooler -> postgres (20 to 50)
+```

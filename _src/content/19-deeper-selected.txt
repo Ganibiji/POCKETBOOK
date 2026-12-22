@@ -1,0 +1,505 @@
++++ sql-plsql
+
+@ PL/SQL in depth
+# Variables and types | anchored declarations
+> `%TYPE` follows a column, `%ROWTYPE` a whole row.
+= Code survives column changes.
+```sql
+DECLARE
+  v_sal   employees.salary%TYPE := 0;
+  v_row   employees%ROWTYPE;
+  c_rate  CONSTANT NUMBER := 0.1;
+BEGIN
+  SELECT * INTO v_row FROM employees WHERE id = 1;
+  v_sal := v_row.salary * (1 + c_rate);
+END;
+```
+# Control flow | if, case, loops
+> Numeric, while and cursor loops.
+= `ELSIF` is spelled without the second E.
+```sql
+BEGIN
+  IF v_sal > 100 THEN NULL; ELSIF v_sal > 50 THEN NULL; ELSE NULL; END IF;
+  FOR i IN 1 .. 3 LOOP DBMS_OUTPUT.PUT_LINE(i); END LOOP;
+  WHILE v_n > 0 LOOP v_n := v_n - 1; END LOOP;
+  FOR r IN (SELECT name FROM employees) LOOP DBMS_OUTPUT.PUT_LINE(r.name); END LOOP;
+END;
+```
+# Packages | spec and body
+> The specification is public; the body hides the rest.
+= Changing the body does not invalidate callers.
+```sql
+CREATE OR REPLACE PACKAGE pay AS
+  FUNCTION bonus(p_id NUMBER) RETURN NUMBER;
+END pay;
+/
+CREATE OR REPLACE PACKAGE BODY pay AS
+  FUNCTION bonus(p_id NUMBER) RETURN NUMBER IS v NUMBER;
+  BEGIN
+    SELECT salary * 0.1 INTO v FROM employees WHERE id = p_id;
+    RETURN v;
+  END;
+END pay;
+/
+```
+# Ref cursors | return result sets
+> A pointer to a query the caller reads.
+= Common with Java stored procedure calls.
+```sql
+CREATE OR REPLACE PROCEDURE by_dept(p_dept NUMBER, p_out OUT SYS_REFCURSOR) IS
+BEGIN
+  OPEN p_out FOR SELECT id, name FROM employees WHERE dept_id = p_dept;
+END;
+```
+# Dynamic SQL | build at run time
+> `EXECUTE IMMEDIATE` with bind variables.
+= Never concatenate user values.
+```sql
+EXECUTE IMMEDIATE 'UPDATE employees SET salary = :1 WHERE id = :2' USING v_sal, v_id;
+EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM ' || DBMS_ASSERT.SIMPLE_SQL_NAME(v_table) INTO v_n;
+```
+# Bulk errors | SAVE EXCEPTIONS
+> Keep going and collect failures.
+= Error -24381 signals bulk errors.
+```sql
+BEGIN
+  FORALL i IN 1 .. ids.COUNT SAVE EXCEPTIONS
+    DELETE FROM orders WHERE id = ids(i);
+EXCEPTION
+  WHEN OTHERS THEN
+    FOR j IN 1 .. SQL%BULK_EXCEPTIONS.COUNT LOOP
+      DBMS_OUTPUT.PUT_LINE(SQL%BULK_EXCEPTIONS(j).ERROR_INDEX);
+    END LOOP;
+END;
+```
+# Autonomous transaction | independent commit
+> Logging that survives the caller's rollback.
+= Use sparingly.
+```sql
+CREATE OR REPLACE PROCEDURE log_msg(p VARCHAR2) IS
+  PRAGMA AUTONOMOUS_TRANSACTION;
+BEGIN
+  INSERT INTO app_log(msg, at) VALUES (p, SYSTIMESTAMP);
+  COMMIT;
+END;
+```
+# Mutating table | trigger error
+> A row trigger cannot query the table it is changing (ORA-04091).
+= Use a compound trigger or a constraint.
+```sql
+CREATE OR REPLACE TRIGGER trg_check
+FOR INSERT OR UPDATE ON employees COMPOUND TRIGGER
+  AFTER STATEMENT IS
+  BEGIN
+    NULL;  -- safe to query employees here
+  END AFTER STATEMENT;
+END;
+```
+
+? %TYPE vs %ROWTYPE? :: One column's type versus a whole row's structure.
+? Implicit vs explicit cursor? :: Oracle manages implicit ones; you open, fetch and close explicit ones.
+? Function vs procedure? :: A function returns a value and can be used in SQL; a procedure is called as a statement.
+
++++ design-patterns
+
+@ Every pattern runnable
+# Singleton run | one instance
+> The enum guarantees a single object.
+= Thread safe with no extra code.
+```run java
+public class Main {
+    enum Registry { INSTANCE; int count; }
+    public static void main(String[] args) {
+        Registry.INSTANCE.count++;
+        Registry other = Registry.INSTANCE;
+        System.out.println((other == Registry.INSTANCE) + " " + other.count);
+    }
+}
+```
+# Factory and builder run | creation
+> A factory chooses; a builder assembles.
+= The builder keeps the result immutable.
+```run java
+public class Main {
+    interface Sender { String send(); }
+    static Sender create(String type) {
+        return switch (type) {
+            case "sms" -> () -> "SMS sent";
+            case "email" -> () -> "Email sent";
+            default -> throw new IllegalArgumentException(type);
+        };
+    }
+    record Pizza(String base, boolean cheese) {
+        static class Builder {
+            private String base = "thin"; private boolean cheese;
+            Builder cheese() { cheese = true; return this; }
+            Pizza build() { return new Pizza(base, cheese); }
+        }
+    }
+    public static void main(String[] args) {
+        System.out.println(create("sms").send());
+        System.out.println(new Pizza.Builder().cheese().build());
+    }
+}
+```
+# Adapter and proxy run | wrapping
+> The adapter converts; the proxy adds control with the same interface.
+= Here the proxy caches.
+```run java
+import java.util.*;
+
+public class Main {
+    static class OldApi { int fahrenheit() { return 212; } }
+    interface Celsius { int read(); }
+    static class Cached implements Celsius {
+        private final Celsius real; private Integer value;
+        Cached(Celsius real) { this.real = real; }
+        public int read() {
+            if (value == null) { System.out.println("loading"); value = real.read(); }
+            return value;
+        }
+    }
+    public static void main(String[] args) {
+        OldApi old = new OldApi();
+        Celsius adapter = () -> (old.fahrenheit() - 32) * 5 / 9;
+        Celsius proxy = new Cached(adapter);
+        System.out.println(proxy.read() + " " + proxy.read());
+    }
+}
+```
+# Chain of responsibility run | pass along
+> Each handler handles or forwards.
+= Approval limits and filters.
+```run java
+public class Main {
+    static abstract class Approver {
+        private Approver next;
+        Approver then(Approver n) { next = n; return n; }
+        String approve(int amt) {
+            if (amt <= limit()) return name() + " approves " + amt;
+            return next == null ? "rejected " + amt : next.approve(amt);
+        }
+        abstract int limit(); abstract String name();
+    }
+    static Approver role(String n, int max) {
+        return new Approver() { int limit() { return max; } String name() { return n; } };
+    }
+    public static void main(String[] args) {
+        Approver lead = role("lead", 100);
+        lead.then(role("manager", 1000));
+        for (int a : new int[]{50, 500, 5000}) System.out.println(lead.approve(a));
+    }
+}
+```
+# Template method and memento run | skeleton and snapshot
+> The base fixes the steps; a snapshot restores state.
+= Records make neat mementos.
+```run java
+public class Main {
+    static abstract class Report {
+        final String build() { return header() + " | " + body(); }
+        String header() { return "REPORT"; }
+        abstract String body();
+    }
+    record Snapshot(String text) {}
+    public static void main(String[] args) {
+        Report r = new Report() { String body() { return "sales"; } };
+        System.out.println(r.build());
+        var text = new StringBuilder("v1");
+        var saved = new Snapshot(text.toString());
+        text.append(" v2");
+        System.out.println(text + " -> " + saved.text());
+    }
+}
+```
+# Mediator and visitor run | coordinate and extend
+> The mediator routes messages; sealed types with switch act as a visitor.
+= Objects no longer know each other.
+```run java
+import java.util.*;
+
+public class Main {
+    static class Room {
+        private final List<String> users = new ArrayList<>();
+        void join(String u) { users.add(u); }
+        void send(String from, String msg) {
+            users.stream().filter(u -> !u.equals(from)).forEach(u -> System.out.println(u + " <- " + msg));
+        }
+    }
+    sealed interface Shape {} record Circle(int r) implements Shape {} record Square(int s) implements Shape {}
+    static String describe(Shape shape) {
+        return switch (shape) {
+            case Circle c -> "circle r=" + c.r();
+            case Square s -> "square s=" + s.s();
+        };
+    }
+    public static void main(String[] args) {
+        var room = new Room(); room.join("A"); room.join("B"); room.join("C");
+        room.send("A", "hi");
+        System.out.println(describe(new Circle(2)) + ", " + describe(new Square(3)));
+    }
+}
+```
+# Interpreter run | a tiny language
+> Represent grammar rules as objects and evaluate them.
+= The 23rd classic pattern; used for rules and expressions.
+```run java
+public class Main {
+    sealed interface Expr {} record Num(int v) implements Expr {}
+    record Add(Expr a, Expr b) implements Expr {} record Mul(Expr a, Expr b) implements Expr {}
+    static int eval(Expr e) {
+        return switch (e) {
+            case Num n -> n.v();
+            case Add a -> eval(a.a()) + eval(a.b());
+            case Mul m -> eval(m.a()) * eval(m.b());
+        };
+    }
+    public static void main(String[] args) {
+        System.out.println(eval(new Add(new Num(2), new Mul(new Num(3), new Num(4)))));
+    }
+}
+```
+
+? Which patterns does Spring use? :: Singleton beans, factory, proxy for AOP, template classes, observer for events and front controller.
+? How do you pick a pattern in an interview? :: State the problem, the force that changes, then the pattern and its cost.
+
++++ solid-principles
+
+@ Real world scenarios
+# Payment module | all five together
+> One interface per payment type, chosen at run time.
+= New methods are new classes.
+```run java
+import java.util.*;
+
+public class Main {
+    interface PaymentMethod { String code(); String pay(int amt); }
+    record Card() implements PaymentMethod { public String code() { return "card"; } public String pay(int a) { return "card paid " + a; } }
+    record Upi() implements PaymentMethod { public String code() { return "upi"; } public String pay(int a) { return "upi paid " + a; } }
+    static class Checkout {
+        private final Map<String, PaymentMethod> methods = new HashMap<>();
+        Checkout(List<PaymentMethod> all) { all.forEach(m -> methods.put(m.code(), m)); }
+        String pay(String code, int amt) { return methods.get(code).pay(amt); }
+    }
+    public static void main(String[] args) {
+        var checkout = new Checkout(List.of(new Card(), new Upi()));
+        System.out.println(checkout.pay("upi", 250));
+    }
+}
+```
+# SOLID in Spring | how it shows
+> Controllers, services and repositories split responsibility; injection inverts dependencies.
+= Inject a list to stay open for extension.
+```
+@Service
+class Checkout {
+    Checkout(List<PaymentMethod> methods) { }  // Spring passes every implementation
+}
+```
+# Interface segregation in repositories | narrow contracts
+> Give readers only read methods.
+= Clients cannot call what they should not.
+```
+interface OrderReader { Optional<Order> byId(long id); }
+interface OrderWriter { void save(Order o); }
+class ReportService { ReportService(OrderReader reader) {} }
+```
+# When to bend the rules | judgement
+> Small scripts and stable code do not need layers of interfaces.
+= Add abstraction at the second real variation.
+```text
+one implementation, no test need -> plain class
+second variation appears         -> extract interface
+```
+
+? How do you spot an SRP break in review? :: Unrelated reasons to edit the same file, and tests needing many mocks.
+? Example of LSP in Java collections? :: Unmodifiable lists throwing on add weaken what callers expect from List.
+
++++ system-design
+
+@ More classic designs
+# Distributed rate limiter | shared counter
+> Gateway asks Redis; an atomic script updates tokens.
+= Decide whether to fail open or closed.
+```text
+request -> gateway -> Lua token bucket in Redis -> allow | 429
+key = user or API key; return Retry-After
+```
+# Distributed cache | design Redis-like
+> Consistent hashing, replication and LRU eviction.
+= Handle hot keys with local caching.
+```text
+client library -> hash ring -> primary node -> replica
+node: hash map + LRU list + TTL sweeper
+```
+# Key-value store | Dynamo style
+> Partition by hashing, replicate N copies, use quorums.
+= Conflicts need versions.
+```text
+put: coordinator -> N replicas, wait W
+get: read R, newest version wins, repair stale
+storage: commit log + memtable + sorted files
+```
+# File sync service | Dropbox style
+> Split into chunks, upload only changed ones, keep metadata separately.
+= Content hashes deduplicate.
+```text
+client -> chunker -> object store
+       -> metadata service (files, versions, chunk list)
+       -> notification service -> other devices
+```
+# Payment system | correctness first
+> Idempotent requests, a double-entry ledger and reconciliation.
+= Never delete ledger rows; add reversing entries.
+```text
+API -> payment(PENDING) -> provider -> webhook -> ledger
+nightly: compare ledger with provider report
+```
+# Search service | inverted index
+> Map each word to the documents containing it.
+= Index asynchronously from the source of truth.
+```text
+db -> change events -> indexer -> shards
+query -> fan out to shards -> merge and rank
+```
+# Job scheduler | run later, once
+> Store due time, workers claim with a lock, retry on failure.
+= Make jobs idempotent.
+```text
+jobs(id, run_at, status, lease_until)
+worker: claim due jobs -> run -> mark done | retry
+```
+# Web crawler | politeness at scale
+> A URL frontier, fetchers, parser and duplicate filter.
+= Respect robots.txt and per-host limits.
+```text
+frontier -> fetcher -> parser -> new URLs -> seen? (Bloom) -> frontier
+```
+# Leaderboard | ranking
+> A sorted set holds scores.
+= Shard by region or period if huge.
+```text
+score event -> ZINCRBY board; top 10 -> ZREVRANGE board 0 9
+```
+
+? Design answer structure? :: Requirements, numbers, API, data, diagram, one deep dive, failures and trade-offs.
+? How to avoid a single point of failure? :: Redundant instances across zones with health checks and failover.
+
++++ architectural-patterns
+
+@ Further patterns
+# Onion architecture | domain at the centre
+> Domain model, domain services, application services, then infrastructure.
+= Close relative of clean and hexagonal.
+```text
+[ infrastructure [ application [ domain services [ domain model ] ] ] ]
+```
+# Vertical slice | by feature
+> Each feature holds its own handler, data access and tests.
+= Less jumping across layers.
+```text
+features/place-order/  {endpoint, handler, query, test}
+features/cancel-order/ {...}
+```
+# Broker | decouple clients and servers
+> A broker routes requests or messages between parties.
+= Message brokers and service buses.
+```text
+client -> broker -> available server
+```
+# CQRS in code | two models
+> Commands change state; queries read a view built for the screen.
+= The view may lag in a distributed setup.
+```run java
+import java.util.*;
+
+public class Main {
+    record Placed(String user, int amt) {}
+    static final List<Placed> writeSide = new ArrayList<>();
+    static final Map<String, Integer> readSide = new TreeMap<>();
+    static void handle(Placed cmd) { writeSide.add(cmd); readSide.merge(cmd.user(), cmd.amt(), Integer::sum); }
+    public static void main(String[] args) {
+        handle(new Placed("asha", 50));
+        handle(new Placed("ravi", 20));
+        handle(new Placed("asha", 30));
+        System.out.println(writeSide.size() + " commands, view " + readSide);
+    }
+}
+```
+# Saga orchestrator code | compensate
+> On failure, undo completed steps in reverse.
+= Persist progress so it survives restarts.
+```run js
+const run = steps => {
+  const done = [];
+  for (const s of steps) {
+    if (s.fail) { done.reverse().forEach(d => console.log("undo", d.name)); return "cancelled"; }
+    console.log("do", s.name);
+    done.push(s);
+  }
+  return "completed";
+};
+console.log(run([{ name: "order" }, { name: "payment" }, { name: "stock", fail: true }]));
+```
+# Choosing a pattern | by force
+> Pick by what must change independently.
+= Combine patterns: modular monolith plus hexagonal is common.
+```text
+simple CRUD        -> layered
+rich domain        -> hexagonal / clean
+many teams         -> microservices
+spiky, event based -> event-driven / serverless
+```
+
+? Layered vs vertical slice? :: Organised by technical role versus by feature.
+? What makes a pattern wrong for a project? :: Its operating cost exceeds the problem it solves.
+
++++ microservices
+
+@ Deeper practice
+# Twelve-factor ideas | cloud ready
+> One codebase, config in environment, stateless processes, logs as streams.
+= Dev and production should be alike.
+```text
+config -> env vars; state -> backing services; scale -> more processes
+```
+# Saga with Kafka | choreography
+> Each service reacts and publishes the next event.
+= Compensate on failure events.
+```
+@KafkaListener(topics = "order-created", groupId = "payment")
+void on(OrderCreated e) {
+    boolean ok = payments.charge(e.orderId(), e.total());
+    kafka.send(ok ? "payment-done" : "payment-failed", e.orderId(), new PaymentResult(e.orderId(), ok));
+}
+```
+# Outbox relay | publish pending rows
+> Read unsent events, publish, mark sent.
+= Duplicates are possible, so consumers dedupe.
+```
+@Scheduled(fixedDelay = 1000)
+@Transactional
+void relay() {
+    for (OutboxEvent e : outbox.findTop100BySentFalseOrderById()) {
+        kafka.send(e.getTopic(), e.getKey(), e.getPayload()).join();
+        e.markSent();
+    }
+}
+```
+# Distributed tracing setup | Spring
+> Micrometer traces exported with OpenTelemetry.
+= Sample a fraction in production.
+```yaml
+management:
+  tracing.sampling.probability: 0.1
+logging.pattern.level: "%5p [${spring.application.name},%X{traceId}]"
+```
+# Deploying services | independence
+> One image, one pipeline, one rollout per service.
+= Canary the risky ones.
+```text
+orders v2 -> 5% traffic -> watch errors -> 100% | roll back
+```
+
+? How do you debug a failing request? :: Find the trace id, follow spans, then read that service's logs.
+? Two services need the same data? :: One owns it; the other keeps a copy updated by events or calls the API.

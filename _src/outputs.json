@@ -112,5 +112,15 @@
 "41db29b19f082acf528619cca65bf5b4e8810340": "Answer only from the sources and cite them.\n[1] Refunds take five days.\n[2] Shipping is free above 500.\nQuestion: How long do refunds take?",
 "ec770fa43e0ea290caff3a0363562dd487d6fa9e": "['a', 'c', 'b', 'd']",
 "e6a4f681d4e0271d11814378c1fc539120a341a2": "five days [1]",
-"1f206670cbd3a38a624c6dbc5ce1a69ec47ce1ef": "55.0"
+"1f206670cbd3a38a624c6dbc5ce1a69ec47ce1ef": "55.0",
+"af7c8ea65108007e283c58f602dc94d12c2e960a": "true 1",
+"48afc1113c7b6f76375956c4a3fea140bc986af1": "SMS sent\nPizza[base=thin, cheese=true]",
+"276cfe6d70f5eeba9aed0aa961a8c72f1e4e0410": "loading\n100 100",
+"5b974337e16e7b47f3466f8a3fdbfe23426b094e": "lead approves 50\nmanager approves 500\nrejected 5000",
+"0b4d12ba53cca8a8ff529b186e228fb1def045ba": "REPORT | sales\nv1 v2 -> v1",
+"45253cd5726773cc90fd4a136909728b5cfc4ea8": "B <- hi\nC <- hi\ncircle r=2, square s=3",
+"5bcb34f64d875217726ce166bb072ca03deaba0e": "14",
+"81519abb035cc9633a6bac25c55bf8650d7cb844": "upi paid 250",
+"0b92a181d9e0b2ec28536473b342c3c75fb83c1a": "3 commands, view {asha=80, ravi=20}",
+"f58d31583f2c47e4fde6335de9fb0f027d1395f8": "do order\ndo payment\nundo payment\nundo order\ncancelled"
 }

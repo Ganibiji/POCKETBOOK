@@ -1,0 +1,503 @@
+=== redis | Redis | Data | shell | In-memory data structures, caching patterns, expiry, persistence, messaging, locks and scaling.
+* Pick the type :: The data structure is the design.
+* Set a TTL :: Cache keys should expire.
+* Never KEYS :: Use SCAN in production.
+* Single thread :: One slow command blocks all.
+* Not the only copy :: Know what you can lose.
+
+@ Basics
+# What Redis is | in-memory store
+> Data lives in memory, so reads and writes take well under a millisecond.
+= Used for cache, sessions, counters, queues, leaderboards and locks.
+```shell
+redis-cli
+SET greeting "hello"
+GET greeting
+EXISTS greeting
+DEL greeting
+TYPE user:1
+```
+# Keys and expiry | TTL
+> Name keys with colons; expire what is temporary.
+= `SET` without `KEEPTTL` removes an existing TTL.
+```shell
+SET session:abc "u42" EX 1800
+TTL session:abc
+EXPIRE cart:42 3600
+PERSIST cart:42
+SCAN 0 MATCH "session:*" COUNT 100
+```
+# Strings and counters | atomic numbers
+> A string holds text, JSON or a number.
+= `INCR` is atomic, so no lost updates.
+```shell
+INCR page:home:views
+INCRBY stock:pen -2
+SET lock:job "w1" NX PX 30000
+MSET a 1 b 2
+MGET a b
+```
+
+@ Data structures
+# Hash | an object
+> Fields under one key; update one without rewriting all.
+= Good for user profiles.
+```shell
+HSET user:42 name "Asha" city "Pune" visits 0
+HGET user:42 name
+HGETALL user:42
+HINCRBY user:42 visits 1
+```
+# List | queue or stack
+> Ordered; push and pop at both ends in O(1).
+= `BLPOP` waits for work.
+```shell
+LPUSH jobs "j1" "j2"
+RPOP jobs
+BRPOP jobs 5
+LRANGE recent 0 9
+LTRIM recent 0 99
+```
+# Set | unique members
+> Membership in O(1), plus unions and intersections.
+= Tags, unique visitors, mutual friends.
+```shell
+SADD tags:post1 java redis
+SISMEMBER tags:post1 java
+SINTER follows:a follows:b
+SCARD tags:post1
+```
+# Sorted set | ranked
+> Each member has a score; kept in order.
+= Leaderboards, delayed jobs, sliding windows. O(log n).
+```shell
+ZADD board 120 asha 90 ravi
+ZINCRBY board 15 ravi
+ZREVRANGE board 0 2 WITHSCORES
+ZRANK board asha
+ZREMRANGEBYSCORE window:u1 0 1700000000
+```
+# Special types | compact and specialised
+> Bitmaps, HyperLogLog, geospatial and streams.
+= HyperLogLog counts uniques approximately in about 12 KB.
+```shell
+SETBIT active:2026-12-22 42 1
+PFADD visitors u1 u2 u1
+PFCOUNT visitors
+GEOADD shops 78.48 17.38 "hyd"
+```
+
+@ Caching
+# Cache-aside | the usual pattern
+> Read cache, on miss load the database and store it.
+= On update, write the database then delete the key.
+```
+String json = redis.opsForValue().get(key);
+if (json != null) return read(json);
+Product p = repo.findById(id);
+redis.opsForValue().set(key, write(p), Duration.ofMinutes(10));
+return p;
+```
+# Cache problems | three classics
+> Penetration: missing keys. Breakdown: one hot key expires. Avalanche: many expire together.
+= Cache nulls briefly, lock the rebuild, add random TTL jitter.
+```text
+penetration -> cache "not found" or use a Bloom filter
+breakdown   -> one caller rebuilds (SET NX), others wait
+avalanche   -> ttl = base + random(0..60s)
+```
+# Eviction policies | when memory is full
+> `maxmemory` plus a policy decides what goes.
+= For a pure cache use allkeys-lru or allkeys-lfu.
+```shell
+CONFIG SET maxmemory 512mb
+CONFIG SET maxmemory-policy allkeys-lru
+INFO memory
+```
+# Spring Cache with Redis | annotations
+> Spring manages the keys.
+= Set a TTL in the cache configuration.
+```yaml
+spring:
+  cache:
+    type: redis
+    redis.time-to-live: 10m
+  data.redis:
+    host: localhost
+    port: 6379
+```
+
+@ Messaging, atomicity and scale
+# Pub/Sub and Streams | messaging
+> Pub/Sub forgets; Streams keep messages and track consumer groups.
+= Use Streams when you must not lose messages.
+```shell
+PUBLISH news "hi"
+XADD orders * id 17 total 900
+XGROUP CREATE orders billing $ MKSTREAM
+XREADGROUP GROUP billing c1 COUNT 10 STREAMS orders >
+XACK orders billing 1700000000000-0
+```
+# Transactions and Lua | atomic steps
+> MULTI queues commands; a script runs without interruption.
+= Redis transactions do not roll back a failed command.
+```shell
+WATCH stock:pen
+MULTI
+DECR stock:pen
+RPUSH sold pen
+EXEC
+EVAL "return redis.call('INCR', KEYS[1])" 1 hits
+```
+# Distributed lock | SET NX with expiry
+> Take it with a unique value; release only if it is still yours.
+= For correctness, also use fencing tokens.
+```shell
+SET lock:report "uuid-1" NX PX 10000
+EVAL "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end return 0" 1 lock:report uuid-1
+```
+# Rate limiter | fixed window
+> Count per user per minute.
+= A sorted set gives a smoother sliding window.
+```shell
+INCR rate:u42:202612221030
+EXPIRE rate:u42:202612221030 60 NX
+```
+# Persistence | RDB and AOF
+> RDB takes snapshots; AOF logs every write.
+= AOF with `everysec` can lose about a second.
+```shell
+CONFIG SET appendonly yes
+CONFIG SET appendfsync everysec
+BGSAVE
+```
+# Replication, Sentinel, Cluster | availability and size
+> Replicas copy, Sentinel fails over, Cluster shards across 16,384 slots.
+= Keys in one command must share a slot: use `{hash tags}`.
+```shell
+INFO replication
+SET {user:42}:cart "..."
+SET {user:42}:profile "..."
+```
+
+? Why is Redis fast? :: Memory access, efficient structures and a single command thread with no lock contention.
+? Redis vs Memcached? :: Redis has rich data types, persistence and replication.
+? How to find big keys? :: redis-cli --bigkeys, and MEMORY USAGE for one key.
+? Can Redis be the main database? :: Possible, but only with persistence and replication whose loss window you accept.
+
+=== mongodb | MongoDB | Data | js | Documents, CRUD, schema design, indexes, aggregation, transactions, replication and sharding.
+* Model for queries :: Data read together lives together.
+* Embed or reference :: Bounded embeds, unbounded references.
+* Index :: Check with explain.
+* 16 MB :: Maximum document size.
+* Shard key :: Choose with great care.
+
+@ Basics and CRUD
+# Documents and collections | the model
+> A document is JSON-like BSON; a collection groups documents.
+= `_id` is the primary key.
+```
+use shop
+db.users.insertOne({ name: "Asha", city: "Pune", tags: ["vip"], joined: new Date() })
+db.users.insertMany([{ name: "Ravi" }, { name: "Mo" }])
+```
+# Find | filters, projection, sort
+> Pass a filter, then choose fields and order.
+= Operators start with `$`.
+```
+db.users.find({ city: "Pune", age: { $gte: 18, $lt: 60 } }, { name: 1, _id: 0 })
+        .sort({ name: 1 }).skip(0).limit(10)
+db.users.find({ $or: [{ city: "Pune" }, { tags: "vip" }] })
+db.users.countDocuments({ city: "Pune" })
+```
+# Update | change in place
+> Use update operators, or you may replace fields you did not mean to.
+= `upsert` inserts when nothing matches.
+```
+db.users.updateOne({ _id: id }, { $set: { city: "Goa" }, $inc: { visits: 1 } })
+db.users.updateOne({ email }, { $setOnInsert: { joined: new Date() } }, { upsert: true })
+db.users.updateMany({ city: "Poona" }, { $set: { city: "Pune" } })
+db.users.deleteOne({ _id: id })
+```
+# Arrays | push, pull, match
+> Operators work inside arrays.
+= `$elemMatch` requires one element to satisfy all conditions.
+```
+db.users.updateOne({ _id: id }, { $addToSet: { tags: "gold" } })
+db.users.updateOne({ _id: id }, { $pull: { tags: "trial" } })
+db.orders.find({ items: { $elemMatch: { sku: "pen", qty: { $gt: 2 } } } })
+```
+
+@ Schema design
+# Embed vs reference | the key decision
+> Embed one-to-few data read together; reference large or shared data.
+= An array that grows without limit is a bug.
+```
+// embed
+{ _id: 1, name: "Asha", addresses: [{ city: "Pune" }] }
+// reference
+{ _id: 100, userId: 1, total: 900 }
+```
+# Validation | enforce shape
+> Flexible does not mean unchecked.
+= Use JSON schema on the collection.
+```
+db.createCollection("products", { validator: { $jsonSchema: {
+  bsonType: "object",
+  required: ["sku", "price"],
+  properties: { price: { bsonType: ["int", "double", "decimal"], minimum: 0 } }
+} } })
+```
+
+@ Indexes and aggregation
+# Indexes | make reads fast
+> Without one, every document is scanned.
+= Compound order follows ESR: equality, sort, range.
+```
+db.users.createIndex({ email: 1 }, { unique: true })
+db.orders.createIndex({ userId: 1, createdAt: -1 })
+db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3600 })
+db.orders.find({ userId: 1 }).explain("executionStats")
+```
+# Aggregation pipeline | stages
+> Filter, group, sort and reshape on the server.
+= Put `$match` early so indexes are used.
+```
+db.orders.aggregate([
+  { $match: { status: "PAID" } },
+  { $group: { _id: "$userId", total: { $sum: "$amount" }, n: { $sum: 1 } } },
+  { $sort: { total: -1 } },
+  { $limit: 5 }
+])
+```
+# $lookup and $unwind | join and flatten
+> `$lookup` joins another collection; `$unwind` makes one row per array item.
+= Frequent lookups may mean the schema should change.
+```
+db.orders.aggregate([
+  { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "user" } },
+  { $unwind: "$user" },
+  { $project: { amount: 1, "user.name": 1 } }
+])
+```
+
+@ Consistency and scale
+# Transactions | multi-document
+> Single document writes are already atomic.
+= Keep transactions short; they need a replica set.
+```
+const session = db.getMongo().startSession()
+session.withTransaction(() => {
+  const acc = session.getDatabase("bank").accounts
+  acc.updateOne({ _id: 1 }, { $inc: { bal: -100 } })
+  acc.updateOne({ _id: 2 }, { $inc: { bal: 100 } })
+})
+```
+# Replica set | copies and failover
+> One primary takes writes, secondaries replicate and elect a new one.
+= `w: "majority"` survives failover.
+```
+db.orders.insertOne(doc, { writeConcern: { w: "majority" } })
+db.orders.find().readPref("secondaryPreferred")
+rs.status()
+```
+# Sharding | spread data
+> `mongos` routes by shard key.
+= A good key has many values, even load and appears in queries.
+```
+sh.enableSharding("shop")
+sh.shardCollection("shop.orders", { userId: "hashed" })
+```
+# Spring Data MongoDB | Java
+> Repositories work like JPA ones.
+= Annotate the class with `@Document`.
+```
+@Document("users")
+record User(@Id String id, String name, String city) {}
+
+interface UserRepository extends MongoRepository<User, String> {
+    List<User> findByCity(String city);
+}
+```
+
+? SQL vs MongoDB? :: Tables with joins and strict schema versus documents modelled around access patterns.
+? What is ObjectId? :: A 12-byte id that starts with a timestamp.
+? Covered query? :: One answered entirely from an index.
+? Change streams? :: A live feed of data changes for reacting to updates.
+
+=== postgresql | PostgreSQL | Data | sql | Types, constraints, JSONB, indexes, query plans, MVCC, locking, functions and operations.
+* EXPLAIN ANALYZE :: Trust the plan, not guesses.
+* timestamptz :: For real moments in time.
+* VACUUM :: Cleans dead row versions.
+* Pool connections :: Each one is a process.
+* Constraints :: Let the database protect data.
+
+@ Basics
+# psql commands | the client
+> Backslash commands inspect the database.
+= `\?` lists them all.
+```shell
+psql -h localhost -U app -d shop
+\l          # databases
+\dt         # tables
+\d orders   # describe
+\timing on
+```
+# Data types | choose well
+> numeric for money, text for strings, timestamptz for moments.
+= Arrays, ranges, JSONB and UUID are built in.
+```sql
+CREATE TABLE orders (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  ref        uuid NOT NULL DEFAULT gen_random_uuid(),
+  total      numeric(12,2) NOT NULL CHECK (total >= 0),
+  tags       text[] NOT NULL DEFAULT '{}',
+  meta       jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+```
+# Upsert and RETURNING | one statement
+> Handle conflicts and get rows back.
+= `EXCLUDED` is the row you tried to insert.
+```sql
+INSERT INTO stock (sku, qty) VALUES ('pen', 5)
+ON CONFLICT (sku) DO UPDATE SET qty = stock.qty + EXCLUDED.qty
+RETURNING sku, qty;
+```
+# DISTINCT ON and FILTER | handy extras
+> Latest row per group, and conditional totals.
+= `DISTINCT ON` needs a matching `ORDER BY`.
+```sql
+SELECT DISTINCT ON (customer_id) customer_id, id, created_at
+FROM orders ORDER BY customer_id, created_at DESC;
+
+SELECT count(*) FILTER (WHERE total > 100) AS big, count(*) AS all_orders FROM orders;
+```
+# generate_series and LATERAL | build and loop
+> Generate rows; let a subquery see the current row.
+= Top N per group.
+```sql
+SELECT d::date FROM generate_series(date '2026-01-01', date '2026-01-07', interval '1 day') d;
+
+SELECT c.name, o.total FROM customers c
+CROSS JOIN LATERAL (
+  SELECT total FROM orders WHERE customer_id = c.id ORDER BY total DESC LIMIT 3
+) o;
+```
+
+@ JSONB and search
+# JSONB | documents inside SQL
+> Stored in binary form and indexable.
+= `->` returns JSON, `->>` returns text.
+```sql
+SELECT meta->>'channel' FROM orders WHERE meta @> '{"gift": true}';
+UPDATE orders SET meta = jsonb_set(meta, '{priority}', '2') WHERE id = 1;
+CREATE INDEX ix_orders_meta ON orders USING gin (meta);
+```
+# Full text search | words, not substrings
+> `tsvector` holds words; `tsquery` asks.
+= Index with GIN.
+```sql
+SELECT title FROM docs
+WHERE to_tsvector('english', body) @@ plainto_tsquery('english', 'refund policy');
+CREATE INDEX ix_docs_fts ON docs USING gin (to_tsvector('english', body));
+```
+
+@ Performance
+# Index types | pick by query
+> B-tree default, GIN for JSONB and arrays, GiST for ranges and geo, BRIN for huge ordered tables.
+= `CONCURRENTLY` avoids blocking writes.
+```sql
+CREATE INDEX CONCURRENTLY ix_orders_cust ON orders (customer_id, created_at DESC);
+CREATE INDEX ix_open ON orders (created_at) WHERE total > 0;
+CREATE INDEX ix_email ON customers (lower(email));
+```
+# EXPLAIN | read the plan
+> Compare estimated and actual rows; bad estimates mean stale statistics.
+= A sequential scan is fine on small tables.
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM orders WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 20;
+ANALYZE orders;
+```
+# Partitioning | split big tables
+> Queries skip partitions they do not need.
+= Dropping an old partition is instant.
+```sql
+CREATE TABLE events (id bigint, at timestamptz NOT NULL) PARTITION BY RANGE (at);
+CREATE TABLE events_2026 PARTITION OF events
+  FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+```
+
+@ Concurrency and programming
+# MVCC and VACUUM | row versions
+> Updates create new versions; vacuum reclaims the old.
+= Long open transactions cause bloat.
+```sql
+SELECT relname, n_dead_tup, last_autovacuum FROM pg_stat_user_tables ORDER BY n_dead_tup DESC;
+VACUUM (ANALYZE) orders;
+```
+# Locking and queues | SKIP LOCKED
+> Workers take different rows without waiting.
+= A simple job queue inside the database.
+```sql
+BEGIN;
+SELECT id FROM jobs WHERE status = 'new'
+ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED;
+-- process, then update status
+COMMIT;
+```
+# PL/pgSQL function | server logic
+> Postgres's procedural language, close to PL/SQL.
+= Procedures can commit; functions cannot.
+```sql
+CREATE OR REPLACE FUNCTION add_stock(p_sku text, p_qty int) RETURNS int
+LANGUAGE plpgsql AS $$
+DECLARE v_qty int;
+BEGIN
+  UPDATE stock SET qty = qty + p_qty WHERE sku = p_sku RETURNING qty INTO v_qty;
+  IF NOT FOUND THEN RAISE EXCEPTION 'no such sku %', p_sku; END IF;
+  RETURN v_qty;
+END $$;
+```
+# Triggers and views | automate and name
+> A trigger runs a function on change; a materialised view stores results.
+= Refresh concurrently needs a unique index.
+```sql
+CREATE FUNCTION touch() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN NEW.updated_at := now(); RETURN NEW; END $$;
+CREATE TRIGGER t_touch BEFORE UPDATE ON stock FOR EACH ROW EXECUTE FUNCTION touch();
+
+CREATE MATERIALIZED VIEW daily AS SELECT created_at::date AS d, sum(total) FROM orders GROUP BY 1;
+REFRESH MATERIALIZED VIEW daily;
+```
+
+@ Operations
+# Roles and security | least privilege
+> Grant only what the application needs.
+= Row level security filters rows per user.
+```sql
+CREATE ROLE app LOGIN PASSWORD 'change-me';
+GRANT SELECT, INSERT, UPDATE ON orders TO app;
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+```
+# Backup and replication | stay safe
+> Logical dumps, or physical base backups with WAL for point-in-time recovery.
+= Test the restore.
+```shell
+pg_dump -Fc shop > shop.dump
+pg_restore -d shop_new shop.dump
+pg_basebackup -D /backup/base -X stream
+```
+# Monitoring | find slow work
+> Look at running queries and totals.
+= `pg_stat_statements` needs to be enabled.
+```sql
+SELECT pid, state, now() - query_start AS age, query FROM pg_stat_activity WHERE state <> 'idle';
+SELECT query, calls, mean_exec_time FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10;
+```
+
+? Postgres vs MySQL? :: Postgres is strong on standards, types, indexing and extensibility.
+? Default isolation level? :: Read committed.
+? What is WAL? :: The write-ahead log used for recovery and replication.
+? What is a sequence gap? :: Numbers are not returned on rollback, which is normal.
