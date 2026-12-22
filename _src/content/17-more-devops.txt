@@ -1,0 +1,764 @@
++++ git
+
+@ Setup and inspect
+# First-time setup | identity and defaults
+> Commits record your name and email.
+= Aliases save typing.
+```shell
+git config --global user.name "Your Name"
+git config --global user.email you@example.com
+git config --global init.defaultBranch main
+git config --global pull.rebase true
+git config --global alias.lg "log --oneline --graph --all"
+```
+# New repository | start and publish
+> Initialise, commit, add a remote.
+= Add `.gitignore` before the first commit.
+```shell
+git init
+git add .
+git commit -m "Initial commit"
+git remote add origin https://example.com/repo.git
+git push -u origin main
+```
+# Ignore and untrack | keep files out
+> Ignore rules apply only to untracked files.
+= `--cached` removes from git but keeps the file.
+```shell
+# .gitignore
+target/
+node_modules/
+.env
+git rm --cached .env
+```
+# Inspect history | find changes
+> Search by message, content or file.
+= `-S` finds when a string appeared or vanished.
+```shell
+git log --oneline -10
+git log -p -- App.java
+git log -S "calculateTax"
+git log --grep "fix" --author "Asha"
+git show a1b2c3d
+git diff main...feature
+```
+
+@ Internals
+# Objects | blob, tree, commit
+> Content is stored by its hash.
+= A commit points to a tree and its parents.
+```shell
+git cat-file -t HEAD
+git cat-file -p HEAD
+git cat-file -p HEAD^{tree}
+```
+# Refs and HEAD | names for commits
+> Branches and tags are pointers.
+= `HEAD~2` is two commits back, `HEAD^2` the second parent.
+```shell
+git rev-parse HEAD
+git symbolic-ref HEAD
+```
+
+@ Advanced workflow
+# Amend and fixup | tidy before push
+> Change the last commit or mark a fix for an earlier one.
+= Autosquash places fixups for you.
+```shell
+git commit --amend --no-edit
+git commit --fixup a1b2c3d
+git rebase -i --autosquash main
+```
+# Worktrees | two branches at once
+> Extra folders sharing one repository.
+= No stashing needed for a hotfix.
+```shell
+git worktree add ../hotfix main
+git worktree list
+git worktree remove ../hotfix
+```
+# Fork and pull request | contribute
+> Branch, push to your fork, open a request.
+= Keep it small and describe why.
+```shell
+git remote add upstream https://example.com/original.git
+git fetch upstream
+git rebase upstream/main
+git push origin feature
+```
+# Tags and releases | mark versions
+> Annotated tags carry a message.
+= Tags are not pushed by default.
+```shell
+git tag -a v1.0.0 -m "First release"
+git push origin v1.0.0
+```
+# Hooks | automate locally
+> Scripts run before commit or push.
+= Server checks are still needed; hooks can be skipped.
+```shell
+# .git/hooks/pre-commit
+#!/bin/sh
+npm run lint
+```
+
+? reset vs revert? :: reset moves the branch pointer; revert adds a new commit that undoes.
+? Fast-forward merge? :: The branch pointer just moves forward because there is no divergence.
+? Squash merge? :: All branch commits become one on the target.
+? Force push safely? :: Use --force-with-lease and only on your own branch.
+
++++ docker-kubernetes
+
+@ Docker in depth
+# Daily commands | manage and clean
+> List, stop, remove, prune.
+= `prune` deletes data: read the prompt.
+```shell
+docker stop api && docker rm api
+docker images
+docker stats
+docker inspect api
+docker system df
+docker system prune
+```
+# Layers and cache | faster builds
+> A changed layer rebuilds everything after it.
+= Copy dependency files before source.
+```docker
+FROM node:24-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+USER node
+CMD ["node", "server.js"]
+```
+# Ignore file and health check | cleaner images
+> Keep junk and secrets out of the build context.
+= Never bake secrets into layers.
+```docker
+# .dockerignore: node_modules .git .env target
+HEALTHCHECK CMD curl -f http://localhost:8080/health || exit 1
+```
+# Networking and storage | basics
+> Publish ports to the host; named volumes persist.
+= Bind mounts are for development.
+```shell
+docker network create shop
+docker run -d --network shop --name db -v dbdata:/var/lib/postgresql postgres:18
+docker run -d --network shop -p 8080:8080 api:1.0
+```
+
+@ Kubernetes in depth
+# kubectl essentials | daily use
+> Get, describe, apply, delete.
+= `-n` selects the namespace.
+```shell
+kubectl apply -f k8s/
+kubectl get deploy,svc,pods -n shop
+kubectl exec -it api-abc -- sh
+kubectl port-forward svc/api 8080:80
+kubectl scale deploy/api --replicas=5
+```
+# Rolling update settings | no downtime
+> Control how many pods change at once.
+= Needs a readiness probe to be safe.
+```yaml
+strategy:
+  type: RollingUpdate
+  rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+```
+# Autoscaling | HPA
+> Add pods when usage rises.
+= Requires resource requests and a metrics server.
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: api }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: api }
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+```
+# Jobs and CronJobs | batch work
+> Run to completion, once or on a schedule.
+= Make jobs safe to repeat.
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: report }
+spec:
+  schedule: "0 2 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers: [ { name: report, image: report:1.0 } ]
+```
+# Persistent storage | state
+> A claim requests a volume from a storage class.
+= StatefulSets give each pod its own claim.
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: data }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 10Gi } }
+```
+# RBAC and network policy | limit access
+> Roles grant API rights; policies restrict pod traffic.
+= By default pods can talk to each other.
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: db-from-api }
+spec:
+  podSelector: { matchLabels: { app: db } }
+  ingress: [ { from: [ { podSelector: { matchLabels: { app: api } } } ] } ]
+```
+# Helm | package manifests
+> Templates plus values make releases.
+= Roll back by revision.
+```shell
+helm upgrade --install api ./chart -f values-prod.yaml
+helm history api
+helm rollback api 2
+```
+
+? COPY vs ADD? :: Use COPY; ADD also fetches URLs and unpacks archives.
+? Deployment vs StatefulSet? :: Interchangeable pods versus stable names and storage.
+? ImagePullBackOff? :: Wrong image name, tag or registry credentials.
+? What does etcd store? :: All cluster state.
+
++++ ci-cd
+
+@ Pipelines in practice
+# Full workflow | build to deploy
+> Jobs chain with `needs`; production needs approval.
+= Deploy the image built earlier.
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./mvnw -B verify
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t registry.example.com/api:${{ github.sha }} .
+  deploy:
+    needs: image
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo deploy ${{ github.sha }}
+```
+# Matrix and caching | faster coverage
+> Test several versions in parallel.
+= Cache keys should follow the lock file.
+```yaml
+strategy:
+  matrix: { node: [22, 24] }
+steps:
+  - uses: actions/setup-node@v5
+    with: { node-version: "${{ matrix.node }}", cache: npm }
+```
+# Jenkins pipeline | declarative
+> Stages in a Jenkinsfile.
+= Keep it in the repository.
+```text
+pipeline {
+  agent any
+  stages {
+    stage('Build') { steps { sh './mvnw -B package' } }
+    stage('Test')  { steps { sh './mvnw test' } }
+  }
+  post { always { junit 'target/surefire-reports/*.xml' } }
+}
+```
+# Semantic versioning | numbers with meaning
+> MAJOR breaks, MINOR adds, PATCH fixes.
+= Automate from commit messages if agreed.
+```text
+1.4.2 -> fix 1.4.3 -> feature 1.5.0 -> breaking 2.0.0
+```
+# Environments and config | promote
+> Same artefact, different configuration.
+= Keep environments alike.
+```text
+dev (every merge) -> staging (release candidate) -> prod (approved)
+```
+# Smoke test and auto rollback | verify release
+> Check health after deploying and revert on failure.
+= Watch error rate during canary.
+```shell
+kubectl rollout status deploy/api --timeout=120s || kubectl rollout undo deploy/api
+curl --fail https://staging.example.com/actuator/health
+```
+# Pipeline speed | keep it short
+> Parallelise, cache, run slow tests later.
+= Aim for feedback in about ten minutes.
+```text
+lint + unit (2 min) -> integration (5 min) -> e2e nightly
+```
+
+? Continuous delivery vs deployment? :: Delivery needs a manual approval to release; deployment does not.
+? What belongs in an artefact repository? :: Versioned, immutable build outputs.
+? Why pin actions by commit? :: A tag can be moved to malicious code.
+? Feature flag risk? :: Old flags pile up; give each an owner and removal date.
+
++++ cloud-devops
+
+@ Linux and networking
+# Linux essentials | on servers
+> Files, processes, logs.
+= Read before you delete.
+```shell
+ls -lah
+chmod 640 app.conf
+ps aux | grep java
+ss -tlnp
+df -h
+journalctl -u api -f
+tail -f app.log
+```
+# Shell scripting | safe defaults
+> Stop on errors and unset variables.
+= Quote every variable.
+```shell
+#!/usr/bin/env bash
+set -euo pipefail
+env="${1:?usage: deploy.sh <env>}"
+echo "deploying to $env"
+```
+# DNS, TLS, HTTP | how a request travels
+> Resolve name, connect, handshake, request, response.
+= Automate certificate renewal.
+```shell
+nslookup example.com
+curl -v https://example.com
+openssl s_client -connect example.com:443 -servername example.com
+```
+# CIDR and subnets | address ranges
+> The number after the slash is the fixed bits.
+= /24 has 256 addresses, /16 has 65,536.
+```run py
+import ipaddress
+net = ipaddress.ip_network("10.0.0.0/24")
+print(net.num_addresses, list(net.subnets(new_prefix=26))[:2])
+print(ipaddress.ip_address("10.0.0.99") in net)
+```
+
+@ Architecture and cost
+# Well-architected pillars | review checklist
+> Operations, security, reliability, performance, cost, sustainability.
+= Review regularly.
+```text
+for each pillar: what risk, what evidence, what next
+```
+# Autoscaling | match demand
+> Scale on CPU, requests or queue length.
+= Set a maximum to cap cost.
+```text
+min 2, max 20, target 60% CPU, cooldown 5 min
+```
+# Serverless function | event handler
+> Small, stateless, triggered.
+= Initialise clients outside the handler.
+```run js
+const handler = async event => ({ statusCode: 200, body: `hello ${event.name ?? "world"}` });
+console.log(await handler({ name: "Asha" }));
+```
+# Cost control | FinOps
+> Right-size, switch off, commit, tag.
+= Data transfer out is often forgotten.
+```text
+tags: team, env, service -> monthly report -> budget alerts
+```
+# Disaster recovery tiers | cost vs speed
+> Backup and restore, pilot light, warm standby, active-active.
+= Choose by RPO and RTO.
+```text
+hours -> backups      minutes -> warm standby     near zero -> active-active
+```
+# Secrets management | central vault
+> Store, rotate, audit.
+= Never in images or repositories.
+```shell
+aws secretsmanager get-secret-value --secret-id prod/db
+```
+
+? What is immutable infrastructure? :: Replace servers from a new image instead of changing them.
+? Public vs private subnet? :: Public has a route to an internet gateway.
+? Terraform state? :: The record mapping configuration to real resources; protect it.
+? Toil? :: Manual repetitive work that should be automated.
+
++++ testing-automation
+
+@ Techniques
+# Assertions that explain | AssertJ
+> Readable assertions give better failure messages.
+= Assert on behaviour, not internals.
+```
+assertThat(order.lines()).hasSize(2).extracting(Line::sku).containsExactly("A", "B");
+assertThatThrownBy(() -> service.place(null)).isInstanceOf(IllegalArgumentException.class);
+```
+# Tiny test runner | how frameworks work
+> Run cases, compare, report.
+= Frameworks add discovery, isolation and reports.
+```run js
+import assert from "node:assert/strict";
+const add = (a, b) => a + b;
+for (const [a, b, want] of [[1, 2, 3], [0, 0, 0], [2, 2, 5]]) {
+  try { assert.equal(add(a, b), want); console.log("pass", a, b); }
+  catch { console.log("FAIL", a, b, "expected", want); }
+}
+```
+# Controlling time and randomness | determinism
+> Inject a clock and seed.
+= No sleeping in tests.
+```run java
+import java.time.*;
+
+public class Main {
+    static boolean expired(Instant at, Clock clock) { return clock.instant().isAfter(at); }
+    public static void main(String[] args) {
+        var fixed = Clock.fixed(Instant.parse("2026-12-22T10:00:00Z"), ZoneOffset.UTC);
+        System.out.println(expired(Instant.parse("2026-12-21T00:00:00Z"), fixed));
+    }
+}
+```
+# Test data builders | clear setup
+> State only what matters to the test.
+= Defaults cover the rest.
+```
+Order order = anOrder().withTotal(500).forMember().build();
+```
+# Page objects | maintain UI tests
+> Put selectors in one place.
+= Tests read like user actions.
+```js
+class LoginPage {
+  constructor(page) { this.page = page; }
+  async login(email, pw) {
+    await this.page.getByLabel("Email").fill(email);
+    await this.page.getByLabel("Password").fill(pw);
+    await this.page.getByRole("button", { name: "Sign in" }).click();
+  }
+}
+```
+
+@ Beyond functional
+# Performance tests | set thresholds
+> Fail the pipeline when latency regresses.
+= Run on a stable environment.
+```text
+load: expected traffic    stress: until it breaks    soak: hours
+```
+# Security and accessibility tests | automate
+> Scanners catch common problems.
+= They do not replace manual review.
+```shell
+npx playwright test --grep @a11y
+mvn org.owasp:dependency-check-maven:check
+```
+# Exploratory and acceptance | human testing
+> Explore for surprises; accept against examples.
+= Given, when, then.
+```text
+Given a member with a cart of 100
+When they check out
+Then the total is 90
+```
+# Test reports and quarantine | keep trust
+> A red build must mean something.
+= Track flaky tests and fix them.
+```text
+flaky -> tag, ticket, owner, deadline
+```
+
+? TDD vs BDD? :: TDD drives design with tests; BDD describes behaviour in business language.
+? What should not be unit tested? :: Trivial getters and framework behaviour.
+? Test double types? :: Dummy, stub, spy, mock, fake.
+? Shift left? :: Test earlier in development.
+
++++ performance-engineering
+
+@ Measure in code
+# Percentiles | see the tail
+> The average hides slow requests.
+= Report p50, p95 and p99.
+```run py
+data = [20] * 95 + [2000] * 5
+data.sort()
+pct = lambda p: data[min(len(data) - 1, int(p / 100 * len(data)))]
+print("mean", sum(data) / len(data), "p50", pct(50), "p99", pct(99))
+```
+# Complexity matters | set vs list
+> The right structure beats micro tuning.
+= Lookup in a hash set is O(1).
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int n = 30_000, listHits = 0, setHits = 0;
+        var list = new ArrayList<Integer>(); var set = new HashSet<Integer>();
+        for (int i = 0; i < n; i++) { list.add(i); set.add(i); }
+        long t = System.nanoTime();
+        for (int i = 0; i < n; i += 3) if (list.contains(i)) listHits++;
+        long a = System.nanoTime() - t;
+        t = System.nanoTime();
+        for (int i = 0; i < n; i += 3) if (set.contains(i)) setHits++;
+        System.out.println(listHits + " " + setHits + " set faster: " + (System.nanoTime() - t < a));
+    }
+}
+```
+# Microbenchmarks | use JMH
+> Hand timing is misled by JIT warm-up.
+= Consume results so work is not removed.
+```
+@Benchmark
+public int sum(State s) { return Arrays.stream(s.data).sum(); }
+```
+# Memoise repeated work | cache
+> Trade memory for time.
+= Bound the cache.
+```run py
+from functools import lru_cache
+@lru_cache(maxsize=None)
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+print(fib(80), fib.cache_info().misses)
+```
+
+@ Common problems
+# Thread dumps | stuck requests
+> Many threads blocked on one lock show contention.
+= Take several, a few seconds apart.
+```shell
+jcmd <pid> Thread.print > t1.txt
+jcmd <pid> Thread.dump_to_file -format=json dump.json
+```
+# Connection pool exhaustion | waits
+> Requests queue for a connection.
+= Shorten transactions before enlarging the pool.
+```yaml
+spring.datasource.hikari.leak-detection-threshold: 20000
+```
+# Payload and network | send less
+> Compress, paginate, select fields, use HTTP caching.
+= Reuse connections.
+```text
+Content-Encoding: br    Cache-Control: max-age=3600    ETag -> 304
+```
+# Front-end bundle | ship less JavaScript
+> Split code, remove unused libraries, lazy load.
+= Measure with the browser's performance panel.
+```shell
+npx vite build
+npx source-map-explorer dist/assets/*.js
+```
+# Capacity test report | communicate
+> State load, latency, errors, bottleneck and next step.
+= Include how to reproduce it.
+```text
+300 rps: p95 210 ms; 450 rps: p95 1.8 s, DB CPU 95% -> add index
+```
+
+? Latency vs response time? :: Response time includes waiting; latency often means the delay before service.
+? Why does a GC pause matter? :: All application threads stop, adding to tail latency.
+? Premature optimisation? :: Tuning before measuring that the code matters.
+? How to verify a fix? :: Run the same test before and after and compare percentiles.
+
++++ application-security
+
+@ In code
+# Injection demonstrated | why parameters
+> Concatenated input changes the query.
+= The parameter version treats it as text.
+```run py
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE u(name TEXT)")
+db.executemany("INSERT INTO u VALUES (?)", [("a",), ("b",)])
+evil = "x' OR '1'='1"
+print(len(db.execute(f"SELECT * FROM u WHERE name = '{evil}'").fetchall()))
+print(len(db.execute("SELECT * FROM u WHERE name = ?", (evil,)).fetchall()))
+```
+# Output encoding demonstrated | stop XSS
+> Escaped input shows as text.
+= Encoding depends on where the value goes.
+```run py
+import html
+print(html.escape('<img src=x onerror=alert(1)>'))
+```
+# Salted password hashing | why slow and salted
+> The same password gives different hashes with different salts.
+= Use a password hashing function, never plain SHA.
+```run py
+import hashlib, os, hmac
+def hash_pw(pw, salt=None):
+    salt = salt or os.urandom(16)
+    return salt, hashlib.scrypt(pw.encode(), salt=salt, n=2**14, r=8, p=1)
+s1, h1 = hash_pw("secret")
+s2, h2 = hash_pw("secret")
+print(h1 == h2, hmac.compare_digest(h1, hash_pw("secret", s1)[1]))
+```
+# Signed tokens | tamper detection
+> A changed message no longer matches its signature.
+= Signing is not encryption.
+```run py
+import hmac, hashlib
+sign = lambda m: hmac.new(b"server-key", m.encode(), hashlib.sha256).hexdigest()
+token = sign("user=7")
+print(hmac.compare_digest(token, sign("user=7")), hmac.compare_digest(token, sign("user=1")))
+```
+# Path traversal | file access
+> Resolve the path and check it stays inside the base.
+= Never use a user file name directly.
+```
+Path file = base.resolve(name).normalize();
+if (!file.startsWith(base)) throw new SecurityException("outside base folder");
+```
+
+@ Programme
+# OWASP Top 10 themes | know them
+> Access control, misconfiguration, supply chain, injection, weak crypto, bad design, auth failures.
+= Check the current list on owasp.org.
+```text
+use as a checklist in design and review
+```
+# Dependency and supply chain | third party code
+> Lock versions, scan, remove unused.
+= Verify what you download.
+```shell
+npm ci
+npm audit
+mvn dependency:tree
+```
+# Logging and detection | notice attacks
+> Record logins, access denials and admin actions.
+= Alert on unusual patterns.
+```text
+who, what, when, from where, result
+```
+# API security | extra checks
+> Object-level authorisation, rate limits, schema validation.
+= Do not accept fields the client should not set.
+```
+record UpdateProfile(String name, String phone) {}  // no "role" field
+```
+# Incident response | when it happens
+> Contain, rotate, investigate, notify, learn.
+= Prepare the contacts and steps in advance.
+```text
+revoke keys -> block -> preserve logs -> fix -> review
+```
+
+? Stored vs reflected XSS? :: Stored is saved and served to others; reflected comes back from the request.
+? What is privilege escalation? :: Gaining rights you should not have.
+? Why not MD5? :: Broken for collisions and far too fast for passwords.
+? What is mass assignment? :: Binding request fields to properties the user should not change.
+
++++ genai-rag
+
+@ Build a small RAG
+# Retrieval by hand | bag of words
+> Score documents by cosine similarity.
+= Real systems use learned embeddings.
+```run py
+from collections import Counter
+from math import sqrt
+docs = ["refunds take five days", "shipping is free above 500", "password reset uses email"]
+def vec(t): return Counter(t.lower().split())
+def cos(a, b):
+    n = sqrt(sum(v*v for v in a.values())) * sqrt(sum(v*v for v in b.values()))
+    return sum(a[k]*b[k] for k in a) / n if n else 0
+q = "how many days do refunds take"
+print(max(docs, key=lambda d: cos(vec(q), vec(d))))
+```
+# Chunking with overlap | see the pieces
+> Overlap keeps sentences that cross a border.
+= Split on headings or sentences in practice.
+```run py
+def chunk(words, size=5, overlap=2):
+    step = size - overlap
+    return [" ".join(words[i:i+size]) for i in range(0, max(len(words) - overlap, 1), step)]
+for c in chunk("one two three four five six seven eight nine".split()):
+    print(c)
+```
+# Prompt assembly | with sources
+> Number each chunk so answers can cite it.
+= Tell the model what to do when the answer is absent.
+```run py
+chunks = ["Refunds take five days.", "Shipping is free above 500."]
+context = "\n".join(f"[{i}] {c}" for i, c in enumerate(chunks, 1))
+print(f"Answer only from the sources and cite them.\n{context}\nQuestion: How long do refunds take?")
+```
+# Hybrid ranking | reciprocal rank fusion
+> Merge keyword and vector rankings without comparing scores.
+= Each list adds 1 / (k + rank).
+```run py
+def rrf(*lists, k=60):
+    score = {}
+    for ranking in lists:
+        for rank, doc in enumerate(ranking, 1):
+            score[doc] = score.get(doc, 0) + 1 / (k + rank)
+    return sorted(score, key=score.get, reverse=True)
+print(rrf(["a", "b", "c"], ["c", "a", "d"]))
+```
+
+@ Production
+# Structured output | parse safely
+> Ask for a schema and validate the reply.
+= Retry or reject invalid output.
+```run py
+import json
+reply = '{"answer": "five days", "sources": [1]}'
+data = json.loads(reply)
+assert set(data) == {"answer", "sources"} and all(isinstance(s, int) for s in data["sources"])
+print(data["answer"], data["sources"])
+```
+# Agent loop | tools until done
+> Call the model, run requested tools, repeat.
+= Limit steps and permissions.
+```text
+for step in range(MAX):
+    reply = model(messages, tools)
+    if not reply.tool_calls: return reply.text
+    messages += [reply, run(reply.tool_calls)]
+```
+# Cost and latency | optimise
+> Smaller models for easy steps, caching, streaming, shorter context.
+= Measure tokens per request.
+```run py
+tokens_in, tokens_out, req = 3000, 500, 10_000
+price_in, price_out = 1.0, 5.0   # example price per million tokens, not a real quote
+print(round(req * (tokens_in * price_in + tokens_out * price_out) / 1e6, 2))
+```
+# Keeping the index fresh | updates and access
+> Re-index changed documents and delete removed ones.
+= Store permissions with each chunk.
+```text
+doc change -> re-chunk -> re-embed -> upsert by doc id
+```
+# Guardrails and monitoring | run it safely
+> Filter input and output, log, collect feedback.
+= Protect personal data in logs.
+```text
+trace: question, retrieved ids, prompt version, answer, latency, cost, rating
+```
+
+? Why does retrieval fail? :: Poor chunking, wrong embedding model, missing keywords or filters.
+? What is grounding? :: Tying answers to supplied sources.
+? Zero-shot vs few-shot? :: Instructions only versus instructions with examples.
+? How to evaluate an agent? :: Task success rate, steps taken, tool errors and cost.

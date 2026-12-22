@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database Architecture Pocket Book</title>
+<style>
+:root{
+  --bg:#f5f8ff;--page:#fff;--ink:#0f1b3d;--soft:#5b6785;--line:#dde5f5;--blue:#1262d6;--tint:#eaf1ff;
+  --code:#f8faff;--warn:#9a3f06;--kw:#b0176f;--str:#1d7a3a;--num:#c25e00;--top:60px;--side:262px;--a:#1262d6;
+}
+body[data-mode=dark]{
+  --bg:#0a0f1c;--page:#121a2b;--ink:#e6ecfa;--soft:#8e9ab8;--line:#25304a;--blue:#4f93ff;--tint:#19253f;
+  --code:#0c1220;--warn:#ffb066;--kw:#ff7ab2;--str:#8fdc9b;--num:#ffb86c;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--top) + 8px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+a{color:var(--blue);text-decoration:none}
+button,select,input{font:inherit;color:var(--ink)}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:var(--top);padding:8px 14px;background:var(--page);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;margin-right:12px;color:var(--ink);font-size:18px;font-weight:800;white-space:nowrap}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--blue);color:#fff}
+.search{flex:1;display:flex;align-items:center;gap:8px;min-width:200px;max-width:620px;margin-right:auto;padding:0 11px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--soft)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:11px;background:var(--page)}
+.tool{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--page);font-weight:600;white-space:nowrap}
+.tool:hover{border-color:var(--blue);color:var(--blue)}
+.tool[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.theme{display:flex;height:36px;padding:3px;gap:2px;border:1px solid var(--line);border-radius:9px}
+.theme button{display:grid;place-items:center;width:30px;border:0;border-radius:6px;background:none;color:var(--soft)}
+.theme button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+
+.mainnav{display:flex;gap:4px;max-width:100%;overflow-x:auto;margin-right:auto}
+.mainnav a{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.mainnav a:hover{background:var(--tint)}.mainnav a.active{background:var(--blue);color:#fff}
+.break{flex-basis:100%;height:0}
+
+/* sidebar */
+.side{position:fixed;z-index:15;top:var(--top);bottom:0;left:0;width:var(--side);overflow:auto;padding:12px 10px;background:var(--page);border-right:1px solid var(--line);scrollbar-width:thin}
+.sidehead{display:flex;align-items:center;gap:8px;padding:0 4px 8px;font-weight:700}
+.sidehead a{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--ink)}
+.sidehead button{display:grid;place-items:center;border:0;background:none;color:var(--blue)}
+.side ol{list-style:none;margin:0;padding:0}
+.side li a{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:9px;color:var(--ink)}
+.side li a:hover{background:var(--tint)}
+.side li a.on{background:var(--blue);color:#fff}
+.side .idx{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--a) 18%,var(--page));color:var(--a);font-weight:700;font-size:11px}
+.side .name{flex:1;line-height:1.25}
+.side .count{min-width:28px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;background:var(--page);color:var(--ink);text-align:center;font-weight:600;font-size:11px}
+body[data-mode=dark] .side .idx{color:color-mix(in srgb,var(--a) 50%,#fff)}
+main{margin-left:var(--side);padding:0 14px 40px}
+body.noside .side{display:none}
+body.noside main{margin-left:0}
+
+/* hero */
+.hero{position:relative;margin:0 -14px 4px;padding:16px 26px 6px;overflow:hidden;background:linear-gradient(180deg,var(--tint),transparent)}
+.hero .art{position:absolute;right:24px;top:6px;width:330px;height:118px;stroke:none;fill:initial}
+.hero h1{display:flex;align-items:center;gap:14px;margin:0;font-size:30px;line-height:1.2}
+.hero h1 .logo{width:42px;height:42px}
+.hero h1 .logo svg{width:24px;height:24px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{max-width:calc(100% - 350px);margin:4px 0 0 56px;font-size:14px}
+.chip{display:inline-block;padding:0 9px;border-radius:6px;font-weight:700;font-size:12px}
+.chip.blue{background:var(--blue);color:#fff}
+.chip.green{border:1px solid #9ed5ae;background:color-mix(in srgb,#22a04a 12%,var(--page));color:var(--str)}
+.title{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font-size:17px}
+.title svg{width:21px;height:21px;color:var(--blue)}
+
+/* pattern tiles */
+.patterns{display:grid;grid-template-columns:repeat(20,1fr);gap:10px}
+.pat{grid-column:span 4;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--a) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--a) 5%,var(--page))}
+.pat:nth-child(n+6){grid-column:span 5}
+.pathead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.pathead .tile{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--a) 16%,var(--page));color:var(--a)}
+.pathead .tile svg{width:22px;height:22px}
+.pat h4{margin:0;font-size:14px}
+.pat p{margin:0;font-size:11.5px;color:var(--soft)}
+.pat pre{white-space:pre-wrap;font-size:11.5px}
+
+/* code */
+pre{margin:0;padding:7px 9px;overflow:auto;border-radius:8px;background:var(--code);font:11.5px/1.45 Consolas,ui-monospace,monospace;tab-size:4;scrollbar-width:thin}
+code{font-family:Consolas,ui-monospace,monospace}
+pre i{font-style:normal}pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .c{color:var(--soft)}pre .n{color:var(--num)}
+pre.ln{counter-reset:ln}
+pre.ln span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;margin-right:1.1em;text-align:right;color:var(--soft);opacity:.65;user-select:none}
+
+/* chapters and cards */
+h2{display:flex;align-items:center;gap:10px;margin:20px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line);position:relative;font-size:18px}
+h2::after{content:"";position:absolute;left:0;bottom:-2px;width:44px;height:3px;border-radius:3px;background:var(--a)}
+h2 svg{width:22px;height:22px;color:var(--a)}
+.shared{margin-bottom:10px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--page)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
+.card{min-width:0;padding:9px;border:1px solid var(--line);border-radius:13px;background:var(--page);box-shadow:0 4px 14px -10px rgba(16,40,100,.35);transition:box-shadow .15s,border-color .15s}
+.card:hover{border-color:var(--a);box-shadow:0 12px 26px -16px var(--a)}
+.card header{display:flex;align-items:center;gap:6px}
+.no{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:var(--a);color:#fff;font-weight:800}
+h3{flex:1;min-width:0;margin:0;font-size:12.5px;line-height:1.25}
+h3 small{display:block;color:var(--soft);font-weight:400;font-size:11.5px;overflow-wrap:anywhere}
+.ib{display:grid;place-items:center;flex:none;width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--blue)}
+.ib:hover{background:var(--tint)}
+.mark[aria-pressed=true] svg{fill:currentColor}
+.got{display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--soft);font-weight:700;font-size:11.5px;white-space:nowrap}
+.got svg{width:14px;height:14px;stroke-width:3}
+.got:hover{border-color:#4bb46b}
+.got[aria-pressed=true]{border-color:#9ed5ae;background:color-mix(in srgb,#22a04a 14%,var(--page));color:var(--str)}
+.card.done .no{background:#1f9d50}
+.lc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.lc a{padding:0 8px;border:1px solid #e09a12;border-radius:999px;background:color-mix(in srgb,#ffa116 14%,var(--page));color:var(--ink);font:600 11px/1.6 system-ui,"Segoe UI",sans-serif}
+.lc a:hover{background:#ffa116;color:#000}
+.hook{display:flex;gap:8px;align-items:flex-start;margin:7px 0 6px;padding:6px 8px;border-radius:8px;background:var(--tint);font-weight:500}
+.hook svg{color:#e3a008}
+.keyline{margin:0 0 4px;padding:0 2px;font-size:12px}
+.keyline code{color:var(--blue);font-weight:700}
+.warn{margin:0 0 6px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,#f59e0b 15%,var(--page));color:var(--warn);font-size:12px}
+.big{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px;font-size:11px;color:var(--soft)}
+.big span{padding:0 8px;border:1px solid var(--line);border-radius:999px}
+.big b{color:var(--ink)}
+.code{position:relative}
+.card pre{max-height:200px;border:1px solid var(--line)}
+body.tall .card pre{max-height:none}
+.copy{position:absolute;z-index:1;right:12px;top:5px;background:var(--code)}
+.mainbar{display:flex;align-items:flex-start;gap:4px;margin-top:6px;padding:0 3px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
+.mainbar details{flex:1;min-width:0}
+.mainbar summary{padding:5px 9px;font-weight:600}
+.mainbar summary::marker{color:var(--blue)}
+.mainbar pre{margin:0 0 4px 4px}
+.reveal{display:none;width:100%;margin-top:9px;padding:6px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700}
+body.recall .card:not(.open) .secret{display:none}
+body.recall .card:not(.open) .reveal{display:block}
+body.nocode .card:not(.open) .code{display:none}
+#none{padding:30px;text-align:center;color:var(--soft)}
+.up{position:fixed;z-index:10;right:18px;bottom:18px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 8px 20px -8px var(--blue)}
+
+/* full code viewer */
+dialog{width:min(1100px,94vw);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--page);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(5,12,30,.6)}
+.vhead button[hidden]{display:none}
+.vhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vhead h3{font-size:14px;min-width:200px}
+.vtabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
+.vtabs button{padding:6px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:700;font-size:14px}
+.vtabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden],#vq[hidden]{display:none}
+#vcode{flex:1;min-height:0;margin:8px 10px 10px;font-size:14px;line-height:1.55}
+#vq{display:block;overflow:auto;padding:12px 18px 18px;font-size:15px;line-height:1.55}
+#vq .lc{margin:0 0 8px}
+.stmt{margin:0 0 12px;font-size:17px;font-weight:600}
+#vq h4{margin:14px 0 6px;font-size:14px;color:var(--blue)}
+#vq dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:10px 14px;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;background:var(--tint)}
+#vq dt{font-weight:700}
+#vq dd{margin:0;font-family:Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+.figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--code)}
+.figs figure{margin:0;max-width:100%;overflow-x:auto}
+.figs figcaption{margin-top:4px;font-size:12px;color:var(--soft)}
+svg.dg{display:block;max-width:100%;height:auto;stroke:none;stroke-linecap:round;fill:var(--ink);font:600 14px Consolas,ui-monospace,monospace;text-anchor:middle}
+.dg .cell{fill:var(--page);stroke:var(--blue);stroke-width:2}
+.dg .hot{fill:color-mix(in srgb,#ffa116 45%,var(--page));stroke:#d98e04;stroke-width:2}
+.dg .wall{fill:var(--soft);stroke:var(--soft)}
+.dg .edge{fill:none;stroke:var(--soft);stroke-width:2}
+.dg .sm{fill:var(--soft);font-size:11px;font-weight:400}
+.hint{margin-top:14px}
+.hint summary{color:var(--blue);font-weight:700}
+
+/* Look: Flashcards */
+body[data-look=flash] .grid{align-items:stretch}
+body[data-look=flash] .card{display:flex;flex-direction:column;min-height:230px}
+body[data-look=flash] .secret{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+body[data-look=flash] .hook{justify-content:center;background:none;font-size:18px;line-height:1.4}
+body[data-look=flash] .hook svg,body[data-look=flash] .code{display:none}
+body[data-look=flash] .big{justify-content:center}
+body[data-look=flash] .card:not(.open) :is(.keyline,.warn,.big){visibility:hidden}
+body[data-look=flash] .reveal{display:block}
+body[data-look=flash].recall .card:not(.open) .secret{display:flex}
+body[data-look=flash].recall .card:not(.open) .hook{visibility:hidden}
+
+/* Look: List */
+body[data-look=list] .grid{grid-template-columns:1fr;gap:5px}
+body[data-look=list] .card{display:grid;grid-template-columns:minmax(290px,370px) 1fr;column-gap:10px;align-items:center;padding:5px 9px;border-left:4px solid var(--a)}
+body[data-look=list] .card header{grid-column:1}
+body[data-look=list] .card .lc{grid-column:1;margin:3px 0 0 38px}
+body[data-look=list] .secret{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:center}
+body[data-look=list] .hook{margin:0;padding:0;background:none}
+body[data-look=list] .keyline,body[data-look=list] .big{margin:0}
+body[data-look=list] :is(.code,.warn){display:none}
+body[data-look=list].recall .card:not(.open) .secret{display:none}
+body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
+
+@media (max-width:1400px){
+  .hero .art{display:none}.hero p{max-width:none}
+  .patterns{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .pat,.pat:nth-child(n+6){grid-column:auto}
+}
+@media (max-width:1000px){
+  .side{box-shadow:10px 0 30px rgba(0,0,0,.25)}
+  main{margin-left:0}
+  .brand span:last-child,kbd,.break{display:none}
+  body[data-look=list] .card,body[data-look=list] .secret{grid-template-columns:1fr}
+  body[data-look=list] .secret,body[data-look=list] .reveal{grid-column:1;grid-row:auto}
+}
+@media (max-width:600px){
+  :root{--top:0px}
+  .bar{position:static}
+  .side{top:0}
+  .hero p{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+@media print{
+  @page{size:A5;margin:9mm}
+  body,body[data-mode=dark]{--bg:#fff;--page:#fff;--ink:#000;--soft:#444;--line:#bbb;--tint:#f2f2f2;--code:#f7f7f7;--kw:#8a0f55;--str:#145a2a;--num:#8a4200;font-size:11px}
+  .bar,.mainnav,.side,.art,.up,dialog,.ib,.got,.lc,.reveal,.mainbar{display:none!important}
+  main{margin:0;padding:0}
+  .hero{margin:0;padding:0;background:none}.hero p{margin:4px 0;max-width:none}
+  .patterns{display:block}.pat{margin-bottom:5px;break-inside:avoid}
+  .grid{display:block}.card{margin-bottom:6px;box-shadow:none}
+  .card pre{max-height:none}pre{white-space:pre-wrap;font-size:9px}
+  .card header,.hook{break-after:avoid}
+  .chapter{break-before:page}
+  body .card .secret{display:block!important}
+}
+.mainbar{justify-content:flex-end;margin-top:2px;border:0;background:none}.mainbar details{display:none}.outp summary{margin:2px 0;font-weight:600;color:var(--blue)}body.nocode .card:not(.open) .outp,body[data-look=flash] .outp,body[data-look=list] .outp{display:none}</style>
+</head>
+<body data-look="studio" data-mode="light">
+<svg style="display:none">
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-2H3zM21 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-2h6z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+<header class="bar">
+<button type="button" class="tool" id="menu" aria-label="Show or hide chapters"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+<a class="brand" href="../index.html"><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>Database Architecture</span></a>
+<nav class="mainnav" aria-label="Main"><a href="../index.html">All subjects</a></nav>
+<span class="break"></span>
+<label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Search this pocket book..." aria-label="Search"><kbd>/</kbd></label>
+<div class="theme" role="group" aria-label="Colour theme">
+<button type="button" data-mode="light" aria-label="Light theme"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+<button type="button" data-mode="dark" aria-label="Dark theme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button></div>
+<select class="tool" id="look" aria-label="Card template"><option value="studio">Look: Studio</option><option value="flash">Look: Flashcards</option><option value="list">Look: List</option></select>
+<button type="button" class="tool" id="recall" aria-pressed="false">Recall mode</button>
+<button type="button" class="tool" id="nocode" aria-pressed="false">Hints only</button>
+<button type="button" class="tool" id="tall" aria-pressed="false">Full code</button>
+<button type="button" class="tool" onclick="print()">Print</button>
+<button type="button" class="tool" id="saved" aria-pressed="false" title="Show only bookmarks"><svg aria-hidden="true"><use href="#i-mark"/></svg><span id="savedN">0</span></button>
+<button type="button" class="tool" id="todo" aria-pressed="false" title="Hide the ones you know"><svg aria-hidden="true"><use href="#i-check"/></svg><span id="score"></span></button>
+</header>
+<nav class="side" aria-label="Chapters"><ol><li style="--a:#4f46e5"><a href="#ch1"><span class="idx">1</span><span class="name">Modelling</span><span class="count">3</span></a></li><li style="--a:#0d9488"><a href="#ch2"><span class="idx">2</span><span class="name">Internals</span><span class="count">3</span></a></li><li style="--a:#db2777"><a href="#ch3"><span class="idx">3</span><span class="name">Scaling</span><span class="count">3</span></a></li><li style="--a:#ea580c"><a href="#ch4"><span class="idx">4</span><span class="name">Choosing and running</span><span class="count">2</span></a></li><li style="--a:#7c3aed"><a href="#ch5"><span class="idx">5</span><span class="name">Design practice</span><span class="count">5</span></a></li><li style="--a:#0284c7"><a href="#ch6"><span class="idx">6</span><span class="name">Operations</span><span class="count">5</span></a></li><li style="--a:#16a34a"><a href="#ch7"><span class="idx">7</span><span class="name">Interview quick-fire</span><span class="count">8</span></a></li></ol></nav>
+<main id="top">
+<div class="cover"><div class="hero"><h1><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>Database Architecture <em>Pocket Book</em></span></h1>
+<p>Modelling, normalisation, storage, replication, sharding, caching and choosing a database.</p></div>
+<div class="title">Remember these first</div><div class="patterns"><div class="pat" style="--a:#4f46e5"><h4>Model access</h4><p>Design for the queries you run.</p></div><div class="pat" style="--a:#0d9488"><h4>Normalise first</h4><p>Denormalise with a reason.</p></div><div class="pat" style="--a:#db2777"><h4>Restore test</h4><p>A backup is real only after a restore.</p></div><div class="pat" style="--a:#ea580c"><h4>Replica lag</h4><p>Reads may be stale.</p></div><div class="pat" style="--a:#7c3aed"><h4>Shard last</h4><p>Index, scale up and cache first.</p></div></div></div>
+<section class="chapter" id="ch1" style="--a:#4f46e5"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Modelling</h2><div class="grid"><article class="card" data-key="Modelling/Entities and keys"><header><span class="no">1</span><h3>Entities and keys<small>ER model</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Entities, attributes, relationships; many-to-many needs a junction table.</span></p><p class="keyline">Surrogate keys are stable; still enforce natural uniqueness.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">CREATE</i> <i class="k">TABLE</i> enrolment (</span>
+<span>  student_id BIGINT <i class="k">REFERENCES</i> student(id),</span>
+<span>  course_id  BIGINT <i class="k">REFERENCES</i> course(id),</span>
+<span>  joined_on  DATE <i class="k">NOT</i> <i class="k">NULL</i>,</span>
+<span>  <i class="k">PRIMARY</i> <i class="k">KEY</i> (student_id, course_id)</span>
+<span>);</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Modelling/Normal forms"><header><span class="no">2</span><h3>Normal forms<small>remove redundancy</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>1NF atomic values, 2NF no partial key dependency, 3NF no transitive dependency.</span></p><p class="keyline">"The key, the whole key, and nothing but the key."</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>orders(id, customer_id, customer_city)      <i class="c">-- city depends on customer</i></span>
+<span>=&gt; orders(id, customer_id)</span>
+<span>   customers(id, city)</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Modelling/Warehouse modelling"><header><span class="no">3</span><h3>Warehouse modelling<small>facts and dimensions</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>OLTP serves transactions; OLAP serves analysis with star schemas.</span></p><p class="keyline">Columnar storage suits large aggregates.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>fact_sales(date_key, product_key, store_key, qty, amount)</span>
+<span>dim_date(date_key, day, month, year)</span>
+<span>dim_product(product_key, name, category)</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch2" style="--a:#0d9488"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Internals</h2><div class="grid"><article class="card" data-key="Internals/Storage engines"><header><span class="no">4</span><h3>Storage engines<small>B-tree and LSM</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>B-trees favour reads and updates in place; LSM trees favour heavy writes.</span></p><p class="keyline">LSM compacts in the background.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>B-tree : root -&gt; branch -&gt; leaf pages        (PostgreSQL, Oracle, InnoDB)</span>
+<span>LSM    : memtable -&gt; sorted files -&gt; compact (Cassandra, RocksDB)</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Internals/WAL and recovery"><header><span class="no">5</span><h3>WAL and recovery<small>durability</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Changes are logged before data pages, so a crash can be replayed.</span></p><p class="keyline">The same log drives replication and change data capture.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="n">1</i>. write change to log  <i class="n">2</i>. commit = log flushed</span>
+<span><i class="n">3</i>. pages written later  <i class="n">4</i>. crash =&gt; replay log</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Internals/MVCC"><header><span class="no">6</span><h3>MVCC<small>readers do not block writers</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Each transaction sees a snapshot; old row versions are kept.</span></p><p class="keyline">Long transactions stop old versions being cleaned up.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">SET</i> TRANSACTION ISOLATION LEVEL REPEATABLE READ;</span>
+<span><i class="k">SELECT</i> balance <i class="k">FROM</i> accounts <i class="k">WHERE</i> id = <i class="n">1</i>;  <i class="c">-- same answer for the whole transaction</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch3" style="--a:#db2777"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Scaling</h2><div class="grid"><article class="card" data-key="Scaling/Replication"><header><span class="no">7</span><h3>Replication<small>copies</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>A primary takes writes, replicas serve reads and failover.</span></p><p class="keyline">Synchronous is safer and slower; asynchronous can lose recent writes.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>app <i class="c">--writes--&gt; primary --log--&gt; replica 1, replica 2</i></span>
+<span>app <i class="c">--reads---&gt; replicas      (read your own writes from primary)</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Scaling/Partitioning and sharding"><header><span class="no">8</span><h3>Partitioning and sharding<small>split data</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Partitioning splits within one server; sharding across servers.</span></p><p class="keyline">Pick a key with even spread that most queries include.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">CREATE</i> <i class="k">TABLE</i> events (id BIGINT, at TIMESTAMP) <i class="k">PARTITION</i> <i class="k">BY</i> RANGE (at);</span>
+<span><i class="c">-- shard = hash(tenant_id) % N, or consistent hashing to move less data</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Scaling/Caching"><header><span class="no">9</span><h3>Caching<small>cache-aside</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Read the cache, on miss read the database and fill it.</span></p><p class="keyline">Invalidate on write and set a TTL.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>value = cache.get(k)</span>
+<span><i class="k">if</i> value is <i class="k">null</i>:</span>
+<span>    value = db.read(k)</span>
+<span>    cache.<i class="k">set</i>(k, value, ttl=<i class="n">300</i>)</span>
+<span><i class="k">on</i> <i class="k">update</i>: db.write(k); cache.<i class="k">delete</i>(k)</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch4" style="--a:#ea580c"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Choosing and running</h2><div class="grid"><article class="card" data-key="Choosing and running/SQL vs NoSQL"><header><span class="no">10</span><h3>SQL vs NoSQL<small>match the shape</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Relational for integrity and joins; document, key-value, wide-column, graph and vector for special access.</span></p><p class="keyline">Using several stores means keeping them consistent.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>orders, money      -&gt; relational</span>
+<span>sessions, counters -&gt; key-value</span>
+<span>catalogue          -&gt; document</span>
+<span>huge time series   -&gt; wide-column / time-series</span>
+<span>similarity search  -&gt; vector <i class="k">index</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Choosing and running/Backup and migration"><header><span class="no">11</span><h3>Backup and migration<small>change safely</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Take backups, keep point-in-time recovery, version the schema.</span></p><p class="keyline">Expand, migrate, contract for zero downtime.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="n">1</i>. add <i class="k">new</i> nullable column</span>
+<span><i class="n">2</i>. write both, backfill <i class="k">in</i> batches</span>
+<span><i class="n">3</i>. <i class="k">switch</i> reads</span>
+<span><i class="n">4</i>. drop old column <i class="k">in</i> a later release</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch5" style="--a:#7c3aed"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Design practice</h2><div class="grid"><article class="card" data-key="Design practice/Design an orders schema"><header><span class="no">12</span><h3>Design an orders schema<small>worked example</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Keep the price at the time of sale.</span></p><p class="keyline">Copying it is history, not redundancy.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">CREATE</i> <i class="k">TABLE</i> product(id INTEGER <i class="k">PRIMARY</i> <i class="k">KEY</i>, name TEXT <i class="k">NOT</i> <i class="k">NULL</i>, price INTEGER <i class="k">NOT</i> <i class="k">NULL</i>);</span>
+<span><i class="k">CREATE</i> <i class="k">TABLE</i> orders(id INTEGER <i class="k">PRIMARY</i> <i class="k">KEY</i>, placed TEXT <i class="k">NOT</i> <i class="k">NULL</i>);</span>
+<span><i class="k">CREATE</i> <i class="k">TABLE</i> line(order_id INTEGER <i class="k">REFERENCES</i> orders(id), product_id INTEGER <i class="k">REFERENCES</i> product(id),</span>
+<span>  qty INTEGER CHECK (qty &gt; <i class="n">0</i>), unit_price INTEGER <i class="k">NOT</i> <i class="k">NULL</i>, <i class="k">PRIMARY</i> <i class="k">KEY</i> (order_id, product_id));</span>
+<span><i class="k">INSERT</i> <i class="k">INTO</i> product <i class="k">VALUES</i> (<i class="n">1</i>,<i class="s">'pen'</i>,<i class="n">10</i>);</span>
+<span><i class="k">INSERT</i> <i class="k">INTO</i> orders <i class="k">VALUES</i> (<i class="n">100</i>,<i class="s">'2026-12-22'</i>);</span>
+<span><i class="k">INSERT</i> <i class="k">INTO</i> line <i class="k">VALUES</i> (<i class="n">100</i>,<i class="n">1</i>,<i class="n">3</i>,<i class="n">10</i>);</span>
+<span><i class="k">UPDATE</i> product <i class="k">SET</i> price = <i class="n">15</i>;</span>
+<span><i class="k">SELECT</i> SUM(qty * unit_price) <i class="k">AS</i> total <i class="k">FROM</i> line <i class="k">WHERE</i> order_id = <i class="n">100</i>;</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>total
+30</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design practice/Index in the plan"><header><span class="no">13</span><h3>Index in the plan<small>prove it</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The planner shows whether an index is used.</span></p><p class="keyline">Always check the plan after adding one.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">CREATE</i> <i class="k">TABLE</i> u(id INTEGER <i class="k">PRIMARY</i> <i class="k">KEY</i>, email TEXT, city TEXT);</span>
+<span>EXPLAIN QUERY PLAN <i class="k">SELECT</i> * <i class="k">FROM</i> u <i class="k">WHERE</i> email = <i class="s">'a@x'</i>;</span>
+<span><i class="k">CREATE</i> <i class="k">INDEX</i> ix_u_email <i class="k">ON</i> u(email);</span>
+<span>EXPLAIN QUERY PLAN <i class="k">SELECT</i> * <i class="k">FROM</i> u <i class="k">WHERE</i> email = <i class="s">'a@x'</i>;</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>id | parent | notused | detail
+2 | 0 | 216 | SCAN u
+
+id | parent | notused | detail
+3 | 0 | 62 | SEARCH u USING INDEX ix_u_email (email=?)</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design practice/Keys"><header><span class="no">14</span><h3>Keys<small>natural or surrogate</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Natural keys carry meaning and may change; surrogates are stable.</span></p><p class="keyline">UUIDv7 keeps insert locality.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>id BIGINT GENERATED ALWAYS <i class="k">AS</i> IDENTITY <i class="k">PRIMARY</i> <i class="k">KEY</i>,</span>
+<span>email VARCHAR(<i class="n">200</i>) <i class="k">NOT</i> <i class="k">NULL</i> UNIQUE</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design practice/Soft delete, audit, history"><header><span class="no">15</span><h3>Soft delete, audit, history<small>keep the past</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Flag rows or keep a history table.</span></p><p class="keyline">Soft delete complicates unique constraints.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>ALTER <i class="k">TABLE</i> users ADD deleted_at TIMESTAMP;</span>
+<span><i class="k">CREATE</i> <i class="k">TABLE</i> users_history (user_id BIGINT, changed_at TIMESTAMP, old_value JSON);</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Design practice/Multi-tenancy"><header><span class="no">16</span><h3>Multi-tenancy<small>isolate customers</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Database, schema or tenant column.</span></p><p class="keyline">More sharing is cheaper and riskier.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">CREATE</i> POLICY tenant_only <i class="k">ON</i> orders</span>
+<span>  USING (tenant_id = current_setting(<i class="s">'app.tenant'</i>)::bigint);</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch6" style="--a:#0284c7"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Operations</h2><div class="grid"><article class="card" data-key="Operations/Deadlocks"><header><span class="no">17</span><h3>Deadlocks<small>cycle of locks</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The database aborts one transaction; retry it.</span></p><p class="keyline">Lock rows in a consistent order.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>T1 locks A <i class="k">then</i> wants B;  T2 locks B <i class="k">then</i> wants A</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Operations/Indexing types"><header><span class="no">18</span><h3>Indexing types<small>beyond B-tree</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Hash, bitmap, inverted, spatial and vector.</span></p><p class="keyline">Partial and covering indexes save work.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">CREATE</i> <i class="k">INDEX</i> ix_open <i class="k">ON</i> orders (created) <i class="k">WHERE</i> status = <i class="s">'OPEN'</i>;</span>
+<span><i class="k">CREATE</i> <i class="k">INDEX</i> ix_cover <i class="k">ON</i> orders (customer_id) INCLUDE (total);</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Operations/Data pipelines"><header><span class="no">19</span><h3>Data pipelines<small>move data</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>ETL transforms before loading, ELT after; CDC streams changes.</span></p><p class="keyline">Make loads repeatable.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>OLTP -&gt; CDC -&gt; stream -&gt; warehouse -&gt; dashboards</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Operations/Security"><header><span class="no">20</span><h3>Security<small>protect data</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Least privilege, encryption at rest and in transit, auditing.</span></p><p class="keyline">The application user should not own the schema.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">CREATE</i> ROLE app_rw;</span>
+<span>GRANT <i class="k">SELECT</i>, <i class="k">INSERT</i>, <i class="k">UPDATE</i> <i class="k">ON</i> orders TO app_rw;</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Operations/Capacity planning"><header><span class="no">21</span><h3>Capacity planning<small>size it</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Rows times row size plus indexes and growth.</span></p><p class="keyline">Test restore time as data grows.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>1M rows/day x <i class="n">500</i> B = <i class="n">0.5</i> GB/day, about <i class="n">180</i> GB/year before indexes</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch7" style="--a:#16a34a"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Interview quick-fire</h2><div class="grid"><article class="card" data-key="Interview quick-fire/CAP theorem?"><header><span class="no">22</span><h3>CAP theorem?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>During a network partition a system must choose consistency or availability.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/What is a connection pool?"><header><span class="no">23</span><h3>What is a connection pool?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Reused connections; size it to what the database can run, not to the request count.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Optimistic vs pessimistic locking?"><header><span class="no">24</span><h3>Optimistic vs pessimistic locking?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Check a version at write time versus lock before reading.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/RPO and RTO?"><header><span class="no">25</span><h3>RPO and RTO?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>How much data you may lose, and how long recovery may take.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Denormalisation when?"><header><span class="no">26</span><h3>Denormalisation when?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>When a measured read path is too slow and you can keep copies consistent.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/What is a covering index?"><header><span class="no">27</span><h3>What is a covering index?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>One holding every column the query needs.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Hot partition?"><header><span class="no">28</span><h3>Hot partition?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>One partition receiving most traffic because of a poor key.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Strong consistency across shards?"><header><span class="no">29</span><h3>Strong consistency across shards?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Needs distributed transactions; better to keep related data on one shard.</span></p></div><button class="reveal" type="button">Show answer</button></article></div></section>
+<p id="none" class="hidden">Nothing matches.</p>
+</main>
+<a class="up" href="#top" aria-label="Back to top">&#8593;</a>
+<dialog id="viewer"><div class="vhead"><h3 id="vtitle"></h3>
+<button type="button" class="tool" id="vprev">&#8249; Prev</button><button type="button" class="tool" id="vnext">Next &#8250;</button>
+<button type="button" class="tool" id="vcopy">Copy</button><button type="button" class="tool" id="vclose" aria-label="Close">&#10005;</button></div>
+<div class="pane"><pre class="ln" id="vcode"></pre></div></dialog>
+<script>var SLUG="database-architecture";(function(){
+  var body = document.body;
+  var cards = [].slice.call(document.querySelectorAll(".card"));
+  function $(id){ return document.getElementById(id); }
+  function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function save(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+  function loadSet(k){ try { return JSON.parse(load(k)) || {}; } catch (e) { return {}; } }
+  var gotKey = "pocket-" + SLUG + "-got", markKey = "pocket-" + SLUG + "-saved";
+  var got = loadSet(gotKey), marks = loadSet(markKey);
+  var viewer = $("viewer"), current;
+
+  function codeText(card){
+    return [].map.call(card.querySelectorAll("pre > span"), function(s){ return s.textContent; }).join("\n");
+  }
+  function copyText(text, done){
+    function old(){
+      var t = document.createElement("textarea");
+      t.value = text;
+      (viewer.open ? viewer : body).appendChild(t);
+      t.select();
+      if (document.execCommand("copy")) done();
+      t.remove();
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, old); else old();
+  }
+
+  var text = cards.map(function(c){
+    return (c.textContent + " " + c.closest(".chapter").querySelector("h2").textContent).toLowerCase();
+  });
+  function on(id){ return $(id).getAttribute("aria-pressed") === "true"; }
+  function filter(){
+    var q = $("q").value.trim().toLowerCase(), savedOnly = on("saved"), todo = on("todo"), any = false;
+    cards.forEach(function(c, i){
+      var k = c.dataset.key;
+      var hit = (!q || text[i].indexOf(q) > -1) && (!savedOnly || marks[k]) && (!todo || !got[k]);
+      c.classList.toggle("hidden", !hit);
+      any = any || hit;
+    });
+    [].forEach.call(document.querySelectorAll(".chapter"), function(s){
+      s.classList.toggle("hidden", !s.querySelector(".card:not(.hidden)"));
+    });
+    document.querySelector(".cover").classList.toggle("hidden", !!q || savedOnly || todo);
+    $("none").classList.toggle("hidden", any);
+  }
+  function counts(){
+    $("score").textContent = cards.filter(function(c){ return got[c.dataset.key]; }).length + " / " + cards.length;
+    $("savedN").textContent = cards.filter(function(c){ return marks[c.dataset.key]; }).length;
+  }
+  $("q").addEventListener("input", filter);
+  ["saved", "todo"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", !on(id));
+      filter();
+      scrollTo(0, 0);
+    });
+  });
+
+  cards.forEach(function(c){
+    var key = c.dataset.key;
+    function toggle(selector, store, storeKey){
+      var b = c.querySelector(selector);
+      function paint(){
+        b.setAttribute("aria-pressed", !!store[key]);
+        if (selector === ".got") c.classList.toggle("done", !!store[key]);
+      }
+      b.addEventListener("click", function(){
+        if (store[key]) delete store[key]; else store[key] = true;
+        save(storeKey, JSON.stringify(store));
+        paint();
+        counts();
+      });
+      paint();
+    }
+    toggle(".got", got, gotKey);
+    toggle(".mark", marks, markKey);
+    var flip = c.querySelector(".reveal");
+    flip.addEventListener("click", function(){
+      flip.textContent = c.classList.toggle("open") ? "Hide answer" : "Show answer";
+    });
+    var copy = c.querySelector(".copy");
+    if (!copy) return;
+    copy.addEventListener("click", function(){
+      copyText(codeText(c), function(){
+        var use = copy.querySelector("use");
+        use.setAttribute("href", "#i-check");
+        setTimeout(function(){ use.setAttribute("href", "#i-copy"); }, 1200);
+      });
+    });
+    c.querySelector(".expand").addEventListener("click", function(){ show(c); });
+  });
+
+  function show(card){
+    current = card;
+    $("vtitle").textContent = card.querySelector(".no").textContent + ". " + card.querySelector("h3").firstChild.textContent;
+    $("vcode").innerHTML = card.querySelector("pre").innerHTML;
+    $("vcopy").textContent = "Copy";
+    if (!viewer.open) viewer.showModal();
+  }
+  function step(by){
+    var list = cards.filter(function(c){ return c.querySelector("pre") && !c.classList.contains("hidden"); });
+    if (list.length) show(list[(list.indexOf(current) + by + list.length) % list.length]);
+  }
+  $("vprev").onclick = function(){ step(-1); };
+  $("vnext").onclick = function(){ step(1); };
+  $("vclose").onclick = function(){ viewer.close(); };
+  $("vcopy").onclick = function(){ copyText(codeText(viewer), function(){ $("vcopy").textContent = "Copied"; }); };
+  viewer.addEventListener("click", function(e){ if (e.target === viewer) viewer.close(); });
+  document.addEventListener("keydown", function(e){
+    if (viewer.open) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    } else if (e.key === "/" && document.activeElement !== $("q")) {
+      e.preventDefault();
+      $("q").focus();
+    }
+  });
+
+  function closeAll(){
+    cards.forEach(function(c){
+      c.classList.remove("open");
+      c.querySelector(".reveal").textContent = "Show answer";
+    });
+  }
+  ["recall", "nocode", "tall"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", body.classList.toggle(id));
+      closeAll();
+    });
+  });
+  var modes = [].slice.call(document.querySelectorAll(".theme button"));
+  function setMode(m){
+    body.dataset.mode = m;
+    modes.forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.mode === m); });
+  }
+  modes.forEach(function(b){ b.addEventListener("click", function(){ setMode(b.dataset.mode); save("dsa-pocket-mode", b.dataset.mode); }); });
+  setMode(load("dsa-pocket-mode") || "light");
+  var look = $("look");
+  function setLook(name){
+    look.value = name;
+    if (!look.value) look.value = "studio";
+    body.dataset.look = look.value;
+    closeAll();
+  }
+  look.addEventListener("change", function(){ setLook(look.value); save("dsa-pocket-look", look.value); });
+  setLook(load("dsa-pocket-look") || "studio");
+
+  var narrow = matchMedia("(max-width:1000px)");
+  if (narrow.matches) body.classList.add("noside");
+  $("menu").onclick = function(){ body.classList.toggle("noside"); };
+  var toc = [].slice.call(document.querySelectorAll(".side li a"));
+  toc.forEach(function(a){ a.addEventListener("click", function(){ if (narrow.matches) body.classList.add("noside"); }); });
+  function spy(){
+    var id = "";
+    [].forEach.call(document.querySelectorAll(".chapter:not(.hidden)"), function(s){
+      if (s.getBoundingClientRect().top < 160) id = s.id;
+    });
+    toc.forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
+  }
+  addEventListener("scroll", spy, {passive: true});
+  var bar = document.querySelector(".bar");
+  if (window.ResizeObserver) new ResizeObserver(function(){
+    document.documentElement.style.setProperty("--top", (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px");
+  }).observe(bar);
+  counts();
+  spy();
+})();
+</script>
+</body>
+</html>

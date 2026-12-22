@@ -1,0 +1,740 @@
+=== git | Git | DevOps and Cloud | shell | Commits, branches, merging, rebasing, undoing mistakes and team workflow.
+* Commit small :: One idea each.
+* Pull before push :: Stay close to main.
+* Never rewrite shared history :: Revert instead.
+* reflog :: Almost nothing is lost.
+* .gitignore :: Secrets and builds stay out.
+
+@ Daily use
+# Three areas | working, staging, repository
+> Edit, stage, commit.
+= `git diff --staged` shows what will be committed.
+```shell
+git status
+git add -p
+git commit -m "Add order validation"
+git diff --staged
+git log --oneline --graph --all
+```
+# Remote | share work
+> fetch downloads; pull downloads and integrates.
+= `-u` sets the upstream once.
+```shell
+git clone https://example.com/repo.git
+git fetch --prune
+git pull --rebase
+git push -u origin feature/login
+```
+# Branches | cheap pointers
+> A branch is a movable pointer to a commit.
+= HEAD points to what you have checked out.
+```shell
+git switch -c feature/login
+git switch main
+git branch -d feature/login
+git tag -a v1.2.0 -m "Release 1.2.0"
+```
+
+@ Combining work
+# Merge vs rebase | two histories
+> Merge keeps both lines; rebase replays your commits on top.
+= Rebase only your own unpushed work.
+```shell
+git switch feature
+git rebase main
+git switch main
+git merge --no-ff feature
+```
+# Conflicts | resolve by hand
+> Edit the markers, stage, continue.
+= `--abort` returns to the start.
+```shell
+git status
+# edit files between <<<<<<< and >>>>>>>
+git add file.txt
+git merge --continue     # or git rebase --continue
+git merge --abort
+```
+# Interactive rebase and cherry-pick | tidy and copy
+> Squash, reorder or copy single commits.
+= Use force-with-lease, not force.
+```shell
+git rebase -i HEAD~4
+git cherry-pick a1b2c3d
+git push --force-with-lease
+```
+
+@ Undo and investigate
+# Undo | choose the right one
+> restore for files, reset for local commits, revert for shared commits.
+= reset: `--soft` keeps staged, `--mixed` keeps files, `--hard` discards.
+! `--hard` destroys uncommitted work.
+```shell
+git restore file.txt
+git restore --staged file.txt
+git reset --soft HEAD~1
+git revert a1b2c3d
+```
+# Stash and reflog | park and recover
+> Stash shelves changes; reflog records where HEAD has been.
+= Recover a lost commit with a new branch.
+```shell
+git stash push -u -m "wip"
+git stash pop
+git reflog
+git branch rescue HEAD@{2}
+```
+# Find the culprit | blame and bisect
+> Bisect binary-searches history.
+= Automate with `git bisect run`.
+```shell
+git blame -L 10,20 App.java
+git bisect start
+git bisect bad
+git bisect good v1.0.0
+git bisect reset
+```
+
+@ Team workflow
+# Branching strategies | how teams work
+> Trunk-based uses short branches and flags; GitFlow has long-lived release branches.
+= Short-lived branches mean fewer conflicts.
+```text
+main <- short feature branch <- pull request + checks + review
+```
+# Commit messages | explain why
+> A short imperative subject, then the reason.
+= Conventional prefixes help automation.
+```text
+fix: reject expired tokens
+
+Clock skew allowed tokens 5 minutes past expiry.
+```
+
+? git pull vs fetch? :: fetch only downloads; pull also merges or rebases.
+? Detached HEAD? :: You are on a commit, not a branch; create a branch to keep new work.
+? Removed a committed secret? :: Rotate it first; deleting the file does not remove history.
+
+=== docker-kubernetes | Docker and Kubernetes | DevOps and Cloud | yaml | Images, containers, Compose, pods, deployments, services and troubleshooting.
+* Small images :: Multi-stage, slim base.
+* Not root :: Run as a normal user.
+* Pin versions :: Not `latest`.
+* Probes :: Readiness and liveness.
+* Requests and limits :: So the scheduler can plan.
+
+@ Docker
+# Image and container | template and instance
+> An image is read-only layers; a container is a running process with its own view.
+= Containers share the host kernel; VMs do not.
+```shell
+docker build -t api:1.0 .
+docker run -d -p 8080:8080 --name api -e DB_URL=... api:1.0
+docker ps
+docker logs -f api
+docker exec -it api sh
+```
+# Dockerfile | build recipe
+> Order layers from rarely to often changed.
+= Multi-stage leaves build tools behind.
+```docker
+FROM maven:3-eclipse-temurin-25 AS build
+WORKDIR /app
+COPY pom.xml .
+RUN mvn -q dependency:go-offline
+COPY src src
+RUN mvn -q package -DskipTests
+
+FROM eclipse-temurin:25-jre
+COPY --from=build /app/target/app.jar /app.jar
+USER 10001
+ENTRYPOINT ["java","-jar","/app.jar"]
+```
+# Volumes, networks, Compose | multi-container
+> Volumes keep data; services on a network find each other by name.
+= Great for local development.
+```yaml
+services:
+  api:
+    build: .
+    ports: ["8080:8080"]
+    depends_on: [db]
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [ "data:/var/lib/postgresql" ]
+volumes:
+  data:
+```
+
+@ Kubernetes workloads
+# Architecture | control plane and nodes
+> You declare desired state; controllers make reality match.
+= API server, etcd, scheduler, controllers; kubelet on nodes.
+```text
+kubectl -> API server -> etcd
+scheduler places pods -> kubelet runs containers
+```
+# Deployment | replicas and rollouts
+> Keeps N identical pods and replaces them gradually.
+= Use StatefulSet for stable identity, DaemonSet per node, Job for once.
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      containers:
+        - name: api
+          image: registry.example.com/api:1.0
+          ports: [ { containerPort: 8080 } ]
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { memory: 512Mi }
+```
+# Service and ingress | stable addresses
+> A Service fronts changing pods; Ingress or Gateway API routes outside HTTP.
+= ClusterIP internal, NodePort, LoadBalancer external.
+```yaml
+apiVersion: v1
+kind: Service
+metadata: { name: api }
+spec:
+  selector: { app: api }
+  ports: [ { port: 80, targetPort: 8080 } ]
+```
+
+@ Running it
+# Config and secrets | outside the image
+> Inject as environment variables or files.
+= Secrets are only base64 by default: enable encryption and restrict access.
+```yaml
+envFrom:
+  - configMapRef: { name: api-config }
+  - secretRef: { name: api-secret }
+```
+# Probes and autoscaling | stay healthy
+> Readiness gates traffic; liveness restarts; startup protects slow boots.
+= A liveness check must not depend on the database.
+```yaml
+readinessProbe:
+  httpGet: { path: /actuator/health/readiness, port: 8080 }
+livenessProbe:
+  httpGet: { path: /actuator/health/liveness, port: 8080 }
+```
+# Troubleshooting | in order
+> Look at status, events, then logs.
+= CrashLoopBackOff: check previous logs. Pending: check resources.
+```shell
+kubectl get pods -o wide
+kubectl describe pod api-abc
+kubectl logs api-abc --previous
+kubectl rollout status deploy/api
+kubectl rollout undo deploy/api
+```
+
+? Container vs VM? :: A container isolates processes on a shared kernel; a VM has its own operating system.
+? CMD vs ENTRYPOINT? :: ENTRYPOINT is the program; CMD is its default arguments.
+? What is a pod? :: One or more containers sharing network and storage, scheduled together.
+? OOMKilled? :: The container exceeded its memory limit.
+
+=== ci-cd | CI/CD | DevOps and Cloud | yaml | Pipelines, quality gates, artefacts, deployment strategies, secrets and rollback.
+* Build once :: Promote the same artefact.
+* Fast feedback :: Cheap checks first.
+* Green main :: Fix breaks immediately.
+* No secrets in code :: Use the vault or OIDC.
+* Rollback :: Practise it.
+
+@ Concepts
+# CI, delivery, deployment | three levels
+> CI integrates and tests often; delivery keeps a releasable build; deployment releases automatically.
+= The difference is whether a person presses the button.
+```text
+commit -> build -> test -> scan -> package -> staging -> production
+```
+# Pipeline as code | versioned with the app
+> Jobs run on triggers; stages depend on earlier ones.
+= Cache dependencies to save time.
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25, cache: maven }
+      - run: mvn -B verify
+```
+# Artefacts and versions | traceable builds
+> Store one immutable artefact tagged with the commit.
+= Deploy the same image to every environment.
+```shell
+docker build -t registry.example.com/api:$GIT_SHA .
+docker push registry.example.com/api:$GIT_SHA
+```
+
+@ Quality and safety
+# Quality gates | block bad builds
+> Lint, tests, coverage, static analysis, dependency and image scans.
+= Fail on new problems to keep it practical.
+```shell
+npm ci
+npm run lint
+npm test -- --coverage
+npm audit --audit-level=high
+```
+# Secrets and supply chain | protect the pipeline
+> Short-lived credentials, least privilege, pinned actions.
+= Sign artefacts and keep an SBOM.
+```yaml
+permissions:
+  contents: read
+  id-token: write   # OIDC login to cloud, no stored keys
+```
+
+@ Releasing
+# Deployment strategies | reduce risk
+> Rolling, blue-green, canary, feature flags.
+= Canary sends a little traffic first and watches metrics.
+```text
+rolling    : replace a few at a time
+blue-green : switch all traffic between two stacks
+canary     : 5% -> 25% -> 100%
+flag       : deploy dark, enable later
+```
+# Database changes | backward compatible
+> Old and new code run together during a rollout.
+= Expand, then contract in a later release.
+```sql
+ALTER TABLE users ADD full_name VARCHAR(200);
+-- backfill, switch code, drop old columns later
+```
+# GitOps | repository is the truth
+> An agent in the cluster applies what Git says.
+= Rollback is a revert.
+```text
+merge manifest change -> Argo CD / Flux syncs cluster
+```
+# DORA metrics | measure delivery
+> Deployment frequency, lead time, change failure rate, recovery time.
+= Improve all, not one at the cost of others.
+```text
+small batches -> faster lead time -> safer changes
+```
+
+? Why trunk-based with CI? :: Frequent integration keeps conflicts and risk small.
+? Flaky test policy? :: Quarantine, fix quickly, never just rerun forever.
+? How to roll back? :: Redeploy the previous artefact or turn the flag off; keep the database compatible.
+
+=== cloud-devops | Cloud and DevOps | DevOps and Cloud | yaml | Service models, networking, identity, infrastructure as code, observability and SRE.
+* Automate :: If done twice, script it.
+* Least privilege :: Roles over keys.
+* Multi-zone :: Assume a zone fails.
+* Tag and watch cost :: Set budgets.
+* Cattle :: Replace servers, do not repair them.
+
+@ Cloud basics
+# IaaS, PaaS, SaaS | who manages what
+> From virtual machines, to a platform, to finished software.
+= You always own your data and access settings.
+```text
+IaaS: VM          -> you manage OS upwards
+PaaS: app service -> you manage code and data
+FaaS: functions   -> you manage code
+```
+# Core services | common across providers
+> Compute, storage, database, network, identity, queues.
+= Learn the concept, then the provider's name for it.
+```text
+concept        AWS      Azure           GCP
+VM             EC2      Virtual Machine Compute Engine
+object store   S3       Blob Storage    Cloud Storage
+functions      Lambda   Functions       Cloud Run functions
+```
+# Regions and availability | survive failures
+> A region holds several isolated zones.
+= Multi-region adds resilience and complexity.
+```text
+load balancer -> app in zone A + zone B -> database with standby in B
+```
+# Networking | private by default
+> VPC with public and private subnets; security groups filter traffic.
+= Databases belong in private subnets.
+```text
+internet -> LB (public) -> app (private) -> db (private)
+private outbound via NAT
+```
+
+@ Security and automation
+# IAM | who can do what
+> Users, roles, policies.
+= Give workloads roles, not long-lived keys; require MFA for people.
+```text
+{ "Effect": "Allow",
+  "Action": ["s3:GetObject"],
+  "Resource": "arn:aws:s3:::reports/*" }
+```
+# Infrastructure as code | Terraform
+> Describe resources, plan, apply.
+= Keep state remote and locked.
+```text
+resource "aws_s3_bucket" "logs" {
+  bucket = "example-app-logs"
+}
+# terraform init && terraform plan && terraform apply
+```
+# Configuration management | consistent servers
+> Idempotent tasks bring machines to a desired state.
+= Prefer immutable images where you can.
+```yaml
+- hosts: web
+  become: true
+  tasks:
+    - name: install nginx
+      apt: { name: nginx, state: present }
+```
+
+@ Operate
+# DevOps and SRE | shared ownership
+> Build it and run it; reliability is measured.
+= SLI is measured, SLO is the target, SLA is the contract.
+```text
+SLO 99.9% => error budget about 43 min/month
+budget spent => slow releases, fix reliability
+```
+# Monitoring and alerting | act on symptoms
+> Alert on user pain, not every CPU spike.
+= Every alert needs an action and a runbook.
+```yaml
+- alert: HighErrorRate
+  expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
+  for: 10m
+```
+# Incidents and recovery | respond and learn
+> Mitigate first, then find causes in a blameless review.
+= Test disaster recovery.
+```text
+detect -> triage -> mitigate (rollback) -> communicate -> review
+```
+
+? Scaling up vs out? :: Bigger instance versus more instances.
+? Shared responsibility? :: The provider secures the cloud; you secure what you put in it.
+? Spot instances? :: Cheap spare capacity that can be reclaimed; use for interruptible work.
+
+=== testing-automation | Testing and Automation | Quality and Security | java | Test levels, JUnit, Mockito, integration and browser tests, and good test design.
+* Pyramid :: Many unit, fewer integration, few UI.
+* AAA :: Arrange, act, assert.
+* Behaviour :: Not implementation.
+* Deterministic :: No sleeps, no shared state.
+* Bug first :: Write the failing test.
+
+@ Strategy
+# Test levels | pyramid
+> Unit, integration, contract, end-to-end.
+= Push checks to the lowest level that can catch the bug.
+```text
+        e2e (few, slow)
+    integration (some)
+  unit (many, fast)
+```
+# Case design | find the edges
+> Equivalence classes and boundary values.
+= For ages 18 to 60 test 17, 18, 60, 61.
+```
+@ParameterizedTest
+@CsvSource({ "17,false", "18,true", "60,true", "61,false" })
+void eligibility(int age, boolean expected) {
+    assertEquals(expected, rules.eligible(age));
+}
+```
+# TDD | red, green, refactor
+> Write a failing test, make it pass, clean up.
+= Tests become the design's first user.
+```
+@Test void emptyCartTotalsZero() {
+    assertEquals(0, new Cart().total());
+}
+```
+
+@ Unit and integration
+# JUnit | structure
+> One behaviour per test with a clear name.
+= Each test builds its own data.
+```
+class PriceTest {
+    private Pricing pricing;
+    @BeforeEach void setUp() { pricing = new Pricing(); }
+
+    @Test void appliesMemberDiscount() {
+        var result = pricing.price(100, true);
+        assertEquals(90, result);
+    }
+    @Test void rejectsNegative() {
+        assertThrows(IllegalArgumentException.class, () -> pricing.price(-1, false));
+    }
+}
+```
+# Mocks | replace collaborators
+> Stub answers, verify important interactions.
+= Do not mock value objects or what you do not own.
+```
+@ExtendWith(MockitoExtension.class)
+class OrderTest {
+    @Mock PaymentGateway gateway;
+    @InjectMocks OrderService service;
+
+    @Test void charges() {
+        when(gateway.charge(100)).thenReturn(true);
+        service.place(100);
+        verify(gateway).charge(100);
+    }
+}
+```
+# Integration with containers | real dependencies
+> Run the real database in a throwaway container.
+= Closer to production than an in-memory substitute.
+```
+@Testcontainers @SpringBootTest
+class RepoIT {
+    @Container @ServiceConnection
+    static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:18");
+}
+```
+
+@ API, UI and non-functional
+# API tests | check the contract
+> Status, body, headers and error cases.
+= Include unauthorised and invalid requests.
+```
+given().contentType("application/json").body("{}")
+.when().post("/api/users")
+.then().statusCode(400);
+```
+# Browser automation | Playwright
+> Drive the app like a user with auto-waiting locators.
+= Select by role and label, not CSS paths.
+```js
+test("login", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("a@example.com");
+  await page.getByLabel("Password").fill("secret123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+});
+```
+# Coverage and mutation | how good are tests
+> Coverage shows untested code, not test quality.
+= Mutation testing checks that tests notice changes.
+```shell
+mvn verify                # JaCoCo report
+mvn org.pitest:pitest-maven:mutationCoverage
+```
+
+? Stub vs mock vs fake? :: Stub returns answers, mock checks calls, fake is a light working implementation.
+? Smoke vs regression? :: Smoke checks the build works at all; regression checks old behaviour still works.
+? Why are tests flaky? :: Timing, shared data, order dependence and external services.
+
+=== application-security | Application Security | Quality and Security | java | OWASP risks, injection, access control, secrets, cryptography and secure delivery.
+* Never trust input :: Validate, then encode on output.
+* Deny by default :: Check every object.
+* Secrets :: In a vault, rotated.
+* Do not invent crypto :: Use vetted libraries.
+* Patch :: Dependencies are your code too.
+
+@ Common attacks
+# SQL injection | data treated as code
+> Use parameters; never concatenate input.
+= Column names cannot be parameters: use an allow list.
+```
+// bad:  "SELECT * FROM users WHERE email='" + email + "'"
+var ps = con.prepareStatement("SELECT * FROM users WHERE email = ?");
+ps.setString(1, email);
+```
+# Cross-site scripting | script in your page
+> Encode output for its context and set a Content Security Policy.
+= Frameworks escape by default; `innerHTML` bypasses it.
+```
+element.textContent = userInput;          // safe
+// element.innerHTML = userInput;         // unsafe
+response.setHeader("Content-Security-Policy", "default-src 'self'");
+```
+# Broken access control | the top web risk
+> Check on the server that this user may access this object.
+= Changing an id in the URL must not reveal another record.
+```
+Order order = repo.findByIdAndOwnerId(orderId, currentUserId)
+    .orElseThrow(NotFoundException::new);
+```
+# CSRF and SSRF | forged requests
+> CSRF abuses the user's browser; SSRF abuses your server.
+= For SSRF allow only known hosts and block internal addresses.
+```
+if (!ALLOWED_HOSTS.contains(uri.getHost()) || !"https".equals(uri.getScheme()))
+    throw new SecurityException("blocked");
+```
+
+@ Protecting data
+# Passwords and sessions | identity
+> Slow salted hash, MFA, rate-limited login.
+= Rotate the session id at login.
+```
+var encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+String hash = encoder.encode(raw);
+boolean ok = encoder.matches(raw, hash);
+```
+# Cryptography basics | pick the right tool
+> Hash for integrity, symmetric to encrypt data, asymmetric to exchange keys and sign.
+= AES-GCM with a fresh IV each time; TLS everywhere.
+```
+var cipher = Cipher.getInstance("AES/GCM/NoPadding");
+byte[] iv = new byte[12];
+new SecureRandom().nextBytes(iv);
+cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
+```
+# Secrets and errors | do not leak
+> Keep secrets out of code and logs; show generic errors.
+= A leaked secret must be rotated.
+```
+log.warn("Login failed for userId={}", userId);  // never log passwords or tokens
+return ResponseEntity.status(500).body("Something went wrong");
+```
+
+@ Secure delivery
+# Threat modelling | think like an attacker
+> STRIDE: spoofing, tampering, repudiation, disclosure, denial, elevation.
+= Do it at design time.
+```text
+what are we building? what can go wrong?
+what will we do? did we do it well?
+```
+# Scanning | automate checks
+> SAST reads code, SCA checks dependencies, DAST probes a running app.
+= Secret scanning on every push.
+```shell
+mvn org.owasp:dependency-check-maven:check
+npm audit
+trivy image api:1.0
+```
+# Security headers and uploads | hardening
+> Set headers; validate file type and size; store outside the web root.
+= Generate the file name yourself.
+```text
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'self'
+```
+
+? Encoding vs hashing vs encryption? :: Reversible format change, one-way digest, reversible with a key.
+? Authentication vs authorisation? :: Identity versus permission.
+? Defence in depth? :: Several independent layers, so one failure is not a breach.
+? Zero trust? :: Verify every request regardless of network location.
+
+=== genai-rag | GenAI and RAG | AI | python | LLM basics, prompting, embeddings, retrieval, tool use, evaluation and safety.
+* Ground it :: Give the model the facts.
+* Evaluate :: A test set before tuning.
+* Cite :: Show which chunk was used.
+* Untrusted input :: Documents can carry instructions.
+* Cost :: Count tokens.
+
+@ LLM basics
+# Tokens and context | how models read
+> Text is split into tokens; the context window limits input plus output.
+= The model predicts the next token from the context.
+```text
+context = system + history + documents + question + answer
+cost = input tokens x price_in + output tokens x price_out
+```
+# Sampling | control randomness
+> Lower temperature is more focused; higher is more varied.
+= Even at zero, do not assume identical output. Some newer models do not accept sampling settings.
+```text
+temperature, top_p, max_tokens, stop sequences
+```
+# Prompting | be specific
+> State role, task, context, constraints and output format.
+= Examples teach format better than adjectives.
+```text
+Answer only from the documents below.
+If the answer is not there, say "not found".
+Return JSON: {"answer": string, "sources": [id]}
+<documents>...</documents>
+Question: ...
+```
+
+@ Retrieval augmented generation
+# RAG pipeline | retrieve, then generate
+> Index documents; at question time fetch relevant chunks and pass them to the model.
+= Use it for private or changing knowledge.
+```text
+ingest : load -> clean -> chunk -> embed -> store
+query  : question -> embed -> search -> rerank -> prompt -> answer
+```
+# Chunking | size matters
+> Split by structure with a little overlap.
+= Keep title and source as metadata.
+```python
+def chunk(text, size=800, overlap=100):
+    step = size - overlap
+    return [text[i:i + size] for i in range(0, len(text), step)]
+```
+# Embeddings and similarity | meaning as vectors
+> Similar meanings sit close together.
+= Use the same embedding model for documents and queries.
+```python
+import numpy as np
+def cosine(a, b):
+    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+top = sorted(chunks, key=lambda c: cosine(q, c.vector), reverse=True)[:5]
+```
+# Better retrieval | hybrid and rerank
+> Combine keyword and vector search, then rerank the candidates.
+= Filter by permissions before retrieval results reach the model.
+```sql
+SELECT id, body FROM docs
+WHERE tenant_id = :tenant
+ORDER BY embedding <=> :query
+LIMIT 20;
+```
+
+@ Agents and quality
+# Tool use | let the model act
+> The model asks for a tool call; your code runs it and returns the result.
+= Validate arguments and confirm risky actions.
+```text
+tool: get_order(order_id: string)
+model -> call get_order("A17") -> your code -> result -> model answers
+```
+# RAG, fine-tuning, long context | choose
+> RAG for facts, fine-tuning for style or narrow behaviour, long context for a few whole documents.
+= Try better prompts first.
+```text
+facts change often -> RAG
+consistent format  -> prompt, then fine-tune
+```
+# Evaluation | measure it
+> Check retrieval and answer separately.
+= Recall@k, faithfulness, relevance, latency and cost.
+```python
+def recall_at_k(cases, k=5):
+    hits = sum(1 for c in cases if c.expected_id in [d.id for d in search(c.question, k)])
+    return hits / len(cases)
+```
+# Safety | prompt injection
+> Text from users or documents may try to override instructions.
+= Limit tool permissions and treat output as untrusted.
+```text
+separate instructions from data
+allow-list tools, human approval for writes
+never execute or render model output unchecked
+```
+
+? What is hallucination? :: A fluent but unsupported answer; reduce it with grounding, citations and permission to say "not found".
+? Why rerank? :: A stronger model orders a small candidate set more accurately than vector similarity alone.
+? What is an agent? :: A model in a loop choosing tools until the goal is met.
+? Vector database vs index? :: A database adds storage, filtering and updates around the similarity index.

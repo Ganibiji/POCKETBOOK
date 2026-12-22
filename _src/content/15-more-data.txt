@@ -1,0 +1,225 @@
++++ sql-plsql
+
+@ Runnable queries
+# Joins with data | see the difference
+> LEFT JOIN keeps the department with no employees.
+= Runs on SQLite; the syntax is standard.
+```run sql
+CREATE TABLE dept(id INTEGER, name TEXT);
+CREATE TABLE emp(id INTEGER, name TEXT, dept_id INTEGER, sal INTEGER);
+INSERT INTO dept VALUES (1,'IT'),(2,'HR');
+INSERT INTO emp VALUES (1,'Asha',1,90),(2,'Ravi',1,70);
+SELECT d.name, COUNT(e.id) AS people, SUM(e.sal) AS total
+FROM dept d LEFT JOIN emp e ON e.dept_id = d.id
+GROUP BY d.name ORDER BY d.name;
+```
+# Ranking functions | compare
+> Ties show the difference.
+= Pick DENSE_RANK for the nth highest value.
+```run sql
+CREATE TABLE s(name TEXT, score INTEGER);
+INSERT INTO s VALUES ('a',90),('b',90),('c',80);
+SELECT name, score,
+  ROW_NUMBER() OVER (ORDER BY score DESC, name) AS rn,
+  RANK() OVER (ORDER BY score DESC) AS rnk,
+  DENSE_RANK() OVER (ORDER BY score DESC) AS drnk
+FROM s ORDER BY rn;
+```
+# Running totals and LAG | across rows
+> Look at the previous row without a self join.
+= `ORDER BY` inside `OVER` defines the sequence.
+```run sql
+CREATE TABLE sales(day INTEGER, amt INTEGER);
+INSERT INTO sales VALUES (1,100),(2,150),(3,120);
+SELECT day, amt,
+  SUM(amt) OVER (ORDER BY day) AS running,
+  amt - LAG(amt) OVER (ORDER BY day) AS change
+FROM sales ORDER BY day;
+```
+# Find and delete duplicates | classic
+> Group to find, keep one row per group.
+= Then add a unique constraint.
+```run sql
+CREATE TABLE u(id INTEGER, email TEXT);
+INSERT INTO u VALUES (1,'a@x'),(2,'b@x'),(3,'a@x');
+SELECT email, COUNT(*) AS n FROM u GROUP BY email HAVING COUNT(*) > 1;
+DELETE FROM u WHERE id NOT IN (SELECT MIN(id) FROM u GROUP BY email);
+SELECT * FROM u ORDER BY id;
+```
+# NULL logic | three-valued
+> Comparing with NULL gives unknown, not true.
+= `COALESCE` supplies a default.
+```run sql
+CREATE TABLE t(x INTEGER);
+INSERT INTO t VALUES (1),(NULL),(3);
+SELECT COUNT(*) AS all_rows, COUNT(x) AS non_null, AVG(x) AS avg_x FROM t;
+SELECT COUNT(*) AS not_one FROM t WHERE x <> 1;
+SELECT COALESCE(x, 0) AS x FROM t ORDER BY 1;
+```
+# CASE and conditional totals | pivot
+> Count different things in one pass.
+= Works on every database.
+```run sql
+CREATE TABLE o(status TEXT, amt INTEGER);
+INSERT INTO o VALUES ('paid',10),('paid',20),('open',5);
+SELECT SUM(CASE WHEN status = 'paid' THEN amt ELSE 0 END) AS paid,
+       SUM(CASE WHEN status = 'open' THEN amt ELSE 0 END) AS open
+FROM o;
+```
+# Recursive CTE | hierarchies
+> Walk a manager tree level by level.
+= Oracle omits the word RECURSIVE.
+```run sql
+CREATE TABLE e(id INTEGER, name TEXT, boss INTEGER);
+INSERT INTO e VALUES (1,'CEO',NULL),(2,'Lead',1),(3,'Dev',2);
+WITH RECURSIVE tree(id, name, lvl) AS (
+  SELECT id, name, 1 FROM e WHERE boss IS NULL
+  UNION ALL
+  SELECT e.id, e.name, t.lvl + 1 FROM e JOIN tree t ON e.boss = t.id
+)
+SELECT name, lvl FROM tree ORDER BY lvl;
+```
+# Self join | compare rows in one table
+> Alias the table twice.
+= Employees who earn more than their manager.
+```run sql
+CREATE TABLE e(id INTEGER, name TEXT, sal INTEGER, boss INTEGER);
+INSERT INTO e VALUES (1,'Mo',80,NULL),(2,'Li',90,1),(3,'Sam',60,1);
+SELECT w.name FROM e w JOIN e m ON m.id = w.boss WHERE w.sal > m.sal;
+```
+
+@ Oracle extras
+# Sequences, identity, views | objects
+> Sequences generate numbers; views name queries.
+= Sequence gaps are normal.
+```sql
+CREATE SEQUENCE order_seq START WITH 1 INCREMENT BY 50;
+SELECT order_seq.NEXTVAL FROM dual;
+CREATE VIEW active_emp AS SELECT id, name FROM employees WHERE active = 1;
+```
+# Collections and records | PL/SQL types
+> Records group fields; associative arrays map keys.
+= `%ROWTYPE` matches a row.
+```sql
+DECLARE
+  TYPE t_total IS TABLE OF NUMBER INDEX BY VARCHAR2(30);
+  totals t_total;
+  r employees%ROWTYPE;
+BEGIN
+  totals('IT') := 160;
+  SELECT * INTO r FROM employees WHERE id = 1;
+  DBMS_OUTPUT.PUT_LINE(totals('IT') || ' ' || r.name);
+END;
+```
+# Exceptions in PL/SQL | raise and log
+> Define your own and re-raise what you cannot handle.
+= `WHEN OTHERS` without `RAISE` hides bugs.
+```sql
+DECLARE
+  low_stock EXCEPTION;
+BEGIN
+  RAISE low_stock;
+EXCEPTION
+  WHEN low_stock THEN DBMS_OUTPUT.PUT_LINE('restock');
+  WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE(SQLERRM); RAISE;
+END;
+```
+# Query tuning checklist | slow query
+> Plan, indexes, statistics, then rewrite.
+= Leading wildcards and functions block index use.
+```sql
+EXPLAIN PLAN FOR SELECT * FROM orders WHERE customer_id = 42;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+```
+
+? WHERE vs HAVING? :: WHERE filters before grouping, HAVING after.
+? Primary vs unique key? :: One primary key, never null; several unique keys may allow nulls.
+? What is a phantom read? :: A repeated query sees new rows added by another transaction.
+? Correlated subquery? :: One that refers to the outer row and is logically run per row.
+
++++ database-architecture
+
+@ Design practice
+# Design an orders schema | worked example
+> Keep the price at the time of sale.
+= Copying it is history, not redundancy.
+```run sql
+CREATE TABLE product(id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL);
+CREATE TABLE orders(id INTEGER PRIMARY KEY, placed TEXT NOT NULL);
+CREATE TABLE line(order_id INTEGER REFERENCES orders(id), product_id INTEGER REFERENCES product(id),
+  qty INTEGER CHECK (qty > 0), unit_price INTEGER NOT NULL, PRIMARY KEY (order_id, product_id));
+INSERT INTO product VALUES (1,'pen',10);
+INSERT INTO orders VALUES (100,'2026-12-22');
+INSERT INTO line VALUES (100,1,3,10);
+UPDATE product SET price = 15;
+SELECT SUM(qty * unit_price) AS total FROM line WHERE order_id = 100;
+```
+# Index in the plan | prove it
+> The planner shows whether an index is used.
+= Always check the plan after adding one.
+```run sql
+CREATE TABLE u(id INTEGER PRIMARY KEY, email TEXT, city TEXT);
+EXPLAIN QUERY PLAN SELECT * FROM u WHERE email = 'a@x';
+CREATE INDEX ix_u_email ON u(email);
+EXPLAIN QUERY PLAN SELECT * FROM u WHERE email = 'a@x';
+```
+# Keys | natural or surrogate
+> Natural keys carry meaning and may change; surrogates are stable.
+= UUIDv7 keeps insert locality.
+```sql
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+email VARCHAR(200) NOT NULL UNIQUE
+```
+# Soft delete, audit, history | keep the past
+> Flag rows or keep a history table.
+= Soft delete complicates unique constraints.
+```sql
+ALTER TABLE users ADD deleted_at TIMESTAMP;
+CREATE TABLE users_history (user_id BIGINT, changed_at TIMESTAMP, old_value JSON);
+```
+# Multi-tenancy | isolate customers
+> Database, schema or tenant column.
+= More sharing is cheaper and riskier.
+```sql
+CREATE POLICY tenant_only ON orders
+  USING (tenant_id = current_setting('app.tenant')::bigint);
+```
+
+@ Operations
+# Deadlocks | cycle of locks
+> The database aborts one transaction; retry it.
+= Lock rows in a consistent order.
+```text
+T1 locks A then wants B;  T2 locks B then wants A
+```
+# Indexing types | beyond B-tree
+> Hash, bitmap, inverted, spatial and vector.
+= Partial and covering indexes save work.
+```sql
+CREATE INDEX ix_open ON orders (created) WHERE status = 'OPEN';
+CREATE INDEX ix_cover ON orders (customer_id) INCLUDE (total);
+```
+# Data pipelines | move data
+> ETL transforms before loading, ELT after; CDC streams changes.
+= Make loads repeatable.
+```text
+OLTP -> CDC -> stream -> warehouse -> dashboards
+```
+# Security | protect data
+> Least privilege, encryption at rest and in transit, auditing.
+= The application user should not own the schema.
+```sql
+CREATE ROLE app_rw;
+GRANT SELECT, INSERT, UPDATE ON orders TO app_rw;
+```
+# Capacity planning | size it
+> Rows times row size plus indexes and growth.
+= Test restore time as data grows.
+```text
+1M rows/day x 500 B = 0.5 GB/day, about 180 GB/year before indexes
+```
+
+? Denormalisation when? :: When a measured read path is too slow and you can keep copies consistent.
+? What is a covering index? :: One holding every column the query needs.
+? Hot partition? :: One partition receiving most traffic because of a poor key.
+? Strong consistency across shards? :: Needs distributed transactions; better to keep related data on one shard.

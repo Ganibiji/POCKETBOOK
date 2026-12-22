@@ -1,0 +1,667 @@
+=== spring-boot | Spring Boot | Backend | java | IoC, auto-configuration, REST APIs, configuration, transactions, testing and Actuator.
+* Constructor injection :: Final fields, easy tests.
+* Thin controllers :: Logic lives in services.
+* DTOs :: Do not expose entities.
+* Externalise config :: Profiles and environment variables.
+* Actuator :: Health and metrics from day one.
+
+@ Core
+# IoC and beans | the container
+> Spring creates objects and wires their dependencies.
+= Singleton is the default scope, so keep beans stateless.
+```
+@Service
+class OrderService {
+    private final OrderRepository repo;
+    OrderService(OrderRepository repo) { this.repo = repo; }
+}
+@Configuration
+class AppConfig {
+    @Bean Clock clock() { return Clock.systemUTC(); }
+}
+```
+# Auto-configuration | sensible defaults
+> Starters bring libraries; conditions configure beans unless you define your own.
+= Run with `--debug` to see why something was configured.
+```
+@SpringBootApplication   // config + auto-config + component scan
+public class App {
+    public static void main(String[] args) {
+        SpringApplication.run(App.class, args);
+    }
+}
+```
+# Configuration and profiles | per environment
+> Properties come from files, environment variables and arguments; later sources override.
+= Bind groups with `@ConfigurationProperties`.
+```yaml
+spring:
+  datasource:
+    url: ${DB_URL}
+    password: ${DB_PASSWORD}
+app:
+  mail:
+    from: no-reply@example.com
+---
+spring:
+  config.activate.on-profile: dev
+logging.level.root: debug
+```
+
+@ REST APIs
+# Controller | HTTP to Java
+> `@RestController` maps requests and serialises return values.
+= Return 201 with a location for created resources.
+```
+@RestController
+@RequestMapping("/api/users")
+class UserController {
+    private final UserService service;
+    UserController(UserService service) { this.service = service; }
+
+    @GetMapping("/{id}")
+    UserDto get(@PathVariable Long id) { return service.get(id); }
+
+    @PostMapping
+    ResponseEntity<UserDto> create(@Valid @RequestBody CreateUser body) {
+        UserDto u = service.create(body);
+        return ResponseEntity.created(URI.create("/api/users/" + u.id())).body(u);
+    }
+}
+```
+# Validation and errors | one consistent shape
+> Validate at the boundary and map exceptions centrally.
+= `ProblemDetail` is the standard error body.
+```
+record CreateUser(@NotBlank String name, @Email String email) {}
+
+@RestControllerAdvice
+class Errors {
+    @ExceptionHandler(NotFoundException.class)
+    ProblemDetail notFound(NotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+}
+```
+# Calling other services | RestClient
+> Set timeouts and handle error statuses.
+= Never call a remote service without a timeout.
+```
+RestClient client = RestClient.builder().baseUrl("https://api.example.com").build();
+Price p = client.get().uri("/price/{sku}", sku)
+    .retrieve()
+    .body(Price.class);
+```
+
+@ Data and transactions
+# Repositories | Spring Data
+> Declare an interface; the implementation is generated.
+= Page large results.
+```
+interface UserRepository extends JpaRepository<User, Long> {
+    Optional<User> findByEmail(String email);
+    Page<User> findByActiveTrue(Pageable page);
+}
+```
+# @Transactional | all or nothing
+> A proxy opens and commits a transaction around the method.
+= Rolls back on runtime exceptions; use `rollbackFor` for checked ones.
+! A call from the same class bypasses the proxy.
+```
+@Transactional
+public void transfer(long from, long to, BigDecimal amount) {
+    accounts.debit(from, amount);
+    accounts.credit(to, amount);
+}
+```
+# AOP | cross-cutting concerns
+> Advice runs around matched methods: logging, metrics, security.
+= Transactions and caching are built on it.
+```
+@Aspect @Component
+class Timing {
+    @Around("@annotation(Timed)")
+    Object time(ProceedingJoinPoint p) throws Throwable {
+        long t = System.nanoTime();
+        try { return p.proceed(); }
+        finally { log.info("{} {}ns", p.getSignature(), System.nanoTime() - t); }
+    }
+}
+```
+
+@ Testing and operations
+# Test slices | fast focused tests
+> Unit test services without Spring; use slices for web and JPA.
+= `@MockitoBean` replaces a bean in the context.
+```
+@WebMvcTest(UserController.class)
+class UserControllerTest {
+    @Autowired MockMvc mvc;
+    @MockitoBean UserService service;
+
+    @Test void getsUser() throws Exception {
+        when(service.get(1L)).thenReturn(new UserDto(1L, "A"));
+        mvc.perform(get("/api/users/1")).andExpect(status().isOk());
+    }
+}
+```
+# Actuator | production insight
+> Endpoints for health, metrics and info.
+= Expose only what you need and protect it.
+```yaml
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+server.shutdown: graceful
+```
+# Caching and scheduling | common features
+> Enable, then annotate.
+= Decide how entries expire before caching.
+```
+@Cacheable("products")
+public Product find(String sku) { return repo.findBySku(sku); }
+@CacheEvict(value = "products", key = "#p.sku")
+public void update(Product p) { repo.save(p); }
+@Scheduled(cron = "0 0 2 * * *")
+void nightly() {}
+```
+
+? @Component vs @Bean? :: @Component marks your own class for scanning; @Bean registers the object a method returns.
+? How to resolve two beans of one type? :: @Primary or @Qualifier.
+? @Controller vs @RestController? :: RestController adds @ResponseBody, so results are data, not view names.
+? Bean lifecycle? :: Instantiate, inject, @PostConstruct, in use, @PreDestroy.
+? Why is my @Transactional ignored? :: Self-invocation, non-overridable method or a swallowed exception.
+
+=== spring-security | Spring Security | Backend | java | Filter chain, authentication, authorisation, JWT, OAuth 2.0 and common attacks.
+* Deny by default :: End with `anyRequest().authenticated()`.
+* Hash passwords :: BCrypt or Argon2, never plain.
+* 401 vs 403 :: Who are you, versus not allowed.
+* Short tokens :: Plus refresh and revocation.
+* Check ownership :: Roles are not enough.
+
+@ Architecture
+# Filter chain | where security happens
+> Requests pass through servlet filters before reaching controllers.
+= `FilterChainProxy` picks the first matching chain.
+```
+@Bean
+SecurityFilterChain api(HttpSecurity http) throws Exception {
+    return http
+        .authorizeHttpRequests(a -> a
+            .requestMatchers("/public/**", "/login").permitAll()
+            .requestMatchers("/admin/**").hasRole("ADMIN")
+            .anyRequest().authenticated())
+        .formLogin(Customizer.withDefaults())
+        .build();
+}
+```
+# Authentication flow | verify identity
+> A filter builds an Authentication, the manager asks a provider, the result goes into the SecurityContext.
+= Read the user with `@AuthenticationPrincipal`.
+```
+@GetMapping("/me")
+Profile me(@AuthenticationPrincipal UserDetails user) {
+    return service.profile(user.getUsername());
+}
+```
+# Users and passwords | UserDetailsService
+> Load the user; the encoder compares the hash.
+= The delegating encoder lets you change algorithms later.
+```
+@Bean
+PasswordEncoder encoder() { return PasswordEncoderFactories.createDelegatingPasswordEncoder(); }
+
+@Bean
+UserDetailsService users(UserRepository repo) {
+    return email -> repo.findByEmail(email)
+        .map(u -> User.withUsername(u.email()).password(u.hash()).roles(u.role()).build())
+        .orElseThrow(() -> new UsernameNotFoundException(email));
+}
+```
+
+@ Authorisation
+# Roles and authorities | what you may do
+> A role is an authority with the `ROLE_` prefix.
+= `hasRole("ADMIN")` equals `hasAuthority("ROLE_ADMIN")`.
+```
+.requestMatchers(HttpMethod.DELETE, "/orders/**").hasAuthority("order:delete")
+.requestMatchers("/reports/**").hasAnyRole("ADMIN", "ANALYST")
+```
+# Method security | check near the data
+> Annotations guard service methods.
+= Needs `@EnableMethodSecurity`.
+```
+@PreAuthorize("hasRole('ADMIN') or #userId == authentication.name")
+public Account account(String userId) { return repo.byUser(userId); }
+
+@PostAuthorize("returnObject.owner == authentication.name")
+public Document load(long id) { return docs.get(id); }
+```
+
+@ Tokens and OAuth
+# JWT resource server | stateless APIs
+> The client sends a signed token; the server checks signature, expiry, issuer and audience.
+= A JWT is signed, not encrypted: put no secrets in it.
+```
+http.csrf(c -> c.disable())
+    .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+    .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
+```
+# OAuth 2.0 and OIDC | delegated access and login
+> OAuth grants access; OpenID Connect adds identity with an ID token.
+= Use Authorization Code with PKCE; machines use client credentials.
+```yaml
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://issuer.example.com
+```
+
+@ Web attacks
+# CSRF | forged requests
+> A browser sends cookies automatically, so require a token for state changes.
+= Disable only for APIs that use headers, not cookies.
+```
+http.csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
+```
+# CORS | which origins may read
+> A browser rule, not authentication.
+= List exact origins when credentials are allowed.
+```
+@Bean
+CorsConfigurationSource cors() {
+    var c = new CorsConfiguration();
+    c.setAllowedOrigins(List.of("https://app.example.com"));
+    c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+    c.setAllowCredentials(true);
+    var src = new UrlBasedCorsConfigurationSource();
+    src.registerCorsConfiguration("/**", c);
+    return src;
+}
+```
+
+? Authentication vs authorisation? :: Proving who you are versus deciding what you may do.
+? Session vs JWT? :: Sessions are easy to revoke and keep state on the server; JWTs scale without state but are hard to revoke.
+? Where to store tokens in a browser? :: Prefer HttpOnly cookies or a backend-for-frontend; localStorage is readable by injected scripts.
+? What does SecurityContextHolder hold? :: The current Authentication, by default per thread.
+
+=== hibernate-jpa | Hibernate and JPA | Backend | java | Entities, relationships, the persistence context, fetching, queries and locking.
+* LAZY :: Make every association lazy, fetch on demand.
+* N+1 :: Log SQL and count queries.
+* Owning side :: The side with the foreign key saves the link.
+* Short transactions :: No remote calls inside.
+* Migrations :: Never `ddl-auto=update` in production.
+
+@ Mapping
+# Entity | class to table
+> An entity has an identity and a no-args constructor.
+= Sequences allow batching; identity columns do not.
+```
+@Entity
+@Table(name = "users")
+public class User {
+    @Id @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    private Long id;
+    @Column(nullable = false, unique = true)
+    private String email;
+    @Enumerated(EnumType.STRING)
+    private Status status;
+    protected User() {}
+}
+```
+# Relationships | one and many
+> `mappedBy` marks the inverse side.
+= Keep both sides in sync with a helper method.
+! `@ManyToOne` and `@OneToOne` are eager unless you say LAZY.
+```
+@Entity class Order {
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Item> items = new ArrayList<>();
+    void add(Item i) { items.add(i); i.order = this; }
+}
+@Entity class Item {
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Order order;
+}
+```
+
+@ Persistence context
+# Entity states | the lifecycle
+> Transient, managed, detached, removed.
+= Managed entities are tracked and saved automatically.
+```
+User u = new User("a@x.com");  // transient
+em.persist(u);                  // managed
+em.detach(u);                   // detached
+u = em.merge(u);                // managed copy
+em.remove(u);                   // removed
+```
+# Dirty checking and flush | automatic updates
+> Changes to managed objects become SQL at flush time.
+= The first-level cache returns the same instance within one context.
+```
+@Transactional
+public void rename(long id, String name) {
+    User u = em.find(User.class, id);
+    u.setName(name);   // no save() needed
+}
+```
+
+@ Fetching and queries
+# N+1 problem | the classic bug
+> One query for the list, then one more per row.
+= Fix with join fetch, entity graph or batch size.
+```
+@Query("select distinct o from Order o join fetch o.items where o.userId = :uid")
+List<Order> withItems(long uid);
+
+@EntityGraph(attributePaths = "items")
+List<Order> findByUserId(long uid);
+```
+# LazyInitializationException | context closed
+> A lazy association was touched after the transaction ended.
+= Fetch what you need inside the transaction and return a DTO.
+```
+record OrderView(Long id, BigDecimal total) {}
+
+@Query("select new com.app.OrderView(o.id, o.total) from Order o")
+List<OrderView> views();
+```
+# JPQL, Criteria, native | three ways
+> JPQL queries entities; Criteria builds dynamically; native SQL for database features.
+= Always use parameters.
+```
+em.createQuery("select u from User u where u.email = :e", User.class)
+  .setParameter("e", email)
+  .setFirstResult(0).setMaxResults(20)
+  .getResultList();
+```
+
+@ Concurrency and performance
+# Locking | protect updates
+> Optimistic uses a version column; pessimistic locks the row.
+= Retry on an optimistic lock failure.
+```
+@Version
+private long version;
+
+em.find(Account.class, id, LockModeType.PESSIMISTIC_WRITE);
+```
+# Batching and caching | fewer round trips
+> Batch inserts; second-level cache for rarely changing data.
+= Flush and clear in large loops.
+```
+# application.properties
+spring.jpa.properties.hibernate.jdbc.batch_size=50
+spring.jpa.properties.hibernate.order_inserts=true
+spring.jpa.open-in-view=false
+```
+
+? JPA vs Hibernate? :: JPA is the specification; Hibernate implements it and adds features.
+? persist vs merge? :: persist makes the given object managed; merge copies state onto a managed instance and returns it.
+? equals and hashCode for entities? :: Use a stable business key, not a generated id that changes on save.
+? getReference vs find? :: getReference returns a proxy without a query; find loads now.
+
+=== sql-plsql | SQL and PL/SQL | Data | sql | Queries, joins, aggregation, window functions, indexes, transactions and Oracle PL/SQL.
+* Order :: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.
+* NULL :: Use `IS NULL`, never `= NULL`.
+* EXPLAIN :: Read the plan before adding indexes.
+* Bind variables :: Speed and injection safety.
+* Set-based :: One statement beats a row loop.
+
+@ Querying
+# SELECT and filter | the basics
+> Choose columns, filter rows, sort, limit.
+= List columns instead of `*`.
+```sql
+SELECT id, name, salary
+FROM employees
+WHERE dept_id = 10 AND salary BETWEEN 30000 AND 60000
+ORDER BY salary DESC
+FETCH FIRST 10 ROWS ONLY;
+```
+# Joins | combine tables
+> INNER keeps matches; LEFT keeps all left rows; FULL keeps both.
+= A filter on the right table in WHERE turns LEFT into INNER; put it in ON.
+```sql
+SELECT d.name, e.name
+FROM departments d
+LEFT JOIN employees e ON e.dept_id = d.id AND e.active = 1;
+```
+# Group and aggregate | summaries
+> WHERE filters rows, HAVING filters groups.
+= `COUNT(*)` counts rows; `COUNT(col)` skips nulls.
+```sql
+SELECT dept_id, COUNT(*) AS people, AVG(salary) AS avg_sal
+FROM employees
+GROUP BY dept_id
+HAVING COUNT(*) > 5;
+```
+# Subqueries and CTEs | name a step
+> `WITH` makes long queries readable; `EXISTS` tests presence.
+= `NOT IN` with a null in the list returns nothing; use `NOT EXISTS`.
+```sql
+WITH totals AS (
+  SELECT customer_id, SUM(amount) AS total FROM orders GROUP BY customer_id
+)
+SELECT c.name, t.total
+FROM customers c JOIN totals t ON t.customer_id = c.id
+WHERE NOT EXISTS (SELECT 1 FROM blocked b WHERE b.customer_id = c.id);
+```
+
+@ Advanced SQL
+# Window functions | rank without collapsing rows
+> Calculate over a partition while keeping each row.
+= ROW_NUMBER unique, RANK leaves gaps, DENSE_RANK does not.
+```sql
+SELECT name, dept_id, salary,
+       DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk,
+       SUM(salary) OVER (PARTITION BY dept_id ORDER BY hired) AS running
+FROM employees;
+```
+# Indexes | faster reads
+> A B-tree finds rows without scanning; it costs writes and space.
+= Composite index order matters: leading column first.
+! A function on the column usually disables the plain index.
+```sql
+CREATE INDEX ix_emp_dept_hired ON employees (dept_id, hired);
+-- uses the index
+SELECT * FROM employees WHERE dept_id = 10 AND hired >= DATE '2026-01-01';
+CREATE INDEX ix_emp_email ON employees (LOWER(email));
+```
+# Transactions | ACID
+> Atomic, consistent, isolated, durable.
+= Isolation: read uncommitted, read committed, repeatable read, serializable.
+```sql
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;
+-- or ROLLBACK;
+```
+# Constraints and upsert | keep data valid
+> Let the database enforce rules.
+= `MERGE` inserts or updates in one statement.
+```sql
+CREATE TABLE users (
+  id NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email VARCHAR2(200) NOT NULL UNIQUE,
+  age NUMBER CHECK (age >= 18),
+  dept_id NUMBER REFERENCES departments(id)
+);
+```
+
+@ PL/SQL
+# Block structure | declare, run, handle
+> Anonymous blocks and stored units share one shape.
+= `%TYPE` follows the column type.
+```sql
+DECLARE
+  v_name employees.name%TYPE;
+BEGIN
+  SELECT name INTO v_name FROM employees WHERE id = 1;
+  DBMS_OUTPUT.PUT_LINE(v_name);
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE('none');
+  WHEN TOO_MANY_ROWS THEN RAISE;
+END;
+```
+# Procedures, functions, packages | reuse
+> Procedures do; functions return; packages group them.
+= Let the caller decide when to commit.
+```sql
+CREATE OR REPLACE PROCEDURE raise_salary(p_id IN NUMBER, p_pct IN NUMBER) IS
+BEGIN
+  UPDATE employees SET salary = salary * (1 + p_pct / 100) WHERE id = p_id;
+  IF SQL%ROWCOUNT = 0 THEN
+    RAISE_APPLICATION_ERROR(-20001, 'No such employee');
+  END IF;
+END;
+```
+# Cursors and bulk | process many rows
+> BULK COLLECT and FORALL cut switches between SQL and PL/SQL.
+= Use `LIMIT` to bound memory.
+```sql
+DECLARE
+  CURSOR c IS SELECT id FROM employees;
+  TYPE t_ids IS TABLE OF employees.id%TYPE;
+  ids t_ids;
+BEGIN
+  OPEN c;
+  LOOP
+    FETCH c BULK COLLECT INTO ids LIMIT 500;
+    EXIT WHEN ids.COUNT = 0;
+    FORALL i IN 1 .. ids.COUNT
+      UPDATE employees SET checked = 1 WHERE id = ids(i);
+  END LOOP;
+  CLOSE c;
+END;
+```
+# Triggers | run on change
+> Fire before or after DML.
+= Keep them small; hidden logic surprises people.
+```sql
+CREATE OR REPLACE TRIGGER trg_emp_upd
+BEFORE UPDATE ON employees FOR EACH ROW
+BEGIN
+  :NEW.updated_at := SYSTIMESTAMP;
+END;
+```
+
+? DELETE vs TRUNCATE vs DROP? :: DELETE removes chosen rows and can roll back; TRUNCATE empties fast as DDL; DROP removes the table.
+? UNION vs UNION ALL? :: UNION removes duplicates and costs more.
+? Second highest salary? :: Use DENSE_RANK() OVER (ORDER BY salary DESC) and keep rank 2.
+? View vs materialised view? :: A view runs its query each time; a materialised view stores the result and must be refreshed.
+? Clustered index? :: The table rows are stored in index order, as in an Oracle index-organised table.
+
+=== database-architecture | Database Architecture | Data | sql | Modelling, normalisation, storage, replication, sharding, caching and choosing a database.
+* Model access :: Design for the queries you run.
+* Normalise first :: Denormalise with a reason.
+* Restore test :: A backup is real only after a restore.
+* Replica lag :: Reads may be stale.
+* Shard last :: Index, scale up and cache first.
+
+@ Modelling
+# Entities and keys | ER model
+> Entities, attributes, relationships; many-to-many needs a junction table.
+= Surrogate keys are stable; still enforce natural uniqueness.
+```sql
+CREATE TABLE enrolment (
+  student_id BIGINT REFERENCES student(id),
+  course_id  BIGINT REFERENCES course(id),
+  joined_on  DATE NOT NULL,
+  PRIMARY KEY (student_id, course_id)
+);
+```
+# Normal forms | remove redundancy
+> 1NF atomic values, 2NF no partial key dependency, 3NF no transitive dependency.
+= "The key, the whole key, and nothing but the key."
+```text
+orders(id, customer_id, customer_city)      -- city depends on customer
+=> orders(id, customer_id)
+   customers(id, city)
+```
+# Warehouse modelling | facts and dimensions
+> OLTP serves transactions; OLAP serves analysis with star schemas.
+= Columnar storage suits large aggregates.
+```text
+fact_sales(date_key, product_key, store_key, qty, amount)
+dim_date(date_key, day, month, year)
+dim_product(product_key, name, category)
+```
+
+@ Internals
+# Storage engines | B-tree and LSM
+> B-trees favour reads and updates in place; LSM trees favour heavy writes.
+= LSM compacts in the background.
+```text
+B-tree : root -> branch -> leaf pages        (PostgreSQL, Oracle, InnoDB)
+LSM    : memtable -> sorted files -> compact (Cassandra, RocksDB)
+```
+# WAL and recovery | durability
+> Changes are logged before data pages, so a crash can be replayed.
+= The same log drives replication and change data capture.
+```text
+1. write change to log  2. commit = log flushed
+3. pages written later  4. crash => replay log
+```
+# MVCC | readers do not block writers
+> Each transaction sees a snapshot; old row versions are kept.
+= Long transactions stop old versions being cleaned up.
+```sql
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SELECT balance FROM accounts WHERE id = 1;  -- same answer for the whole transaction
+```
+
+@ Scaling
+# Replication | copies
+> A primary takes writes, replicas serve reads and failover.
+= Synchronous is safer and slower; asynchronous can lose recent writes.
+```text
+app --writes--> primary --log--> replica 1, replica 2
+app --reads---> replicas      (read your own writes from primary)
+```
+# Partitioning and sharding | split data
+> Partitioning splits within one server; sharding across servers.
+= Pick a key with even spread that most queries include.
+```sql
+CREATE TABLE events (id BIGINT, at TIMESTAMP) PARTITION BY RANGE (at);
+-- shard = hash(tenant_id) % N, or consistent hashing to move less data
+```
+# Caching | cache-aside
+> Read the cache, on miss read the database and fill it.
+= Invalidate on write and set a TTL.
+```text
+value = cache.get(k)
+if value is null:
+    value = db.read(k)
+    cache.set(k, value, ttl=300)
+on update: db.write(k); cache.delete(k)
+```
+
+@ Choosing and running
+# SQL vs NoSQL | match the shape
+> Relational for integrity and joins; document, key-value, wide-column, graph and vector for special access.
+= Using several stores means keeping them consistent.
+```text
+orders, money      -> relational
+sessions, counters -> key-value
+catalogue          -> document
+huge time series   -> wide-column / time-series
+similarity search  -> vector index
+```
+# Backup and migration | change safely
+> Take backups, keep point-in-time recovery, version the schema.
+= Expand, migrate, contract for zero downtime.
+```text
+1. add new nullable column
+2. write both, backfill in batches
+3. switch reads
+4. drop old column in a later release
+```
+
+? CAP theorem? :: During a network partition a system must choose consistency or availability.
+? What is a connection pool? :: Reused connections; size it to what the database can run, not to the request count.
+? Optimistic vs pessimistic locking? :: Check a version at write time versus lock before reading.
+? RPO and RTO? :: How much data you may lose, and how long recovery may take.

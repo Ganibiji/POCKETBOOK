@@ -1,0 +1,372 @@
++++ java
+
+@ Language basics in depth
+# Primitives and wrappers | autoboxing
+> Primitives hold values; wrappers are objects that may be null.
+= Compare wrappers with `equals`; small values are cached, large ones are not.
+! Unboxing null throws NullPointerException.
+```run java
+public class Main {
+    public static void main(String[] args) {
+        Integer a = 127, b = 127, c = 128, d = 128;
+        System.out.println((a == b) + " " + (c == d) + " " + c.equals(d));
+        System.out.println(Integer.MAX_VALUE + 1);
+        System.out.println((long) Integer.MAX_VALUE + 1);
+    }
+}
+```
+# static, final, this, super | keywords
+> `static` belongs to the class; instance members to each object.
+= Initialisation order: static, then fields, then constructor, parent first.
+```run java
+public class Main {
+    static class Base {
+        static { System.out.println("static Base"); }
+        Base() { System.out.println("Base()"); }
+    }
+    static class Child extends Base {
+        static { System.out.println("static Child"); }
+        Child() { super(); System.out.println("Child()"); }
+    }
+    public static void main(String[] args) { new Child(); }
+}
+```
+# Overload vs override | fields hide
+> Methods are dispatched by the object; fields and static methods by the declared type.
+= `@Override` catches typos.
+```run java
+public class Main {
+    static class A { String name = "A"; String hello() { return "A"; } }
+    static class B extends A { String name = "B"; @Override String hello() { return "B"; } }
+    static String pick(Object o) { return "Object"; }
+    static String pick(String s) { return "String"; }
+    public static void main(String[] args) {
+        A x = new B();
+        System.out.println(x.hello() + " " + x.name);
+        Object s = "text";
+        System.out.println(pick(s) + " " + pick("text"));
+    }
+}
+```
+# equals and hashCode | the contract
+> Equal objects must have equal hash codes.
+= Records generate both.
+```run java
+import java.util.*;
+
+public class Main {
+    static class Bad { int id = 1; public boolean equals(Object o) { return o instanceof Bad b && b.id == id; } }
+    record Good(int id) {}
+    public static void main(String[] args) {
+        var bad = new HashSet<Bad>(); bad.add(new Bad());
+        var good = new HashSet<Good>(); good.add(new Good(1));
+        System.out.println(bad.contains(new Bad()) + " " + good.contains(new Good(1)));
+    }
+}
+```
+# Immutable class | make it yourself
+> Final class, final fields, no setters, copy mutable inputs.
+= `List.copyOf` gives an unmodifiable copy.
+```run java
+import java.util.*;
+
+public class Main {
+    record Team(String name, List<String> members) {
+        Team { members = List.copyOf(members); }
+    }
+    public static void main(String[] args) {
+        var source = new ArrayList<>(List.of("A"));
+        var team = new Team("x", source);
+        source.add("B");
+        System.out.println(team.members());
+        try { team.members().add("C"); }
+        catch (UnsupportedOperationException e) { System.out.println("read only"); }
+    }
+}
+```
+# Enums | typed constants with behaviour
+> Enums can have fields, methods and per-constant code.
+= `EnumMap` and `EnumSet` are fast.
+```run java
+public class Main {
+    enum Op {
+        ADD("+") { int apply(int a, int b) { return a + b; } },
+        MUL("*") { int apply(int a, int b) { return a * b; } };
+        final String sign;
+        Op(String sign) { this.sign = sign; }
+        abstract int apply(int a, int b);
+    }
+    public static void main(String[] args) {
+        for (Op op : Op.values()) System.out.println("6 " + op.sign + " 7 = " + op.apply(6, 7));
+        System.out.println(Op.valueOf("ADD").ordinal());
+    }
+}
+```
+
+@ Strings, dates and files
+# String methods | the usual ones
+> Every method returns a new string.
+= `formatted` and text blocks make templates readable.
+```run java
+public class Main {
+    public static void main(String[] args) {
+        String s = "  Hello, World  ".strip();
+        System.out.println(s.length() + " " + s.indexOf('o') + " " + s.substring(7));
+        System.out.println(String.join("|", s.split(",\\s*")));
+        System.out.println(new StringBuilder(s).reverse());
+        System.out.println("%s is %d".formatted("age", 30));
+        System.out.println("ab".repeat(3));
+    }
+}
+```
+# java.time | dates done right
+> Immutable types: LocalDate, LocalDateTime, Instant, ZonedDateTime, Duration.
+= Store instants in UTC; convert for display.
+```run java
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+
+public class Main {
+    public static void main(String[] args) {
+        LocalDate d = LocalDate.of(2026, 12, 22);
+        System.out.println(d.plusDays(10) + " " + d.getDayOfWeek());
+        System.out.println(ChronoUnit.DAYS.between(d, LocalDate.of(2027, 1, 1)));
+        System.out.println(d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        System.out.println(Duration.ofMinutes(135).toHoursPart());
+    }
+}
+```
+# Files and IO | NIO.2
+> `Files` reads and writes; streams of lines must be closed.
+= Always state the charset when it is not UTF-8.
+```run java
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        Path p = Files.createTempFile("demo", ".txt");
+        Files.write(p, List.of("beta", "alpha"));
+        try (var lines = Files.lines(p)) {
+            lines.sorted().forEach(System.out::println);
+        }
+        Files.delete(p);
+    }
+}
+```
+
+@ Functional and streams in depth
+# Functional interfaces | lambdas need one
+> Function, Predicate, Consumer, Supplier, BinaryOperator.
+= A method reference is a shorter lambda.
+```run java
+import java.util.function.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Function<Integer, Integer> twice = x -> x * 2, inc = x -> x + 1;
+        Predicate<String> blank = String::isBlank;
+        Supplier<String> id = () -> "new";
+        BinaryOperator<Integer> max = BinaryOperator.maxBy(Integer::compare);
+        System.out.println(twice.andThen(inc).apply(5) + " " + twice.compose(inc).apply(5));
+        System.out.println(blank.negate().test("x") + " " + id.get() + " " + max.apply(3, 9));
+    }
+}
+```
+# Optional | maybe a value
+> Return it from methods; do not use it for fields or parameters.
+= Prefer `map` and `orElseGet` to `isPresent` plus `get`.
+```run java
+import java.util.*;
+
+public class Main {
+    static Optional<String> find(int id) { return id == 1 ? Optional.of("asha") : Optional.empty(); }
+    public static void main(String[] args) {
+        System.out.println(find(1).map(String::toUpperCase).orElse("none"));
+        System.out.println(find(2).map(String::toUpperCase).orElseGet(() -> "none"));
+    }
+}
+```
+# Collectors | group, partition, join
+> Downstream collectors shape each group.
+= `toMap` needs a merge function for duplicate keys.
+```run java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+    record Emp(String name, String dept, int pay) {}
+    public static void main(String[] args) {
+        var list = List.of(new Emp("A", "it", 90), new Emp("B", "hr", 60), new Emp("C", "it", 70));
+        var byDept = list.stream().collect(Collectors.groupingBy(Emp::dept, TreeMap::new, Collectors.summingInt(Emp::pay)));
+        System.out.println(byDept);
+        System.out.println(list.stream().collect(Collectors.partitioningBy(e -> e.pay() > 65, Collectors.counting())));
+        System.out.println(list.stream().map(Emp::name).collect(Collectors.joining(", ", "[", "]")));
+        System.out.println(list.stream().max(Comparator.comparingInt(Emp::pay)).get().name());
+    }
+}
+```
+# flatMap, reduce, range | more stream tools
+> Flatten nested data and fold to one value.
+= Use primitive streams to avoid boxing.
+```run java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var nested = List.of(List.of(1, 2), List.of(3), List.of(4, 5));
+        System.out.println(nested.stream().flatMap(List::stream).map(String::valueOf).collect(Collectors.joining(",")));
+        System.out.println(IntStream.rangeClosed(1, 5).reduce(1, (a, b) -> a * b));
+        System.out.println(IntStream.of(3, 1, 3, 2).distinct().sorted().boxed().toList());
+        System.out.println(Stream.iterate(1, x -> x * 2).limit(6).toList());
+    }
+}
+```
+
+@ Collections in depth
+# Sorting | comparators
+> Chain keys with `thenComparing`.
+= `Collections.sort` is stable.
+```run java
+import java.util.*;
+
+public class Main {
+    record P(String name, int age) {}
+    public static void main(String[] args) {
+        var list = new ArrayList<>(List.of(new P("b", 30), new P("a", 30), new P("c", 20)));
+        list.sort(Comparator.comparingInt(P::age).reversed().thenComparing(P::name));
+        list.forEach(p -> System.out.println(p.name() + " " + p.age()));
+    }
+}
+```
+# PriorityQueue and Deque | ordering structures
+> The queue gives the smallest first; the deque works at both ends.
+= Offer and poll are O(log n).
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var heap = new PriorityQueue<Integer>(Comparator.reverseOrder());
+        for (int x : new int[]{4, 9, 1, 7}) heap.offer(x);
+        System.out.println(heap.poll() + " " + heap.peek());
+        Deque<Integer> d = new ArrayDeque<>();
+        d.addFirst(1); d.addLast(2); d.addFirst(0);
+        System.out.println(d + " " + d.pollLast());
+    }
+}
+```
+# Map variants | order matters
+> HashMap has no order, LinkedHashMap keeps insertion, TreeMap sorts.
+= An access-ordered LinkedHashMap makes a small LRU cache.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var lru = new LinkedHashMap<Integer, String>(16, 0.75f, true) {
+            protected boolean removeEldestEntry(Map.Entry<Integer, String> e) { return size() > 2; }
+        };
+        lru.put(1, "a"); lru.put(2, "b"); lru.get(1); lru.put(3, "c");
+        System.out.println(lru.keySet());
+        var tree = new TreeMap<>(Map.of(10, "x", 30, "y", 20, "z"));
+        System.out.println(tree.firstKey() + " " + tree.floorKey(25) + " " + tree.headMap(30));
+    }
+}
+```
+# Fail-fast iteration | safe removal
+> Changing a list while iterating throws.
+= Use the iterator or `removeIf`.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var list = new ArrayList<>(List.of(1, 2, 3, 4));
+        try { for (Integer x : list) if (x == 1) list.remove(x); }
+        catch (ConcurrentModificationException e) { System.out.println("CME"); }
+        list.removeIf(x -> x % 2 == 0);
+        System.out.println(list);
+    }
+}
+```
+
+@ Concurrency in depth
+# CompletableFuture | async pipelines
+> Chain and combine without blocking between steps.
+= `thenCompose` flattens; `thenCombine` joins two.
+```run java
+import java.util.concurrent.CompletableFuture;
+
+public class Main {
+    public static void main(String[] args) {
+        var price = CompletableFuture.supplyAsync(() -> 100);
+        var tax = CompletableFuture.supplyAsync(() -> 18);
+        System.out.println(price.thenCombine(tax, Integer::sum)
+            .thenApply(t -> "total " + t).join());
+        System.out.println(CompletableFuture.<Integer>failedFuture(new RuntimeException("down"))
+            .exceptionally(e -> -1).join());
+    }
+}
+```
+# Race condition and fixes | count safely
+> Unprotected updates are lost.
+= Atomic, `synchronized` or a lock all fix it.
+```run java
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    static int locked = 0;
+    static synchronized void inc() { locked++; }
+    public static void main(String[] args) {
+        var atomic = new AtomicInteger();
+        try (var pool = Executors.newFixedThreadPool(8)) {
+            for (int i = 0; i < 10_000; i++) pool.submit(() -> { atomic.incrementAndGet(); inc(); });
+        }
+        System.out.println(atomic.get() + " " + locked);
+    }
+}
+```
+# Producer and consumer | BlockingQueue
+> The queue blocks when full or empty, so no manual wait and notify.
+= A sentinel value tells the consumer to stop.
+```run java
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        BlockingQueue<Integer> q = new ArrayBlockingQueue<>(2);
+        Thread consumer = new Thread(() -> {
+            try {
+                for (int x = q.take(); x != -1; x = q.take()) System.out.println("got " + x);
+            } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        });
+        consumer.start();
+        for (int i = 1; i <= 3; i++) q.put(i);
+        q.put(-1);
+        consumer.join();
+    }
+}
+```
+# Locks and coordination | beyond synchronized
+> ReentrantLock can time out; CountDownLatch and Semaphore coordinate.
+= Always unlock in `finally`.
+```
+if (lock.tryLock(1, TimeUnit.SECONDS)) {
+    try { update(); } finally { lock.unlock(); }
+}
+var latch = new CountDownLatch(3);    // latch.countDown(); latch.await();
+var permits = new Semaphore(10);      // permits.acquire(); permits.release();
+var rw = new ReentrantReadWriteLock(); // many readers or one writer
+```
+
+? Abstract class with no abstract methods? :: Allowed; it just cannot be instantiated.
+? Why can't generics use primitives? :: Type erasure replaces parameters with object references.
+? wait vs sleep? :: wait releases the monitor and needs to hold it; sleep keeps locks.
+? HashMap vs ConcurrentHashMap? :: The latter is thread safe with fine-grained locking and allows no nulls.
+? Checked exception in a lambda? :: Standard functional interfaces do not declare one, so catch or wrap it.
+? What is type inference with var? :: The compiler infers a local variable's static type; it is not dynamic typing.

@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java Pocket Book</title>
+<style>
+:root{
+  --bg:#f5f8ff;--page:#fff;--ink:#0f1b3d;--soft:#5b6785;--line:#dde5f5;--blue:#1262d6;--tint:#eaf1ff;
+  --code:#f8faff;--warn:#9a3f06;--kw:#b0176f;--str:#1d7a3a;--num:#c25e00;--top:60px;--side:262px;--a:#1262d6;
+}
+body[data-mode=dark]{
+  --bg:#0a0f1c;--page:#121a2b;--ink:#e6ecfa;--soft:#8e9ab8;--line:#25304a;--blue:#4f93ff;--tint:#19253f;
+  --code:#0c1220;--warn:#ffb066;--kw:#ff7ab2;--str:#8fdc9b;--num:#ffb86c;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--top) + 8px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+a{color:var(--blue);text-decoration:none}
+button,select,input{font:inherit;color:var(--ink)}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:var(--top);padding:8px 14px;background:var(--page);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;margin-right:12px;color:var(--ink);font-size:18px;font-weight:800;white-space:nowrap}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--blue);color:#fff}
+.search{flex:1;display:flex;align-items:center;gap:8px;min-width:200px;max-width:620px;margin-right:auto;padding:0 11px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--soft)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:11px;background:var(--page)}
+.tool{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--page);font-weight:600;white-space:nowrap}
+.tool:hover{border-color:var(--blue);color:var(--blue)}
+.tool[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.theme{display:flex;height:36px;padding:3px;gap:2px;border:1px solid var(--line);border-radius:9px}
+.theme button{display:grid;place-items:center;width:30px;border:0;border-radius:6px;background:none;color:var(--soft)}
+.theme button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+
+.mainnav{display:flex;gap:4px;max-width:100%;overflow-x:auto;margin-right:auto}
+.mainnav a{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.mainnav a:hover{background:var(--tint)}.mainnav a.active{background:var(--blue);color:#fff}
+.break{flex-basis:100%;height:0}
+
+/* sidebar */
+.side{position:fixed;z-index:15;top:var(--top);bottom:0;left:0;width:var(--side);overflow:auto;padding:12px 10px;background:var(--page);border-right:1px solid var(--line);scrollbar-width:thin}
+.sidehead{display:flex;align-items:center;gap:8px;padding:0 4px 8px;font-weight:700}
+.sidehead a{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--ink)}
+.sidehead button{display:grid;place-items:center;border:0;background:none;color:var(--blue)}
+.side ol{list-style:none;margin:0;padding:0}
+.side li a{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:9px;color:var(--ink)}
+.side li a:hover{background:var(--tint)}
+.side li a.on{background:var(--blue);color:#fff}
+.side .idx{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--a) 18%,var(--page));color:var(--a);font-weight:700;font-size:11px}
+.side .name{flex:1;line-height:1.25}
+.side .count{min-width:28px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;background:var(--page);color:var(--ink);text-align:center;font-weight:600;font-size:11px}
+body[data-mode=dark] .side .idx{color:color-mix(in srgb,var(--a) 50%,#fff)}
+main{margin-left:var(--side);padding:0 14px 40px}
+body.noside .side{display:none}
+body.noside main{margin-left:0}
+
+/* hero */
+.hero{position:relative;margin:0 -14px 4px;padding:16px 26px 6px;overflow:hidden;background:linear-gradient(180deg,var(--tint),transparent)}
+.hero .art{position:absolute;right:24px;top:6px;width:330px;height:118px;stroke:none;fill:initial}
+.hero h1{display:flex;align-items:center;gap:14px;margin:0;font-size:30px;line-height:1.2}
+.hero h1 .logo{width:42px;height:42px}
+.hero h1 .logo svg{width:24px;height:24px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{max-width:calc(100% - 350px);margin:4px 0 0 56px;font-size:14px}
+.chip{display:inline-block;padding:0 9px;border-radius:6px;font-weight:700;font-size:12px}
+.chip.blue{background:var(--blue);color:#fff}
+.chip.green{border:1px solid #9ed5ae;background:color-mix(in srgb,#22a04a 12%,var(--page));color:var(--str)}
+.title{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font-size:17px}
+.title svg{width:21px;height:21px;color:var(--blue)}
+
+/* pattern tiles */
+.patterns{display:grid;grid-template-columns:repeat(20,1fr);gap:10px}
+.pat{grid-column:span 4;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--a) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--a) 5%,var(--page))}
+.pat:nth-child(n+6){grid-column:span 5}
+.pathead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.pathead .tile{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--a) 16%,var(--page));color:var(--a)}
+.pathead .tile svg{width:22px;height:22px}
+.pat h4{margin:0;font-size:14px}
+.pat p{margin:0;font-size:11.5px;color:var(--soft)}
+.pat pre{white-space:pre-wrap;font-size:11.5px}
+
+/* code */
+pre{margin:0;padding:7px 9px;overflow:auto;border-radius:8px;background:var(--code);font:11.5px/1.45 Consolas,ui-monospace,monospace;tab-size:4;scrollbar-width:thin}
+code{font-family:Consolas,ui-monospace,monospace}
+pre i{font-style:normal}pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .c{color:var(--soft)}pre .n{color:var(--num)}
+pre.ln{counter-reset:ln}
+pre.ln span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;margin-right:1.1em;text-align:right;color:var(--soft);opacity:.65;user-select:none}
+
+/* chapters and cards */
+h2{display:flex;align-items:center;gap:10px;margin:20px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line);position:relative;font-size:18px}
+h2::after{content:"";position:absolute;left:0;bottom:-2px;width:44px;height:3px;border-radius:3px;background:var(--a)}
+h2 svg{width:22px;height:22px;color:var(--a)}
+.shared{margin-bottom:10px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--page)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
+.card{min-width:0;padding:9px;border:1px solid var(--line);border-radius:13px;background:var(--page);box-shadow:0 4px 14px -10px rgba(16,40,100,.35);transition:box-shadow .15s,border-color .15s}
+.card:hover{border-color:var(--a);box-shadow:0 12px 26px -16px var(--a)}
+.card header{display:flex;align-items:center;gap:6px}
+.no{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:var(--a);color:#fff;font-weight:800}
+h3{flex:1;min-width:0;margin:0;font-size:12.5px;line-height:1.25}
+h3 small{display:block;color:var(--soft);font-weight:400;font-size:11.5px;overflow-wrap:anywhere}
+.ib{display:grid;place-items:center;flex:none;width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--blue)}
+.ib:hover{background:var(--tint)}
+.mark[aria-pressed=true] svg{fill:currentColor}
+.got{display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--soft);font-weight:700;font-size:11.5px;white-space:nowrap}
+.got svg{width:14px;height:14px;stroke-width:3}
+.got:hover{border-color:#4bb46b}
+.got[aria-pressed=true]{border-color:#9ed5ae;background:color-mix(in srgb,#22a04a 14%,var(--page));color:var(--str)}
+.card.done .no{background:#1f9d50}
+.lc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.lc a{padding:0 8px;border:1px solid #e09a12;border-radius:999px;background:color-mix(in srgb,#ffa116 14%,var(--page));color:var(--ink);font:600 11px/1.6 system-ui,"Segoe UI",sans-serif}
+.lc a:hover{background:#ffa116;color:#000}
+.hook{display:flex;gap:8px;align-items:flex-start;margin:7px 0 6px;padding:6px 8px;border-radius:8px;background:var(--tint);font-weight:500}
+.hook svg{color:#e3a008}
+.keyline{margin:0 0 4px;padding:0 2px;font-size:12px}
+.keyline code{color:var(--blue);font-weight:700}
+.warn{margin:0 0 6px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,#f59e0b 15%,var(--page));color:var(--warn);font-size:12px}
+.big{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px;font-size:11px;color:var(--soft)}
+.big span{padding:0 8px;border:1px solid var(--line);border-radius:999px}
+.big b{color:var(--ink)}
+.code{position:relative}
+.card pre{max-height:200px;border:1px solid var(--line)}
+body.tall .card pre{max-height:none}
+.copy{position:absolute;z-index:1;right:12px;top:5px;background:var(--code)}
+.mainbar{display:flex;align-items:flex-start;gap:4px;margin-top:6px;padding:0 3px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
+.mainbar details{flex:1;min-width:0}
+.mainbar summary{padding:5px 9px;font-weight:600}
+.mainbar summary::marker{color:var(--blue)}
+.mainbar pre{margin:0 0 4px 4px}
+.reveal{display:none;width:100%;margin-top:9px;padding:6px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700}
+body.recall .card:not(.open) .secret{display:none}
+body.recall .card:not(.open) .reveal{display:block}
+body.nocode .card:not(.open) .code{display:none}
+#none{padding:30px;text-align:center;color:var(--soft)}
+.up{position:fixed;z-index:10;right:18px;bottom:18px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 8px 20px -8px var(--blue)}
+
+/* full code viewer */
+dialog{width:min(1100px,94vw);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--page);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(5,12,30,.6)}
+.vhead button[hidden]{display:none}
+.vhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vhead h3{font-size:14px;min-width:200px}
+.vtabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
+.vtabs button{padding:6px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:700;font-size:14px}
+.vtabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden],#vq[hidden]{display:none}
+#vcode{flex:1;min-height:0;margin:8px 10px 10px;font-size:14px;line-height:1.55}
+#vq{display:block;overflow:auto;padding:12px 18px 18px;font-size:15px;line-height:1.55}
+#vq .lc{margin:0 0 8px}
+.stmt{margin:0 0 12px;font-size:17px;font-weight:600}
+#vq h4{margin:14px 0 6px;font-size:14px;color:var(--blue)}
+#vq dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:10px 14px;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;background:var(--tint)}
+#vq dt{font-weight:700}
+#vq dd{margin:0;font-family:Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+.figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--code)}
+.figs figure{margin:0;max-width:100%;overflow-x:auto}
+.figs figcaption{margin-top:4px;font-size:12px;color:var(--soft)}
+svg.dg{display:block;max-width:100%;height:auto;stroke:none;stroke-linecap:round;fill:var(--ink);font:600 14px Consolas,ui-monospace,monospace;text-anchor:middle}
+.dg .cell{fill:var(--page);stroke:var(--blue);stroke-width:2}
+.dg .hot{fill:color-mix(in srgb,#ffa116 45%,var(--page));stroke:#d98e04;stroke-width:2}
+.dg .wall{fill:var(--soft);stroke:var(--soft)}
+.dg .edge{fill:none;stroke:var(--soft);stroke-width:2}
+.dg .sm{fill:var(--soft);font-size:11px;font-weight:400}
+.hint{margin-top:14px}
+.hint summary{color:var(--blue);font-weight:700}
+
+/* Look: Flashcards */
+body[data-look=flash] .grid{align-items:stretch}
+body[data-look=flash] .card{display:flex;flex-direction:column;min-height:230px}
+body[data-look=flash] .secret{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+body[data-look=flash] .hook{justify-content:center;background:none;font-size:18px;line-height:1.4}
+body[data-look=flash] .hook svg,body[data-look=flash] .code{display:none}
+body[data-look=flash] .big{justify-content:center}
+body[data-look=flash] .card:not(.open) :is(.keyline,.warn,.big){visibility:hidden}
+body[data-look=flash] .reveal{display:block}
+body[data-look=flash].recall .card:not(.open) .secret{display:flex}
+body[data-look=flash].recall .card:not(.open) .hook{visibility:hidden}
+
+/* Look: List */
+body[data-look=list] .grid{grid-template-columns:1fr;gap:5px}
+body[data-look=list] .card{display:grid;grid-template-columns:minmax(290px,370px) 1fr;column-gap:10px;align-items:center;padding:5px 9px;border-left:4px solid var(--a)}
+body[data-look=list] .card header{grid-column:1}
+body[data-look=list] .card .lc{grid-column:1;margin:3px 0 0 38px}
+body[data-look=list] .secret{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:center}
+body[data-look=list] .hook{margin:0;padding:0;background:none}
+body[data-look=list] .keyline,body[data-look=list] .big{margin:0}
+body[data-look=list] :is(.code,.warn){display:none}
+body[data-look=list].recall .card:not(.open) .secret{display:none}
+body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
+
+@media (max-width:1400px){
+  .hero .art{display:none}.hero p{max-width:none}
+  .patterns{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .pat,.pat:nth-child(n+6){grid-column:auto}
+}
+@media (max-width:1000px){
+  .side{box-shadow:10px 0 30px rgba(0,0,0,.25)}
+  main{margin-left:0}
+  .brand span:last-child,kbd,.break{display:none}
+  body[data-look=list] .card,body[data-look=list] .secret{grid-template-columns:1fr}
+  body[data-look=list] .secret,body[data-look=list] .reveal{grid-column:1;grid-row:auto}
+}
+@media (max-width:600px){
+  :root{--top:0px}
+  .bar{position:static}
+  .side{top:0}
+  .hero p{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+@media print{
+  @page{size:A5;margin:9mm}
+  body,body[data-mode=dark]{--bg:#fff;--page:#fff;--ink:#000;--soft:#444;--line:#bbb;--tint:#f2f2f2;--code:#f7f7f7;--kw:#8a0f55;--str:#145a2a;--num:#8a4200;font-size:11px}
+  .bar,.mainnav,.side,.art,.up,dialog,.ib,.got,.lc,.reveal,.mainbar{display:none!important}
+  main{margin:0;padding:0}
+  .hero{margin:0;padding:0;background:none}.hero p{margin:4px 0;max-width:none}
+  .patterns{display:block}.pat{margin-bottom:5px;break-inside:avoid}
+  .grid{display:block}.card{margin-bottom:6px;box-shadow:none}
+  .card pre{max-height:none}pre{white-space:pre-wrap;font-size:9px}
+  .card header,.hook{break-after:avoid}
+  .chapter{break-before:page}
+  body .card .secret{display:block!important}
+}
+.mainbar{justify-content:flex-end;margin-top:2px;border:0;background:none}.mainbar details{display:none}.outp summary{margin:2px 0;font-weight:600;color:var(--blue)}body.nocode .card:not(.open) .outp,body[data-look=flash] .outp,body[data-look=list] .outp{display:none}</style>
+</head>
+<body data-look="studio" data-mode="light">
+<svg style="display:none">
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-2H3zM21 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-2h6z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+<header class="bar">
+<button type="button" class="tool" id="menu" aria-label="Show or hide chapters"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+<a class="brand" href="../index.html"><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>Java</span></a>
+<nav class="mainnav" aria-label="Main"><a href="../index.html">All subjects</a></nav>
+<span class="break"></span>
+<label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Search this pocket book..." aria-label="Search"><kbd>/</kbd></label>
+<div class="theme" role="group" aria-label="Colour theme">
+<button type="button" data-mode="light" aria-label="Light theme"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+<button type="button" data-mode="dark" aria-label="Dark theme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button></div>
+<select class="tool" id="look" aria-label="Card template"><option value="studio">Look: Studio</option><option value="flash">Look: Flashcards</option><option value="list">Look: List</option></select>
+<button type="button" class="tool" id="recall" aria-pressed="false">Recall mode</button>
+<button type="button" class="tool" id="nocode" aria-pressed="false">Hints only</button>
+<button type="button" class="tool" id="tall" aria-pressed="false">Full code</button>
+<button type="button" class="tool" onclick="print()">Print</button>
+<button type="button" class="tool" id="saved" aria-pressed="false" title="Show only bookmarks"><svg aria-hidden="true"><use href="#i-mark"/></svg><span id="savedN">0</span></button>
+<button type="button" class="tool" id="todo" aria-pressed="false" title="Hide the ones you know"><svg aria-hidden="true"><use href="#i-check"/></svg><span id="score"></span></button>
+</header>
+<nav class="side" aria-label="Chapters"><ol><li style="--a:#4f46e5"><a href="#ch1"><span class="idx">1</span><span class="name">OOP and language</span><span class="count">4</span></a></li><li style="--a:#0d9488"><a href="#ch2"><span class="idx">2</span><span class="name">Collections and streams</span><span class="count">4</span></a></li><li style="--a:#db2777"><a href="#ch3"><span class="idx">3</span><span class="name">Concurrency and JVM</span><span class="count">3</span></a></li><li style="--a:#ea580c"><a href="#ch4"><span class="idx">4</span><span class="name">Language basics in depth</span><span class="count">6</span></a></li><li style="--a:#7c3aed"><a href="#ch5"><span class="idx">5</span><span class="name">Strings, dates and files</span><span class="count">3</span></a></li><li style="--a:#0284c7"><a href="#ch6"><span class="idx">6</span><span class="name">Functional and streams in depth</span><span class="count">4</span></a></li><li style="--a:#16a34a"><a href="#ch7"><span class="idx">7</span><span class="name">Collections in depth</span><span class="count">4</span></a></li><li style="--a:#e11d48"><a href="#ch8"><span class="idx">8</span><span class="name">Concurrency in depth</span><span class="count">4</span></a></li><li style="--a:#b45309"><a href="#ch9"><span class="idx">9</span><span class="name">Interview quick-fire</span><span class="count">11</span></a></li></ol></nav>
+<main id="top">
+<div class="cover"><div class="hero"><h1><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>Java <em>Pocket Book</em></span></h1>
+<p>Core Java, collections, generics, streams, exceptions, concurrency and the JVM.</p></div>
+<div class="title">Remember these first</div><div class="patterns"><div class="pat" style="--a:#4f46e5"><h4>equals + hashCode</h4><p>Override both or neither.</p></div><div class="pat" style="--a:#0d9488"><h4>Interfaces</h4><p>Declare variables as <code>List</code>, create <code>ArrayList</code>.</p></div><div class="pat" style="--a:#db2777"><h4>Immutability</h4><p>Prefer records and <code>final</code> fields.</p></div><div class="pat" style="--a:#ea580c"><h4>try-with-resources</h4><p>Anything closable goes in it.</p></div><div class="pat" style="--a:#7c3aed"><h4>Executors</h4><p>Submit tasks; do not manage raw threads.</p></div></div></div>
+<section class="chapter" id="ch1" style="--a:#4f46e5"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>OOP and language</h2><div class="grid"><article class="card" data-key="OOP and language/Four pillars"><header><span class="no">1</span><h3>Four pillars<small>encapsulation, inheritance, polymorphism, abstraction</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Hide state, share behaviour, call one method and get the right implementation.</span></p><p class="keyline">Overriding is chosen at run time; overloading at compile time.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">interface</i> Shape { double area(); }</span>
+<span><i class="k">record</i> Circle(double r) <i class="k">implements</i> Shape {</span>
+<span>    <i class="k">public</i> double area() { <i class="k">return</i> Math.PI * r * r; }</span>
+<span>}</span>
+<span>Shape s = <i class="k">new</i> Circle(<i class="n">2</i>);</span>
+<span>s.area();   <i class="c">// runtime dispatch</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="OOP and language/Interface vs abstract class"><header><span class="no">2</span><h3>Interface vs abstract class<small>contract or shared base</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Interface: what a type can do (many allowed). Abstract class: shared state and code (one only).</span></p><p class="keyline">Interfaces can have <code>default</code> and <code>static</code> methods, but no instance fields.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">interface</i> Payable { BigDecimal pay(); <i class="k">default</i> String currency() { <i class="k">return</i> <i class="s">"INR"</i>; } }</span>
+<span></span>
+<span><i class="k">abstract</i> <i class="k">class</i> Employee {</span>
+<span>    <i class="k">protected</i> <i class="k">final</i> String name;</span>
+<span>    Employee(String name) { <i class="k">this</i>.name = name; }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="OOP and language/Records, sealed types, pattern matching"><header><span class="no">3</span><h3>Records, sealed types, pattern matching<small>modern Java</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Records carry data; sealed types close the hierarchy so <code>switch</code> can be exhaustive.</span></p><p class="keyline">No <code>default</code> is needed when all permitted types are covered.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>sealed <i class="k">interface</i> Result permits Ok, Fail {}</span>
+<span><i class="k">record</i> Ok(String value) <i class="k">implements</i> Result {}</span>
+<span><i class="k">record</i> Fail(String reason) <i class="k">implements</i> Result {}</span>
+<span></span>
+<span>String show(Result r) {</span>
+<span>    <i class="k">return</i> <i class="k">switch</i> (r) {</span>
+<span>        <i class="k">case</i> Ok(<i class="k">var</i> v) -&gt; <i class="s">"ok "</i> + v;</span>
+<span>        <i class="k">case</i> Fail(<i class="k">var</i> why) -&gt; <i class="s">"failed: "</i> + why;</span>
+<span>    };</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="OOP and language/String"><header><span class="no">4</span><h3>String<small>immutable and pooled</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Compare text with <code>equals</code>; <code>==</code> compares references.</span></p><p class="keyline">Build in loops with <code>StringBuilder</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>String a = <i class="s">"java"</i>, b = <i class="k">new</i> String(<i class="s">"java"</i>);</span>
+<span>a == b;        <i class="c">// false</i></span>
+<span>a.equals(b);   <i class="c">// true</i></span>
+<span><i class="k">var</i> sb = <i class="k">new</i> StringBuilder();</span>
+<span><i class="k">for</i> (String w : words) sb.append(w).append(<i class="s">' '</i>);</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch2" style="--a:#0d9488"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Collections and streams</h2><div class="grid"><article class="card" data-key="Collections and streams/Collections map"><header><span class="no">5</span><h3>Collections map<small>which one to use</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>ArrayList for access, HashMap for lookup, TreeMap for sorted, ArrayDeque for stack and queue.</span></p><p class="keyline">HashMap get/put is O(1) average, TreeMap O(log n).</p><p class="warn">Removing inside for-each throws ConcurrentModificationException; use <code>removeIf</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>map.merge(word, <i class="n">1</i>, Integer::sum);                       <i class="c">// count</i></span>
+<span>map.computeIfAbsent(key, k -&gt; <i class="k">new</i> ArrayList&lt;&gt;()).add(v); <i class="c">// group</i></span>
+<span>list.removeIf(x -&gt; x &lt; <i class="n">0</i>);</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Collections and streams/Generics"><header><span class="no">6</span><h3>Generics<small>type safety</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Types are checked at compile time and erased at run time.</span></p><p class="keyline">PECS: producer <code>extends</code>, consumer <code>super</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">static</i> &lt;T <i class="k">extends</i> Comparable&lt;? <i class="k">super</i> T&gt;&gt; T max(List&lt;T&gt; items) {</span>
+<span>    <i class="k">return</i> Collections.max(items);</span>
+<span>}</span>
+<span><i class="k">void</i> read(List&lt;? <i class="k">extends</i> Number&gt; src) {}</span>
+<span><i class="k">void</i> write(List&lt;? <i class="k">super</i> Integer&gt; dst) {}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Collections and streams/Streams"><header><span class="no">7</span><h3>Streams<small>pipeline over data</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Source, lazy intermediate steps, one terminal step.</span></p><p class="keyline">Nothing runs until the terminal operation; a stream is used once.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>Map&lt;String, List&lt;String&gt;&gt; byCity = users.stream()</span>
+<span>    .filter(u -&gt; u.age() &gt;= <i class="n">18</i>)</span>
+<span>    .sorted(Comparator.comparing(User::name))</span>
+<span>    .collect(Collectors.groupingBy(User::city,</span>
+<span>             Collectors.mapping(User::name, Collectors.toList())));</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Collections and streams/Exceptions"><header><span class="no">8</span><h3>Exceptions<small>checked and unchecked</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Checked must be declared or caught; runtime exceptions signal programming errors.</span></p><p class="keyline">Never swallow; wrap with the cause.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">try</i> (<i class="k">var</i> reader = Files.newBufferedReader(path)) {</span>
+<span>    <i class="k">return</i> reader.readLine();</span>
+<span>} <i class="k">catch</i> (IOException e) {</span>
+<span>    <i class="k">throw</i> <i class="k">new</i> UncheckedIOException(<i class="s">"Cannot read "</i> + path, e);</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch3" style="--a:#db2777"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Concurrency and JVM</h2><div class="grid"><article class="card" data-key="Concurrency and JVM/Threads and executors"><header><span class="no">9</span><h3>Threads and executors<small>run work in parallel</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Use an executor; virtual threads make blocking tasks cheap.</span></p><p class="keyline">Virtual threads help I/O-bound work, not CPU-bound work.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">try</i> (<i class="k">var</i> pool = Executors.newVirtualThreadPerTaskExecutor()) {</span>
+<span>    Future&lt;String&gt; user = pool.submit(() -&gt; fetchUser(id));</span>
+<span>    Future&lt;Integer&gt; count = pool.submit(() -&gt; countOrders(id));</span>
+<span>    <i class="k">return</i> user.get() + <i class="s">" "</i> + count.get();</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Concurrency and JVM/Shared state"><header><span class="no">10</span><h3>Shared state<small>visibility and atomicity</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span><code>volatile</code> gives visibility; <code>synchronized</code>, locks and atomics give atomic updates.</span></p><p class="keyline"><code>count++</code> is three steps, so it is not thread safe.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">private</i> <i class="k">final</i> AtomicInteger hits = <i class="k">new</i> AtomicInteger();</span>
+<span>hits.incrementAndGet();</span>
+<span></span>
+<span><i class="k">private</i> <i class="k">final</i> Map&lt;String, Integer&gt; cache = <i class="k">new</i> ConcurrentHashMap&lt;&gt;();</span>
+<span>synchronized <i class="k">void</i> transfer() { }</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Concurrency and JVM/JVM and garbage collection"><header><span class="no">11</span><h3>JVM and garbage collection<small>how it runs</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>javac makes bytecode; the JVM loads, verifies, interprets and JIT-compiles it.</span></p><p class="keyline">Objects die young; G1 is the usual default collector, ZGC targets low pauses.</p><p class="warn">A leak in Java is a reference you forgot: static maps, listeners, unbounded caches.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>javac App.java &amp;&amp; java App</span>
+<span>java -Xms512m -Xmx512m -XX:+UseZGC App</span>
+<span>jcmd &lt;pid&gt; Thread.print</span>
+<span>jcmd &lt;pid&gt; GC.heap_dump heap.hprof</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch4" style="--a:#ea580c"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Language basics in depth</h2><div class="grid"><article class="card" data-key="Language basics in depth/Primitives and wrappers"><header><span class="no">12</span><h3>Primitives and wrappers<small>autoboxing</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Primitives hold values; wrappers are objects that may be null.</span></p><p class="keyline">Compare wrappers with <code>equals</code>; small values are cached, large ones are not.</p><p class="warn">Unboxing null throws NullPointerException.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        Integer a = <i class="n">127</i>, b = <i class="n">127</i>, c = <i class="n">128</i>, d = <i class="n">128</i>;</span>
+<span>        System.out.println((a == b) + <i class="s">" "</i> + (c == d) + <i class="s">" "</i> + c.equals(d));</span>
+<span>        System.out.println(Integer.MAX_VALUE + <i class="n">1</i>);</span>
+<span>        System.out.println((<i class="k">long</i>) Integer.MAX_VALUE + <i class="n">1</i>);</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>true false true
+-2147483648
+2147483648</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Language basics in depth/static, final, this, super"><header><span class="no">13</span><h3>static, final, this, super<small>keywords</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span><code>static</code> belongs to the class; instance members to each object.</span></p><p class="keyline">Initialisation order: static, then fields, then constructor, parent first.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">class</i> Base {</span>
+<span>        <i class="k">static</i> { System.out.println(<i class="s">"static Base"</i>); }</span>
+<span>        Base() { System.out.println(<i class="s">"Base()"</i>); }</span>
+<span>    }</span>
+<span>    <i class="k">static</i> <i class="k">class</i> Child <i class="k">extends</i> Base {</span>
+<span>        <i class="k">static</i> { System.out.println(<i class="s">"static Child"</i>); }</span>
+<span>        Child() { <i class="k">super</i>(); System.out.println(<i class="s">"Child()"</i>); }</span>
+<span>    }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) { <i class="k">new</i> Child(); }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>static Base
+static Child
+Base()
+Child()</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Language basics in depth/Overload vs override"><header><span class="no">14</span><h3>Overload vs override<small>fields hide</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Methods are dispatched by the object; fields and static methods by the declared type.</span></p><p class="keyline"><code>@Override</code> catches typos.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">class</i> A { String name = <i class="s">"A"</i>; String hello() { <i class="k">return</i> <i class="s">"A"</i>; } }</span>
+<span>    <i class="k">static</i> <i class="k">class</i> B <i class="k">extends</i> A { String name = <i class="s">"B"</i>; @Override String hello() { <i class="k">return</i> <i class="s">"B"</i>; } }</span>
+<span>    <i class="k">static</i> String pick(Object o) { <i class="k">return</i> <i class="s">"Object"</i>; }</span>
+<span>    <i class="k">static</i> String pick(String s) { <i class="k">return</i> <i class="s">"String"</i>; }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        A x = <i class="k">new</i> B();</span>
+<span>        System.out.println(x.hello() + <i class="s">" "</i> + x.name);</span>
+<span>        Object s = <i class="s">"text"</i>;</span>
+<span>        System.out.println(pick(s) + <i class="s">" "</i> + pick(<i class="s">"text"</i>));</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>B A
+Object String</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Language basics in depth/equals and hashCode"><header><span class="no">15</span><h3>equals and hashCode<small>the contract</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Equal objects must have equal hash codes.</span></p><p class="keyline">Records generate both.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">class</i> Bad { <i class="k">int</i> id = <i class="n">1</i>; <i class="k">public</i> <i class="k">boolean</i> equals(Object o) { <i class="k">return</i> o <i class="k">instanceof</i> Bad b &amp;&amp; b.id == id; } }</span>
+<span>    <i class="k">record</i> Good(<i class="k">int</i> id) {}</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> bad = <i class="k">new</i> HashSet&lt;Bad&gt;(); bad.add(<i class="k">new</i> Bad());</span>
+<span>        <i class="k">var</i> good = <i class="k">new</i> HashSet&lt;Good&gt;(); good.add(<i class="k">new</i> Good(<i class="n">1</i>));</span>
+<span>        System.out.println(bad.contains(<i class="k">new</i> Bad()) + <i class="s">" "</i> + good.contains(<i class="k">new</i> Good(<i class="n">1</i>)));</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>false true</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Language basics in depth/Immutable class"><header><span class="no">16</span><h3>Immutable class<small>make it yourself</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Final class, final fields, no setters, copy mutable inputs.</span></p><p class="keyline"><code>List.copyOf</code> gives an unmodifiable copy.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">record</i> Team(String name, List&lt;String&gt; members) {</span>
+<span>        Team { members = List.copyOf(members); }</span>
+<span>    }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> source = <i class="k">new</i> ArrayList&lt;&gt;(List.of(<i class="s">"A"</i>));</span>
+<span>        <i class="k">var</i> team = <i class="k">new</i> Team(<i class="s">"x"</i>, source);</span>
+<span>        source.add(<i class="s">"B"</i>);</span>
+<span>        System.out.println(team.members());</span>
+<span>        <i class="k">try</i> { team.members().add(<i class="s">"C"</i>); }</span>
+<span>        <i class="k">catch</i> (UnsupportedOperationException e) { System.out.println(<i class="s">"read only"</i>); }</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>[A]
+read only</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Language basics in depth/Enums"><header><span class="no">17</span><h3>Enums<small>typed constants with behaviour</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Enums can have fields, methods and per-constant code.</span></p><p class="keyline"><code>EnumMap</code> and <code>EnumSet</code> are fast.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">enum</i> Op {</span>
+<span>        ADD(<i class="s">"+"</i>) { <i class="k">int</i> apply(<i class="k">int</i> a, <i class="k">int</i> b) { <i class="k">return</i> a + b; } },</span>
+<span>        MUL(<i class="s">"*"</i>) { <i class="k">int</i> apply(<i class="k">int</i> a, <i class="k">int</i> b) { <i class="k">return</i> a * b; } };</span>
+<span>        <i class="k">final</i> String sign;</span>
+<span>        Op(String sign) { <i class="k">this</i>.sign = sign; }</span>
+<span>        <i class="k">abstract</i> <i class="k">int</i> apply(<i class="k">int</i> a, <i class="k">int</i> b);</span>
+<span>    }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">for</i> (Op op : Op.values()) System.out.println(<i class="s">"6 "</i> + op.sign + <i class="s">" 7 = "</i> + op.apply(<i class="n">6</i>, <i class="n">7</i>));</span>
+<span>        System.out.println(Op.valueOf(<i class="s">"ADD"</i>).ordinal());</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>6 + 7 = 13
+6 * 7 = 42
+0</pre></details></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch5" style="--a:#7c3aed"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Strings, dates and files</h2><div class="grid"><article class="card" data-key="Strings, dates and files/String methods"><header><span class="no">18</span><h3>String methods<small>the usual ones</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Every method returns a new string.</span></p><p class="keyline"><code>formatted</code> and text blocks make templates readable.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        String s = <i class="s">"  Hello, World  "</i>.strip();</span>
+<span>        System.out.println(s.length() + <i class="s">" "</i> + s.indexOf(<i class="s">'o'</i>) + <i class="s">" "</i> + s.substring(<i class="n">7</i>));</span>
+<span>        System.out.println(String.<i class="k">join</i>(<i class="s">"|"</i>, s.split(<i class="s">",\\s*"</i>)));</span>
+<span>        System.out.println(<i class="k">new</i> StringBuilder(s).reverse());</span>
+<span>        System.out.println(<i class="s">"%s is %d"</i>.formatted(<i class="s">"age"</i>, <i class="n">30</i>));</span>
+<span>        System.out.println(<i class="s">"ab"</i>.repeat(<i class="n">3</i>));</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>12 4 World
+Hello|World
+dlroW ,olleH
+age is 30
+ababab</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Strings, dates and files/java.time"><header><span class="no">19</span><h3>java.time<small>dates done right</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Immutable types: LocalDate, LocalDateTime, Instant, ZonedDateTime, Duration.</span></p><p class="keyline">Store instants in UTC; convert for display.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.time.*;</span>
+<span><i class="k">import</i> java.time.format.DateTimeFormatter;</span>
+<span><i class="k">import</i> java.time.temporal.ChronoUnit;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        LocalDate d = LocalDate.of(<i class="n">2026</i>, <i class="n">12</i>, <i class="n">22</i>);</span>
+<span>        System.out.println(d.plusDays(<i class="n">10</i>) + <i class="s">" "</i> + d.getDayOfWeek());</span>
+<span>        System.out.println(ChronoUnit.DAYS.between(d, LocalDate.of(<i class="n">2027</i>, <i class="n">1</i>, <i class="n">1</i>)));</span>
+<span>        System.out.println(d.format(DateTimeFormatter.ofPattern(<i class="s">"dd/MM/yyyy"</i>)));</span>
+<span>        System.out.println(Duration.ofMinutes(<i class="n">135</i>).toHoursPart());</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>2027-01-01 TUESDAY
+10
+22/12/2026
+2</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Strings, dates and files/Files and IO"><header><span class="no">20</span><h3>Files and IO<small>NIO.2</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span><code>Files</code> reads and writes; streams of lines must be closed.</span></p><p class="keyline">Always state the charset when it is not UTF-8.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.io.IOException;</span>
+<span><i class="k">import</i> java.nio.file.*;</span>
+<span><i class="k">import</i> java.util.List;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) <i class="k">throws</i> IOException {</span>
+<span>        Path p = Files.createTempFile(<i class="s">"demo"</i>, <i class="s">".txt"</i>);</span>
+<span>        Files.write(p, List.of(<i class="s">"beta"</i>, <i class="s">"alpha"</i>));</span>
+<span>        <i class="k">try</i> (<i class="k">var</i> lines = Files.lines(p)) {</span>
+<span>            lines.sorted().forEach(System.out::println);</span>
+<span>        }</span>
+<span>        Files.<i class="k">delete</i>(p);</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>alpha
+beta</pre></details></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch6" style="--a:#0284c7"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Functional and streams in depth</h2><div class="grid"><article class="card" data-key="Functional and streams in depth/Functional interfaces"><header><span class="no">21</span><h3>Functional interfaces<small>lambdas need one</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Function, Predicate, Consumer, Supplier, BinaryOperator.</span></p><p class="keyline">A method reference is a shorter lambda.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.<i class="k">function</i>.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        Function&lt;Integer, Integer&gt; twice = x -&gt; x * <i class="n">2</i>, inc = x -&gt; x + <i class="n">1</i>;</span>
+<span>        Predicate&lt;String&gt; blank = String::isBlank;</span>
+<span>        Supplier&lt;String&gt; id = () -&gt; <i class="s">"new"</i>;</span>
+<span>        BinaryOperator&lt;Integer&gt; max = BinaryOperator.maxBy(Integer::compare);</span>
+<span>        System.out.println(twice.andThen(inc).apply(<i class="n">5</i>) + <i class="s">" "</i> + twice.compose(inc).apply(<i class="n">5</i>));</span>
+<span>        System.out.println(blank.negate().test(<i class="s">"x"</i>) + <i class="s">" "</i> + id.get() + <i class="s">" "</i> + max.apply(<i class="n">3</i>, <i class="n">9</i>));</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>11 12
+true new 9</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Functional and streams in depth/Optional"><header><span class="no">22</span><h3>Optional<small>maybe a value</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Return it from methods; do not use it for fields or parameters.</span></p><p class="keyline">Prefer <code>map</code> and <code>orElseGet</code> to <code>isPresent</code> plus <code>get</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> Optional&lt;String&gt; find(<i class="k">int</i> id) { <i class="k">return</i> id == <i class="n">1</i> ? Optional.of(<i class="s">"asha"</i>) : Optional.empty(); }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        System.out.println(find(<i class="n">1</i>).map(String::toUpperCase).orElse(<i class="s">"none"</i>));</span>
+<span>        System.out.println(find(<i class="n">2</i>).map(String::toUpperCase).orElseGet(() -&gt; <i class="s">"none"</i>));</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>ASHA
+none</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Functional and streams in depth/Collectors"><header><span class="no">23</span><h3>Collectors<small>group, partition, join</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Downstream collectors shape each group.</span></p><p class="keyline"><code>toMap</code> needs a merge function for duplicate keys.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span><i class="k">import</i> java.util.stream.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">record</i> Emp(String name, String dept, <i class="k">int</i> pay) {}</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> list = List.of(<i class="k">new</i> Emp(<i class="s">"A"</i>, <i class="s">"it"</i>, <i class="n">90</i>), <i class="k">new</i> Emp(<i class="s">"B"</i>, <i class="s">"hr"</i>, <i class="n">60</i>), <i class="k">new</i> Emp(<i class="s">"C"</i>, <i class="s">"it"</i>, <i class="n">70</i>));</span>
+<span>        <i class="k">var</i> byDept = list.stream().collect(Collectors.groupingBy(Emp::dept, TreeMap::<i class="k">new</i>, Collectors.summingInt(Emp::pay)));</span>
+<span>        System.out.println(byDept);</span>
+<span>        System.out.println(list.stream().collect(Collectors.partitioningBy(e -&gt; e.pay() &gt; <i class="n">65</i>, Collectors.counting())));</span>
+<span>        System.out.println(list.stream().map(Emp::name).collect(Collectors.joining(<i class="s">", "</i>, <i class="s">"["</i>, <i class="s">"]"</i>)));</span>
+<span>        System.out.println(list.stream().max(Comparator.comparingInt(Emp::pay)).get().name());</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>{hr=60, it=160}
+{false=1, true=2}
+[A, B, C]
+A</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Functional and streams in depth/flatMap, reduce, range"><header><span class="no">24</span><h3>flatMap, reduce, range<small>more stream tools</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Flatten nested data and fold to one value.</span></p><p class="keyline">Use primitive streams to avoid boxing.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span><i class="k">import</i> java.util.stream.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> nested = List.of(List.of(<i class="n">1</i>, <i class="n">2</i>), List.of(<i class="n">3</i>), List.of(<i class="n">4</i>, <i class="n">5</i>));</span>
+<span>        System.out.println(nested.stream().flatMap(List::stream).map(String::valueOf).collect(Collectors.joining(<i class="s">","</i>)));</span>
+<span>        System.out.println(IntStream.rangeClosed(<i class="n">1</i>, <i class="n">5</i>).reduce(<i class="n">1</i>, (a, b) -&gt; a * b));</span>
+<span>        System.out.println(IntStream.of(<i class="n">3</i>, <i class="n">1</i>, <i class="n">3</i>, <i class="n">2</i>).distinct().sorted().boxed().toList());</span>
+<span>        System.out.println(Stream.iterate(<i class="n">1</i>, x -&gt; x * <i class="n">2</i>).limit(<i class="n">6</i>).toList());</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>1,2,3,4,5
+120
+[1, 2, 3]
+[1, 2, 4, 8, 16, 32]</pre></details></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch7" style="--a:#16a34a"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Collections in depth</h2><div class="grid"><article class="card" data-key="Collections in depth/Sorting"><header><span class="no">25</span><h3>Sorting<small>comparators</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Chain keys with <code>thenComparing</code>.</span></p><p class="keyline"><code>Collections.sort</code> is stable.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">record</i> P(String name, <i class="k">int</i> age) {}</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> list = <i class="k">new</i> ArrayList&lt;&gt;(List.of(<i class="k">new</i> P(<i class="s">"b"</i>, <i class="n">30</i>), <i class="k">new</i> P(<i class="s">"a"</i>, <i class="n">30</i>), <i class="k">new</i> P(<i class="s">"c"</i>, <i class="n">20</i>)));</span>
+<span>        list.sort(Comparator.comparingInt(P::age).reversed().thenComparing(P::name));</span>
+<span>        list.forEach(p -&gt; System.out.println(p.name() + <i class="s">" "</i> + p.age()));</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>a 30
+b 30
+c 20</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Collections in depth/PriorityQueue and Deque"><header><span class="no">26</span><h3>PriorityQueue and Deque<small>ordering structures</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The queue gives the smallest first; the deque works at both ends.</span></p><p class="keyline">Offer and poll are O(log n).</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> heap = <i class="k">new</i> PriorityQueue&lt;Integer&gt;(Comparator.reverseOrder());</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> x : <i class="k">new</i> <i class="k">int</i>[]{<i class="n">4</i>, <i class="n">9</i>, <i class="n">1</i>, <i class="n">7</i>}) heap.offer(x);</span>
+<span>        System.out.println(heap.poll() + <i class="s">" "</i> + heap.peek());</span>
+<span>        Deque&lt;Integer&gt; d = <i class="k">new</i> ArrayDeque&lt;&gt;();</span>
+<span>        d.addFirst(<i class="n">1</i>); d.addLast(<i class="n">2</i>); d.addFirst(<i class="n">0</i>);</span>
+<span>        System.out.println(d + <i class="s">" "</i> + d.pollLast());</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>9 7
+[0, 1, 2] 2</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Collections in depth/Map variants"><header><span class="no">27</span><h3>Map variants<small>order matters</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>HashMap has no order, LinkedHashMap keeps insertion, TreeMap sorts.</span></p><p class="keyline">An access-ordered LinkedHashMap makes a small LRU cache.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> lru = <i class="k">new</i> LinkedHashMap&lt;Integer, String&gt;(<i class="n">16</i>, <i class="n">0</i>.75f, <i class="k">true</i>) {</span>
+<span>            <i class="k">protected</i> <i class="k">boolean</i> removeEldestEntry(Map.Entry&lt;Integer, String&gt; e) { <i class="k">return</i> size() &gt; <i class="n">2</i>; }</span>
+<span>        };</span>
+<span>        lru.put(<i class="n">1</i>, <i class="s">"a"</i>); lru.put(<i class="n">2</i>, <i class="s">"b"</i>); lru.get(<i class="n">1</i>); lru.put(<i class="n">3</i>, <i class="s">"c"</i>);</span>
+<span>        System.out.println(lru.keySet());</span>
+<span>        <i class="k">var</i> tree = <i class="k">new</i> TreeMap&lt;&gt;(Map.of(<i class="n">10</i>, <i class="s">"x"</i>, <i class="n">30</i>, <i class="s">"y"</i>, <i class="n">20</i>, <i class="s">"z"</i>));</span>
+<span>        System.out.println(tree.firstKey() + <i class="s">" "</i> + tree.floorKey(<i class="n">25</i>) + <i class="s">" "</i> + tree.headMap(<i class="n">30</i>));</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>[1, 3]
+10 20 {10=x, 20=z}</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Collections in depth/Fail-fast iteration"><header><span class="no">28</span><h3>Fail-fast iteration<small>safe removal</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Changing a list while iterating throws.</span></p><p class="keyline">Use the iterator or <code>removeIf</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> list = <i class="k">new</i> ArrayList&lt;&gt;(List.of(<i class="n">1</i>, <i class="n">2</i>, <i class="n">3</i>, <i class="n">4</i>));</span>
+<span>        <i class="k">try</i> { <i class="k">for</i> (Integer x : list) <i class="k">if</i> (x == <i class="n">1</i>) list.remove(x); }</span>
+<span>        <i class="k">catch</i> (ConcurrentModificationException e) { System.out.println(<i class="s">"CME"</i>); }</span>
+<span>        list.removeIf(x -&gt; x % <i class="n">2</i> == <i class="n">0</i>);</span>
+<span>        System.out.println(list);</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>CME
+[3]</pre></details></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch8" style="--a:#e11d48"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Concurrency in depth</h2><div class="grid"><article class="card" data-key="Concurrency in depth/CompletableFuture"><header><span class="no">29</span><h3>CompletableFuture<small>async pipelines</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Chain and combine without blocking between steps.</span></p><p class="keyline"><code>thenCompose</code> flattens; <code>thenCombine</code> joins two.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.concurrent.CompletableFuture;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> price = CompletableFuture.supplyAsync(() -&gt; <i class="n">100</i>);</span>
+<span>        <i class="k">var</i> tax = CompletableFuture.supplyAsync(() -&gt; <i class="n">18</i>);</span>
+<span>        System.out.println(price.thenCombine(tax, Integer::sum)</span>
+<span>            .thenApply(t -&gt; <i class="s">"total "</i> + t).<i class="k">join</i>());</span>
+<span>        System.out.println(CompletableFuture.&lt;Integer&gt;failedFuture(<i class="k">new</i> RuntimeException(<i class="s">"down"</i>))</span>
+<span>            .exceptionally(e -&gt; -<i class="n">1</i>).<i class="k">join</i>());</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>total 118
+-1</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Concurrency in depth/Race condition and fixes"><header><span class="no">30</span><h3>Race condition and fixes<small>count safely</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Unprotected updates are lost.</span></p><p class="keyline">Atomic, <code>synchronized</code> or a lock all fix it.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.concurrent.*;</span>
+<span><i class="k">import</i> java.util.concurrent.atomic.AtomicInteger;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">static</i> <i class="k">int</i> locked = <i class="n">0</i>;</span>
+<span>    <i class="k">static</i> synchronized <i class="k">void</i> inc() { locked++; }</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) {</span>
+<span>        <i class="k">var</i> atomic = <i class="k">new</i> AtomicInteger();</span>
+<span>        <i class="k">try</i> (<i class="k">var</i> pool = Executors.newFixedThreadPool(<i class="n">8</i>)) {</span>
+<span>            <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; 10_000; i++) pool.submit(() -&gt; { atomic.incrementAndGet(); inc(); });</span>
+<span>        }</span>
+<span>        System.out.println(atomic.get() + <i class="s">" "</i> + locked);</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>10000 10000</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Concurrency in depth/Producer and consumer"><header><span class="no">31</span><h3>Producer and consumer<small>BlockingQueue</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The queue blocks when full or empty, so no manual wait and notify.</span></p><p class="keyline">A sentinel value tells the consumer to stop.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">import</i> java.util.concurrent.*;</span>
+<span></span>
+<span><i class="k">public</i> <i class="k">class</i> Main {</span>
+<span>    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(String[] args) <i class="k">throws</i> InterruptedException {</span>
+<span>        BlockingQueue&lt;Integer&gt; q = <i class="k">new</i> ArrayBlockingQueue&lt;&gt;(<i class="n">2</i>);</span>
+<span>        Thread consumer = <i class="k">new</i> Thread(() -&gt; {</span>
+<span>            <i class="k">try</i> {</span>
+<span>                <i class="k">for</i> (<i class="k">int</i> x = q.take(); x != -<i class="n">1</i>; x = q.take()) System.out.println(<i class="s">"got "</i> + x);</span>
+<span>            } <i class="k">catch</i> (InterruptedException e) { Thread.currentThread().interrupt(); }</span>
+<span>        });</span>
+<span>        consumer.start();</span>
+<span>        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">1</i>; i &lt;= <i class="n">3</i>; i++) q.put(i);</span>
+<span>        q.put(-<i class="n">1</i>);</span>
+<span>        consumer.<i class="k">join</i>();</span>
+<span>    }</span>
+<span>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div><details class="outp"><summary>Output</summary><pre>got 1
+got 2
+got 3</pre></details></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Concurrency in depth/Locks and coordination"><header><span class="no">32</span><h3>Locks and coordination<small>beyond synchronized</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>ReentrantLock can time out; CountDownLatch and Semaphore coordinate.</span></p><p class="keyline">Always unlock in <code>finally</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="k">if</i> (lock.tryLock(<i class="n">1</i>, TimeUnit.SECONDS)) {</span>
+<span>    <i class="k">try</i> { <i class="k">update</i>(); } <i class="k">finally</i> { lock.unlock(); }</span>
+<span>}</span>
+<span><i class="k">var</i> latch = <i class="k">new</i> CountDownLatch(<i class="n">3</i>);    <i class="c">// latch.countDown(); latch.await();</i></span>
+<span><i class="k">var</i> permits = <i class="k">new</i> Semaphore(<i class="n">10</i>);      <i class="c">// permits.acquire(); permits.release();</i></span>
+<span><i class="k">var</i> rw = <i class="k">new</i> ReentrantReadWriteLock(); <i class="c">// many readers or one writer</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch9" style="--a:#b45309"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Interview quick-fire</h2><div class="grid"><article class="card" data-key="Interview quick-fire/How does HashMap work?"><header><span class="no">33</span><h3>How does HashMap work?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The key hash picks a bucket; collisions chain, and large chains become trees. It resizes when size exceeds capacity × load factor.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Why is String immutable?"><header><span class="no">34</span><h3>Why is String immutable?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Safe sharing, pooling, cached hash code and security.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/final, finally, finalize?"><header><span class="no">35</span><h3>final, finally, finalize?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>final: no reassign or override. finally: block that always runs. finalize: deprecated, do not use.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Comparable vs Comparator?"><header><span class="no">36</span><h3>Comparable vs Comparator?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Comparable is the natural order inside the class; Comparator is an external order.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/What is a deadlock?"><header><span class="no">37</span><h3>What is a deadlock?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Threads waiting on each other's locks. Prevent with a fixed lock order or timeouts.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Abstract class with no abstract methods?"><header><span class="no">38</span><h3>Abstract class with no abstract methods?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Allowed; it just cannot be instantiated.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Why can&#x27;t generics use primitives?"><header><span class="no">39</span><h3>Why can't generics use primitives?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Type erasure replaces parameters with object references.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/wait vs sleep?"><header><span class="no">40</span><h3>wait vs sleep?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>wait releases the monitor and needs to hold it; sleep keeps locks.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/HashMap vs ConcurrentHashMap?"><header><span class="no">41</span><h3>HashMap vs ConcurrentHashMap?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The latter is thread safe with fine-grained locking and allows no nulls.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Checked exception in a lambda?"><header><span class="no">42</span><h3>Checked exception in a lambda?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Standard functional interfaces do not declare one, so catch or wrap it.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/What is type inference with var?"><header><span class="no">43</span><h3>What is type inference with var?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The compiler infers a local variable's static type; it is not dynamic typing.</span></p></div><button class="reveal" type="button">Show answer</button></article></div></section>
+<p id="none" class="hidden">Nothing matches.</p>
+</main>
+<a class="up" href="#top" aria-label="Back to top">&#8593;</a>
+<dialog id="viewer"><div class="vhead"><h3 id="vtitle"></h3>
+<button type="button" class="tool" id="vprev">&#8249; Prev</button><button type="button" class="tool" id="vnext">Next &#8250;</button>
+<button type="button" class="tool" id="vcopy">Copy</button><button type="button" class="tool" id="vclose" aria-label="Close">&#10005;</button></div>
+<div class="pane"><pre class="ln" id="vcode"></pre></div></dialog>
+<script>var SLUG="java";(function(){
+  var body = document.body;
+  var cards = [].slice.call(document.querySelectorAll(".card"));
+  function $(id){ return document.getElementById(id); }
+  function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function save(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+  function loadSet(k){ try { return JSON.parse(load(k)) || {}; } catch (e) { return {}; } }
+  var gotKey = "pocket-" + SLUG + "-got", markKey = "pocket-" + SLUG + "-saved";
+  var got = loadSet(gotKey), marks = loadSet(markKey);
+  var viewer = $("viewer"), current;
+
+  function codeText(card){
+    return [].map.call(card.querySelectorAll("pre > span"), function(s){ return s.textContent; }).join("\n");
+  }
+  function copyText(text, done){
+    function old(){
+      var t = document.createElement("textarea");
+      t.value = text;
+      (viewer.open ? viewer : body).appendChild(t);
+      t.select();
+      if (document.execCommand("copy")) done();
+      t.remove();
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, old); else old();
+  }
+
+  var text = cards.map(function(c){
+    return (c.textContent + " " + c.closest(".chapter").querySelector("h2").textContent).toLowerCase();
+  });
+  function on(id){ return $(id).getAttribute("aria-pressed") === "true"; }
+  function filter(){
+    var q = $("q").value.trim().toLowerCase(), savedOnly = on("saved"), todo = on("todo"), any = false;
+    cards.forEach(function(c, i){
+      var k = c.dataset.key;
+      var hit = (!q || text[i].indexOf(q) > -1) && (!savedOnly || marks[k]) && (!todo || !got[k]);
+      c.classList.toggle("hidden", !hit);
+      any = any || hit;
+    });
+    [].forEach.call(document.querySelectorAll(".chapter"), function(s){
+      s.classList.toggle("hidden", !s.querySelector(".card:not(.hidden)"));
+    });
+    document.querySelector(".cover").classList.toggle("hidden", !!q || savedOnly || todo);
+    $("none").classList.toggle("hidden", any);
+  }
+  function counts(){
+    $("score").textContent = cards.filter(function(c){ return got[c.dataset.key]; }).length + " / " + cards.length;
+    $("savedN").textContent = cards.filter(function(c){ return marks[c.dataset.key]; }).length;
+  }
+  $("q").addEventListener("input", filter);
+  ["saved", "todo"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", !on(id));
+      filter();
+      scrollTo(0, 0);
+    });
+  });
+
+  cards.forEach(function(c){
+    var key = c.dataset.key;
+    function toggle(selector, store, storeKey){
+      var b = c.querySelector(selector);
+      function paint(){
+        b.setAttribute("aria-pressed", !!store[key]);
+        if (selector === ".got") c.classList.toggle("done", !!store[key]);
+      }
+      b.addEventListener("click", function(){
+        if (store[key]) delete store[key]; else store[key] = true;
+        save(storeKey, JSON.stringify(store));
+        paint();
+        counts();
+      });
+      paint();
+    }
+    toggle(".got", got, gotKey);
+    toggle(".mark", marks, markKey);
+    var flip = c.querySelector(".reveal");
+    flip.addEventListener("click", function(){
+      flip.textContent = c.classList.toggle("open") ? "Hide answer" : "Show answer";
+    });
+    var copy = c.querySelector(".copy");
+    if (!copy) return;
+    copy.addEventListener("click", function(){
+      copyText(codeText(c), function(){
+        var use = copy.querySelector("use");
+        use.setAttribute("href", "#i-check");
+        setTimeout(function(){ use.setAttribute("href", "#i-copy"); }, 1200);
+      });
+    });
+    c.querySelector(".expand").addEventListener("click", function(){ show(c); });
+  });
+
+  function show(card){
+    current = card;
+    $("vtitle").textContent = card.querySelector(".no").textContent + ". " + card.querySelector("h3").firstChild.textContent;
+    $("vcode").innerHTML = card.querySelector("pre").innerHTML;
+    $("vcopy").textContent = "Copy";
+    if (!viewer.open) viewer.showModal();
+  }
+  function step(by){
+    var list = cards.filter(function(c){ return c.querySelector("pre") && !c.classList.contains("hidden"); });
+    if (list.length) show(list[(list.indexOf(current) + by + list.length) % list.length]);
+  }
+  $("vprev").onclick = function(){ step(-1); };
+  $("vnext").onclick = function(){ step(1); };
+  $("vclose").onclick = function(){ viewer.close(); };
+  $("vcopy").onclick = function(){ copyText(codeText(viewer), function(){ $("vcopy").textContent = "Copied"; }); };
+  viewer.addEventListener("click", function(e){ if (e.target === viewer) viewer.close(); });
+  document.addEventListener("keydown", function(e){
+    if (viewer.open) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    } else if (e.key === "/" && document.activeElement !== $("q")) {
+      e.preventDefault();
+      $("q").focus();
+    }
+  });
+
+  function closeAll(){
+    cards.forEach(function(c){
+      c.classList.remove("open");
+      c.querySelector(".reveal").textContent = "Show answer";
+    });
+  }
+  ["recall", "nocode", "tall"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", body.classList.toggle(id));
+      closeAll();
+    });
+  });
+  var modes = [].slice.call(document.querySelectorAll(".theme button"));
+  function setMode(m){
+    body.dataset.mode = m;
+    modes.forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.mode === m); });
+  }
+  modes.forEach(function(b){ b.addEventListener("click", function(){ setMode(b.dataset.mode); save("dsa-pocket-mode", b.dataset.mode); }); });
+  setMode(load("dsa-pocket-mode") || "light");
+  var look = $("look");
+  function setLook(name){
+    look.value = name;
+    if (!look.value) look.value = "studio";
+    body.dataset.look = look.value;
+    closeAll();
+  }
+  look.addEventListener("change", function(){ setLook(look.value); save("dsa-pocket-look", look.value); });
+  setLook(load("dsa-pocket-look") || "studio");
+
+  var narrow = matchMedia("(max-width:1000px)");
+  if (narrow.matches) body.classList.add("noside");
+  $("menu").onclick = function(){ body.classList.toggle("noside"); };
+  var toc = [].slice.call(document.querySelectorAll(".side li a"));
+  toc.forEach(function(a){ a.addEventListener("click", function(){ if (narrow.matches) body.classList.add("noside"); }); });
+  function spy(){
+    var id = "";
+    [].forEach.call(document.querySelectorAll(".chapter:not(.hidden)"), function(s){
+      if (s.getBoundingClientRect().top < 160) id = s.id;
+    });
+    toc.forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
+  }
+  addEventListener("scroll", spy, {passive: true});
+  var bar = document.querySelector(".bar");
+  if (window.ResizeObserver) new ResizeObserver(function(){
+    document.documentElement.style.setProperty("--top", (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px");
+  }).observe(bar);
+  counts();
+  spy();
+})();
+</script>
+</body>
+</html>

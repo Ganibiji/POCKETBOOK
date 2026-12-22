@@ -1,0 +1,482 @@
+=== angular | Angular | Web | js | Standalone components, signals, dependency injection, routing, forms and RxJS.
+* Standalone :: No NgModules in new code.
+* Signals :: State in `signal`, derived in `computed`.
+* track :: Always give `@for` a stable key.
+* Smart and dumb :: Containers fetch, components display.
+* Unsubscribe :: `async` pipe or `takeUntilDestroyed`.
+
+@ Components and templates
+# Component | the building block
+> A class plus a template and styles, addressed by a selector.
+= `inject()` and signal inputs keep it short.
+```
+@Component({
+  selector: "app-user",
+  template: `<h3>{{ name() }}</h3><button (click)="pick.emit(name())">Pick</button>`,
+})
+export class UserComponent {
+  name = input.required<string>();
+  pick = output<string>();
+}
+```
+# Template binding | four kinds
+> `{{ }}` text, `[prop]` in, `(event)` out, `[(ngModel)]` both.
+= Built-in control flow replaces `*ngIf` and `*ngFor`.
+```html
+@if (users().length) {
+  @for (u of users(); track u.id) {
+    <app-user [name]="u.name" (pick)="select($event)" />
+  }
+} @else {
+  <p>No users</p>
+}
+@defer (on viewport) { <app-chart /> } @placeholder { <p>...</p> }
+```
+# Signals | reactive state
+> Reading a signal registers a dependency; only affected views update.
+= Use `effect` for side effects, not for deriving values.
+```
+count = signal(0);
+double = computed(() => this.count() * 2);
+add() { this.count.update(n => n + 1); }
+constructor() { effect(() => console.log(this.count())); }
+```
+# Lifecycle | hooks in order
+> ngOnChanges, ngOnInit, ngDoCheck, content and view hooks, ngOnDestroy.
+= Fetch in `ngOnInit`, clean up in `ngOnDestroy` or `DestroyRef`.
+```
+private destroyRef = inject(DestroyRef);
+ngOnInit() {
+  const id = setInterval(() => this.tick(), 1000);
+  this.destroyRef.onDestroy(() => clearInterval(id));
+}
+```
+
+@ Services and data
+# Dependency injection | share logic
+> The injector creates and hands out instances.
+= `providedIn: "root"` makes one app-wide instance.
+```
+@Injectable({ providedIn: "root" })
+export class UserService {
+  private http = inject(HttpClient);
+  list() { return this.http.get<User[]>("/api/users"); }
+}
+```
+# HttpClient and interceptors | backend calls
+> Calls are Observables that run on subscribe; interceptors add headers and handle errors.
+= Register with `provideHttpClient(withInterceptors([auth]))`.
+```
+export const auth: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthStore).token();
+  return next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);
+};
+```
+# RxJS operators | streams
+> `switchMap` cancels the old, `mergeMap` runs together, `concatMap` queues, `exhaustMap` ignores new.
+= Type-ahead search wants `switchMap`.
+```
+results = toSignal(this.query.valueChanges.pipe(
+  debounceTime(300),
+  distinctUntilChanged(),
+  switchMap(q => this.api.search(q ?? "").pipe(catchError(() => of([])))),
+), { initialValue: [] });
+```
+
+@ Routing, forms, performance
+# Router | pages without reload
+> Map paths to components, lazy load features, guard access.
+= Guards are UX only; the server must still authorise.
+```
+export const routes: Routes = [
+  { path: "", component: HomeComponent },
+  { path: "admin", canActivate: [() => inject(AuthStore).isAdmin()],
+    loadComponent: () => import("./admin").then(m => m.AdminComponent) },
+  { path: "**", component: NotFoundComponent },
+];
+```
+# Reactive forms | typed and testable
+> The model lives in the class; the template binds to it.
+= Show errors after the control is touched.
+```
+form = inject(FormBuilder).nonNullable.group({
+  email: ["", [Validators.required, Validators.email]],
+  age: [18, Validators.min(18)],
+});
+save() { if (this.form.valid) this.api.save(this.form.getRawValue()); }
+```
+# Performance | render less
+> Signals with OnPush change detection, lazy routes, `@defer` and `track`.
+= Avoid method calls that compute heavily in templates.
+```
+@Component({ changeDetection: ChangeDetectionStrategy.OnPush })
+bootstrapApplication(App, { providers: [provideRouter(routes), provideHttpClient()] });
+```
+
+? Component vs directive? :: A component has its own template; a directive changes the behaviour of an existing element.
+? Subject vs BehaviorSubject? :: BehaviorSubject holds a current value and gives it to new subscribers.
+? Pure vs impure pipe? :: Pure runs only when the input reference changes; impure runs on every check.
+? Content projection? :: ng-content places parent markup inside a child.
+? What is zoneless? :: Change detection is driven by signals and events instead of zone.js patching.
+
+=== react | React | Web | js | Components, hooks, state, effects, performance and server rendering.
+* UI = f(state) :: Describe the result, do not edit the DOM.
+* Immutable state :: Create new objects and arrays.
+* Keys :: Stable ids, not indexes, for changing lists.
+* Derive :: Compute during render, no extra state.
+* Effects :: Only to sync with outside systems.
+
+@ Components
+# Component and JSX | a function returning UI
+> Props go in, elements come out; names start with a capital.
+= Use `className`, and `{}` for expressions.
+```
+function UserCard({ name, onPick, children }) {
+  return (
+    <article className="card">
+      <h3>{name}</h3>
+      {children}
+      <button onClick={() => onPick(name)}>Pick</button>
+    </article>
+  );
+}
+```
+# State | useState
+> State persists between renders; setting it schedules a new render.
+= Use the updater form when the next value depends on the previous.
+! State read right after setting is still the old value.
+```
+const [count, setCount] = useState(0);
+setCount(c => c + 1);
+setItems(items => [...items, item]);
+setUser(u => ({ ...u, name }));
+```
+# Effects | useEffect
+> Runs after paint; the cleanup runs before the next run and on unmount.
+= The dependency array lists every value the effect reads.
+```
+useEffect(() => {
+  const socket = connect(roomId);
+  socket.on("message", add);
+  return () => socket.close();
+}, [roomId]);
+```
+# Lists and keys | identity
+> React uses keys to match items between renders.
+= Changing the key resets the component's state.
+```
+<ul>{users.map(u => <li key={u.id}>{u.name}</li>)}</ul>
+<Editor key={documentId} />
+```
+
+@ Hooks and state design
+# useRef | value without re-render
+> Keeps a mutable box or a DOM node.
+= Do not read or write refs during render.
+```
+const input = useRef(null);
+useEffect(() => input.current.focus(), []);
+return <input ref={input} />;
+```
+# Context and reducer | shared state
+> Context avoids prop drilling; a reducer keeps update logic in one place.
+= All consumers re-render when the context value changes.
+```
+function reducer(state, action) {
+  switch (action.type) {
+    case "add": return [...state, action.item];
+    case "remove": return state.filter(i => i.id !== action.id);
+    default: return state;
+  }
+}
+const [cart, dispatch] = useReducer(reducer, []);
+```
+# Custom hooks | reuse logic
+> A function starting with `use` that calls other hooks.
+= Hooks go at the top level, never in conditions or loops.
+```
+function useDebounced(value, ms = 300) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+```
+# Forms and actions | React 19
+> Actions handle pending state and results for you.
+= `useOptimistic` shows the result before the server answers.
+```
+const [error, submit, pending] = useActionState(async (_, data) => {
+  return await save(data.get("name"));
+}, null);
+return <form action={submit}><input name="name" /><button disabled={pending}>Save</button></form>;
+```
+
+@ Performance and rendering
+# Memoisation | skip repeated work
+> `memo`, `useMemo` and `useCallback` avoid work when inputs are unchanged.
+= Measure first; the React Compiler can automate this.
+```
+const Row = memo(function Row({ item, onSelect }) { return <li onClick={() => onSelect(item.id)}>{item.name}</li>; });
+const visible = useMemo(() => items.filter(match), [items, match]);
+const onSelect = useCallback(id => setSelected(id), []);
+```
+# Code splitting and Suspense | load later
+> Load a component when needed and show a fallback meanwhile.
+= Add an error boundary for failures.
+```
+const Chart = lazy(() => import("./Chart"));
+<Suspense fallback={<p>Loading...</p>}><Chart /></Suspense>
+```
+# Server components and SSR | where code runs
+> Server components fetch on the server and send no component JS.
+= Add `"use client"` only where you need state or events.
+```
+export default async function Page() {
+  const posts = await db.post.findMany();
+  return <PostList posts={posts} />;
+}
+```
+
+? Virtual DOM? :: A tree of element objects compared with the previous one so only real changes reach the DOM.
+? Controlled vs uncontrolled input? :: Controlled takes its value from state; uncontrolled keeps it in the DOM.
+? Why twice in Strict Mode? :: In development React re-runs renders and effects to expose missing cleanup.
+? How to fetch data? :: Prefer a framework loader or a query library over raw effects.
+
+=== html-css | HTML and CSS | Web | html | Semantic markup, the box model, flexbox, grid, responsive design and accessibility.
+* Semantic first :: Right element before ARIA.
+* border-box :: Width includes padding and border.
+* Flex = 1D :: Grid = 2D.
+* Mobile first :: Add `min-width` queries.
+* Contrast :: 4.5:1 for normal text.
+
+@ HTML
+# Page skeleton | minimum document
+> Doctype, language, charset and viewport.
+= Without the viewport meta, phones zoom out.
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body><script type="module" src="app.js"></script></body>
+</html>
+```
+# Semantic elements | meaning, not looks
+> Screen readers and search engines use the structure.
+= One `h1`, no skipped heading levels.
+```
+<header><nav>...</nav></header>
+<main>
+  <article><h1>Title</h1><section><h2>Part</h2></section></article>
+  <aside>Related</aside>
+</main>
+<footer>...</footer>
+```
+# Forms | native validation
+> Every input needs a label; the right type gives the right keyboard.
+= `button` inside a form submits unless `type="button"`.
+```
+<form action="/signup" method="post">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" required autocomplete="email">
+  <input type="password" name="pw" minlength="8" required>
+  <button>Sign up</button>
+</form>
+```
+# Accessibility | usable by all
+> Keyboard reachable, visible focus, alt text, sufficient contrast.
+= Use `button` for actions, `a` for navigation.
+```
+<img src="chart.png" alt="Sales rose 20% in March">
+<button aria-label="Close" aria-expanded="false">x</button>
+<p role="status" aria-live="polite">Saved</p>
+```
+
+@ CSS core
+# Box model and units | size things
+> Content, padding, border, margin.
+= `rem` for type and spacing, `%`, `fr` and `vw` for layout.
+```
+*, *::before, *::after { box-sizing: border-box; }
+.card { padding: 1rem; border: 1px solid #ddd; margin-block: 1rem; }
+h1 { font-size: clamp(1.5rem, 4vw, 2.5rem); }
+```
+# Specificity and cascade | which rule wins
+> Inline beats id, id beats class, class beats element; later wins ties.
+= `:where()` adds zero specificity; `@layer` orders whole groups.
+! Avoid `!important`.
+```
+@layer reset, base, components;
+#nav a { }        /* 1-0-1 */
+.menu a:hover { } /* 0-2-1 */
+a { }             /* 0-0-1 */
+```
+# Positioning | take out of flow
+> relative offsets, absolute uses the positioned ancestor, fixed the viewport, sticky switches on scroll.
+= `z-index` works within a stacking context.
+```
+.parent { position: relative; }
+.badge  { position: absolute; top: -4px; right: -4px; }
+.header { position: sticky; top: 0; z-index: 10; }
+```
+
+@ Layout and responsive
+# Flexbox | one direction
+> `justify-content` on the main axis, `align-items` on the cross axis.
+= `flex: 1` shares free space; `min-width: 0` stops overflow.
+```
+.bar { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.search { flex: 1; min-width: 0; }
+.center { display: flex; place-content: center; place-items: center; }
+```
+# Grid | rows and columns
+> Define tracks, then place items.
+= `auto-fill` with `minmax` gives a responsive grid without queries.
+```
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.page { display: grid; grid-template: "side head" auto "side main" 1fr / 240px 1fr; }
+```
+# Media and container queries | adapt
+> Media queries look at the viewport; container queries at the parent.
+= Respect user preferences too.
+```
+@media (min-width: 768px) { .layout { flex-direction: row; } }
+.wrap { container-type: inline-size; }
+@container (min-width: 400px) { .card { display: flex; } }
+@media (prefers-color-scheme: dark) { :root { --bg: #111; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none; } }
+```
+# Variables and animation | theming and motion
+> Custom properties cascade and can change at run time.
+= Animate `transform` and `opacity` for smoothness.
+```
+:root { --brand: #1262d6; }
+.btn { background: var(--brand); transition: transform .15s; }
+.btn:hover { transform: translateY(-2px); }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+```
+
+? display none vs visibility hidden? :: none removes it from layout; hidden keeps its space. Both hide from screen readers.
+? inline vs block vs inline-block? :: block takes the full line; inline flows with text and ignores width; inline-block flows but accepts size.
+? defer vs async? :: defer runs in order after parsing; async runs as soon as downloaded.
+? Margin collapsing? :: Adjacent vertical margins of blocks merge into the larger one.
+
+=== nodejs | Node.js | Backend | js | The event loop, modules, streams, HTTP APIs, errors and production basics.
+* Never block :: One thread serves every request.
+* Stream big data :: Do not load whole files.
+* Validate input :: At every entry point.
+* Env config :: Secrets never in code.
+* Graceful stop :: Handle SIGTERM.
+
+@ Runtime
+# Event loop | non-blocking I/O
+> JavaScript runs on one thread; I/O is handled by the OS and libuv's thread pool.
+= Order: sync code, nextTick, promises, then timers, I/O, immediate.
+! A long loop or `readFileSync` in a request blocks everyone.
+```
+import { setTimeout as sleep } from "node:timers/promises";
+process.nextTick(() => console.log("tick"));
+Promise.resolve().then(() => console.log("promise"));
+setImmediate(() => console.log("immediate"));
+await sleep(100);
+```
+# Modules | ESM and CommonJS
+> ESM uses `import`; CommonJS uses `require`.
+= Set `"type": "module"` in package.json for ESM.
+```
+import { readFile } from "node:fs/promises";
+export function parse(text) { return JSON.parse(text); }
+const data = parse(await readFile("config.json", "utf8"));
+```
+# npm and package.json | dependencies
+> The lock file pins exact versions.
+= Use `npm ci` in pipelines.
+```shell
+npm init -y
+npm install express
+npm install -D vitest
+npm ci
+npm audit
+node --watch --env-file=.env server.js
+```
+
+@ APIs
+# HTTP server with Express | routes and middleware
+> Middleware runs in order and either responds or calls `next`.
+= Express 5 forwards rejected promises to the error handler.
+```
+const app = express();
+app.use(express.json({ limit: "100kb" }));
+app.get("/users/:id", async (req, res) => {
+  const user = await repo.find(req.params.id);
+  if (!user) return res.status(404).json({ error: "not found" });
+  res.json(user);
+});
+app.listen(3000);
+```
+# Error handling | central and safe
+> Log the detail, return a generic message.
+= After `uncaughtException` the process state is unreliable: exit and restart.
+```
+app.use((err, req, res, next) => {
+  req.log?.error(err);
+  res.status(err.status ?? 500).json({ error: err.status ? err.message : "server error" });
+});
+process.on("unhandledRejection", e => { console.error(e); process.exit(1); });
+```
+# Authentication | verify every request
+> Hash passwords with argon2 or bcrypt; issue a session or short-lived token.
+= Keep cookies `HttpOnly`, `Secure`, `SameSite`.
+```
+async function auth(req, res, next) {
+  try {
+    const token = req.headers.authorization?.split(" ")[1];
+    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    next();
+  } catch { res.sendStatus(401); }
+}
+```
+
+@ Scale and operate
+# Streams | chunk by chunk
+> Readable, writable, duplex, transform; backpressure keeps memory flat.
+= Use `pipeline` so errors and cleanup are handled.
+```
+import { pipeline } from "node:stream/promises";
+await pipeline(
+  fs.createReadStream("big.log"),
+  zlib.createGzip(),
+  fs.createWriteStream("big.log.gz"),
+);
+```
+# Workers and clustering | use more cores
+> Worker threads for CPU work; multiple processes or containers for throughput.
+= Keep the service stateless so copies are interchangeable.
+```
+import { Worker } from "node:worker_threads";
+const worker = new Worker("./resize.js", { workerData: { file } });
+worker.on("message", done);
+worker.on("error", fail);
+```
+# Graceful shutdown | finish in-flight work
+> Stop accepting, finish, close connections, exit.
+= Set a timeout so it cannot hang forever.
+```
+const server = app.listen(3000);
+process.on("SIGTERM", () => {
+  server.close(async () => { await db.end(); process.exit(0); });
+  setTimeout(() => process.exit(1), 10000).unref();
+});
+```
+
+? Is Node single-threaded? :: Your JavaScript is; libuv and workers use other threads.
+? setImmediate vs setTimeout 0? :: Inside an I/O callback, setImmediate runs first; at startup the order is not guaranteed.
+? What is backpressure? :: The consumer is slower than the producer, so the producer must pause.
+? When not to use Node? :: Heavy CPU-bound services without workers or native code.

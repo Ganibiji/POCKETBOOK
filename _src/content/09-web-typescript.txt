@@ -1,0 +1,195 @@
++++ typescript
+
+@ Types in depth
+# Literal and union types | exact values
+> Restrict a value to a known set.
+= `const` infers the literal; `let` widens it.
+```run ts
+type Size = "S" | "M" | "L";
+const price: Record<Size, number> = { S: 100, M: 150, L: 200 };
+function cost(size: Size, qty: number): number {
+  return price[size] * qty;
+}
+console.log(cost("M", 2));
+```
+# Intersection types | combine shapes
+> `A & B` has everything from both.
+= Union means either; intersection means both.
+```run ts
+type Named = { name: string };
+type Timed = { createdAt: number };
+type Entity = Named & Timed;
+const e: Entity = { name: "order", createdAt: 2026 };
+console.log(Object.keys(e).join(","));
+```
+# Function types | signatures as values
+> Describe callbacks precisely.
+= A `void` callback may return anything; the value is ignored.
+```run ts
+type Compare<T> = (a: T, b: T) => number;
+const byLength: Compare<string> = (a, b) => a.length - b.length;
+function top<T>(items: T[], cmp: Compare<T>): T | undefined {
+  return [...items].sort(cmp).at(-1);
+}
+console.log(top(["aa", "a", "aaaa"], byLength));
+```
+# Index signatures and keyof | dynamic keys
+> `keyof` gives the key union; `typeof` gets a type from a value.
+= Prefer `Record` or `Map` for true dictionaries.
+```run ts
+const config = { host: "localhost", port: 3000 };
+type Config = typeof config;
+type Key = keyof Config;
+function read<K extends Key>(key: K): Config[K] {
+  return config[key];
+}
+console.log(read("port") + 1, read("host").toUpperCase());
+```
+# Assertion functions | narrow by throwing
+> After the call the compiler knows the type.
+= Good at boundaries and in tests.
+```run ts
+function assertString(v: unknown): asserts v is string {
+  if (typeof v !== "string") throw new TypeError("not a string");
+}
+const input: unknown = "hello";
+assertString(input);
+console.log(input.length);
+```
+
+@ Classes
+# Access modifiers | public, private, protected
+> `private` is compile time only; `#field` is private at run time too.
+= `readonly` can be set only in the constructor.
+```run ts
+class Account {
+  readonly id: number;
+  private history: string[] = [];
+  #balance = 0;
+  constructor(id: number) { this.id = id; }
+  deposit(amount: number): this {
+    this.#balance += amount;
+    this.history.push(`+${amount}`);
+    return this;
+  }
+  get balance() { return this.#balance; }
+}
+console.log(new Account(1).deposit(50).deposit(25).balance);
+```
+# Abstract classes and implements | contracts
+> `implements` checks a shape; `abstract` shares code.
+= TypeScript is structural, so `implements` is optional but documents intent.
+```run ts
+interface Area { area(): number }
+abstract class Shape implements Area {
+  abstract area(): number;
+  describe() { return `${this.constructor.name}: ${this.area()}`; }
+}
+class Square extends Shape {
+  side: number;
+  constructor(side: number) { super(); this.side = side; }
+  area() { return this.side ** 2; }
+}
+console.log(new Square(4).describe());
+```
+
+@ Generic patterns
+# Generic classes | typed containers
+> One implementation for many types.
+= Defaults make the parameter optional.
+```run ts
+class Stack<T = number> {
+  private items: T[] = [];
+  push(x: T) { this.items.push(x); return this; }
+  pop(): T | undefined { return this.items.pop(); }
+}
+const s = new Stack<string>().push("a").push("b");
+console.log(s.pop(), s.pop(), s.pop());
+```
+# Result type | errors as values
+> A discriminated union forces the caller to check.
+= No hidden throws in the signature.
+```run ts
+type Result<T, E = string> = { ok: true; value: T } | { ok: false; error: E };
+function parse(s: string): Result<number> {
+  const n = Number(s);
+  return Number.isNaN(n) ? { ok: false, error: `bad: ${s}` } : { ok: true, value: n };
+}
+for (const r of [parse("12"), parse("x")])
+  console.log(r.ok ? r.value : r.error);
+```
+# Typed event emitter | keys link types
+> The event name decides the payload type.
+= This is `keyof` plus indexed access.
+```run ts
+type Events = { login: { user: string }; logout: null };
+const handlers: { [K in keyof Events]?: ((p: Events[K]) => void)[] } = {};
+function on<K extends keyof Events>(k: K, fn: (p: Events[K]) => void) {
+  ((handlers[k] ??= []) as ((p: Events[K]) => void)[]).push(fn);
+}
+function emit<K extends keyof Events>(k: K, p: Events[K]) {
+  (handlers[k] as ((p: Events[K]) => void)[] | undefined)?.forEach(f => f(p));
+}
+on("login", p => console.log("hi " + p.user));
+emit("login", { user: "Asha" });
+```
+
+@ Advanced types
+# Key remapping | rename in mapped types
+> `as` builds new key names with template literals.
+= Remap to `never` to drop a key.
+```
+type Getters<T> = {
+  [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K];
+};
+type OnlyStrings<T> = { [K in keyof T as T[K] extends string ? K : never]: T[K] };
+```
+# Distributive conditionals | unions split
+> A conditional over a naked type parameter applies to each member.
+= Wrap in `[T]` to stop it.
+```
+type NoNull<T> = T extends null | undefined ? never : T;
+type A = NoNull<string | null>;        // string
+type ToArray<T> = T extends unknown ? T[] : never;
+type B = ToArray<1 | 2>;               // 1[] | 2[]
+type C<T> = [T] extends [unknown] ? T[] : never;
+```
+# Recursive types | nested data
+> A type may refer to itself.
+= Keep recursion shallow or the compiler slows down.
+```
+type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
+type DeepReadonly<T> = T extends object
+  ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
+  : T;
+```
+
+@ Tooling
+# Modules and declarations | typing libraries
+> `.d.ts` files describe JavaScript that has no types.
+= `import type` is removed from the output.
+```
+// types/legacy.d.ts
+declare module "legacy-lib" {
+  export function run(name: string): void;
+}
+declare global { interface Window { appVersion: string } }
+export {};
+// usage
+import type { User } from "./user.js";
+```
+# Build and check | commands
+> `tsc` checks; bundlers usually only strip types.
+= Project references speed up monorepos.
+```shell
+npm install -D typescript
+npx tsc --init
+npx tsc --noEmit
+npx tsc --watch
+```
+
+? interface or type? :: Either for objects; use type for unions and computed types.
+? What is type erasure? :: Types are removed at build time and do not exist when running.
+? keyof typeof obj? :: The union of the property names of a value.
+? readonly vs const? :: const stops reassigning a variable; readonly stops writing a property, at compile time.
+? Why noUncheckedIndexedAccess? :: Indexing may return undefined and you must handle it.

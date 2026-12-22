@@ -1,0 +1,492 @@
++++ programming-fundamentals
+
+@ Problem solving
+# Steps to solve | before typing
+> Understand, give examples, plan, code, test, improve.
+= Write the input, output and limits first.
+```text
+1 restate the problem   2 small example by hand
+3 brute force           4 find repeated work
+5 code                  6 test edge cases
+```
+# Arrays patterns | one pass thinking
+> Keep a running value instead of looping again.
+= O(n) time, O(1) space.
+```run java
+public class Main {
+    public static void main(String[] args) {
+        int[] a = {4, 9, 2, 7};
+        int max = a[0], sum = 0;
+        for (int x : a) { max = Math.max(max, x); sum += x; }
+        for (int i = 0, j = a.length - 1; i < j; i++, j--) { int t = a[i]; a[i] = a[j]; a[j] = t; }
+        System.out.println(max + " " + sum + " " + java.util.Arrays.toString(a));
+    }
+}
+```
+# Frequency counting | maps
+> Count once, then answer questions.
+= `merge` adds or initialises.
+```run java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        var count = new LinkedHashMap<Character, Integer>();
+        for (char c : "programming".toCharArray()) count.merge(c, 1, Integer::sum);
+        System.out.println(count);
+    }
+}
+```
+# Number tricks | digits, primes, gcd
+> `% 10` takes the last digit, `/ 10` removes it.
+= Check primes only up to the square root.
+```run java
+public class Main {
+    static int gcd(int a, int b) { return b == 0 ? a : gcd(b, a % b); }
+    static boolean prime(int n) {
+        if (n < 2) return false;
+        for (int i = 2; i * i <= n; i++) if (n % i == 0) return false;
+        return true;
+    }
+    public static void main(String[] args) {
+        int n = 1234, rev = 0;
+        for (int x = n; x > 0; x /= 10) rev = rev * 10 + x % 10;
+        System.out.println(rev + " " + gcd(48, 18) + " " + prime(97));
+    }
+}
+```
+# Binary search | halve the range
+> Only works on sorted data.
+= `low + (high - low) / 2` avoids overflow.
+```run java
+public class Main {
+    static int search(int[] a, int key) {
+        int low = 0, high = a.length - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            if (a[mid] == key) return mid;
+            if (a[mid] < key) low = mid + 1; else high = mid - 1;
+        }
+        return -1;
+    }
+    public static void main(String[] args) {
+        int[] a = {2, 5, 8, 12, 16};
+        System.out.println(search(a, 12) + " " + search(a, 3));
+    }
+}
+```
+
+@ Under the hood
+# Bits and bytes | how values are stored
+> Everything is bits; two's complement stores negatives.
+= `x & 1` tests odd; `<<` doubles.
+```run java
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Integer.toBinaryString(42) + " " + (42 & 1) + " " + (5 << 2));
+        System.out.println((5 & 3) + " " + (5 | 3) + " " + (5 ^ 3) + " " + (~5));
+        System.out.println((byte) 130);
+    }
+}
+```
+# Floating point | not exact
+> Binary fractions cannot represent 0.1 exactly.
+= Use `BigDecimal` for money.
+```run java
+import java.math.BigDecimal;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(0.1 + 0.2);
+        System.out.println(new BigDecimal("0.1").add(new BigDecimal("0.2")));
+    }
+}
+```
+# Character encoding | text is bytes
+> Unicode defines code points; UTF-8 stores them in 1 to 4 bytes.
+= Always name the encoding at boundaries.
+```run py
+for ch in ["A", "é", "₹"]:
+    print(ch, ord(ch), len(ch.encode("utf-8")), "bytes")
+```
+# Processes and threads | running programs
+> A process has its own memory; its threads share it.
+= Concurrency is dealing with many; parallelism is running many at once.
+```text
+process A [ heap | thread 1, thread 2 ]
+process B [ heap | thread 1 ]
+```
+# Clean code | readable first
+> Good names, small functions, no magic numbers.
+= Comments explain why, not what.
+```
+static final int MAX_LOGIN_ATTEMPTS = 3;
+boolean isLocked(User u) { return u.failedAttempts() >= MAX_LOGIN_ATTEMPTS; }
+```
+
+? Array vs linked list? :: Arrays give O(1) index access; linked lists give O(1) insert at a known node.
+? Stack vs queue? :: Last in first out versus first in first out.
+? What is an algorithm? :: A finite, unambiguous set of steps that solves a problem.
+? What is an off-by-one error? :: A loop or index that goes one too far or stops one short.
+
++++ design-patterns
+
+@ Running examples
+# Strategy in action | swap behaviour
+> The context does not know which algorithm it runs.
+= Add a strategy without editing the context.
+```run java
+import java.util.function.IntBinaryOperator;
+
+public class Main {
+    static int apply(IntBinaryOperator strategy) { return strategy.applyAsInt(6, 3); }
+    public static void main(String[] args) {
+        System.out.println(apply(Integer::sum) + " " + apply((a, b) -> a * b));
+    }
+}
+```
+# Observer in action | notify all
+> The subject keeps a list of listeners.
+= Return an unsubscribe handle.
+```run java
+import java.util.*;
+import java.util.function.Consumer;
+
+public class Main {
+    static final List<Consumer<String>> listeners = new ArrayList<>();
+    static Runnable on(Consumer<String> l) { listeners.add(l); return () -> listeners.remove(l); }
+    static void emit(String e) { listeners.forEach(l -> l.accept(e)); }
+    public static void main(String[] args) {
+        on(e -> System.out.println("email " + e));
+        Runnable off = on(e -> System.out.println("sms " + e));
+        emit("paid");
+        off.run();
+        emit("shipped");
+    }
+}
+```
+# Decorator in action | stack wrappers
+> Each wrapper adds one thing and delegates.
+= Order of wrapping changes the result.
+```run java
+public class Main {
+    interface Coffee { int cost(); String name(); }
+    record Plain() implements Coffee { public int cost() { return 50; } public String name() { return "coffee"; } }
+    record Milk(Coffee base) implements Coffee { public int cost() { return base.cost() + 10; } public String name() { return base.name() + "+milk"; } }
+    record Sugar(Coffee base) implements Coffee { public int cost() { return base.cost() + 5; } public String name() { return base.name() + "+sugar"; } }
+    public static void main(String[] args) {
+        Coffee c = new Sugar(new Milk(new Plain()));
+        System.out.println(c.name() + " " + c.cost());
+    }
+}
+```
+# State in action | behaviour follows state
+> Each state decides the next one.
+= Removes large condition blocks.
+```run java
+public class Main {
+    enum Light {
+        RED { Light next() { return GREEN; } },
+        GREEN { Light next() { return YELLOW; } },
+        YELLOW { Light next() { return RED; } };
+        abstract Light next();
+    }
+    public static void main(String[] args) {
+        Light l = Light.RED;
+        for (int i = 0; i < 4; i++, l = l.next()) System.out.print(l + " ");
+    }
+}
+```
+# Command with undo | actions as objects
+> Keep a history of executed commands.
+= Undo runs in reverse order.
+```run java
+import java.util.*;
+
+public class Main {
+    interface Command { void run(); void undo(); }
+    public static void main(String[] args) {
+        var text = new StringBuilder();
+        var history = new ArrayDeque<Command>();
+        for (String word : new String[]{"hello ", "world"}) {
+            Command add = new Command() {
+                public void run() { text.append(word); }
+                public void undo() { text.setLength(text.length() - word.length()); }
+            };
+            add.run(); history.push(add);
+        }
+        System.out.println(text);
+        history.pop().undo();
+        System.out.println(text);
+    }
+}
+```
+
+@ More patterns
+# Prototype | copy an object
+> Create by cloning a configured example.
+= Prefer a copy constructor or `with` method over `clone()`.
+```
+record Config(String host, int port) {
+    Config withPort(int p) { return new Config(host, p); }
+}
+var test = defaults.withPort(9090);
+```
+# Composite | trees
+> Treat one item and a group the same way.
+= Files and folders, UI components, menus.
+```run java
+import java.util.List;
+
+public class Main {
+    interface Node { int size(); }
+    record File(int size) implements Node {}
+    record Folder(List<Node> children) implements Node {
+        public int size() { return children.stream().mapToInt(Node::size).sum(); }
+    }
+    public static void main(String[] args) {
+        System.out.println(new Folder(List.of(new File(10), new Folder(List.of(new File(5))))).size());
+    }
+}
+```
+# Flyweight and bridge | two structural
+> Flyweight shares identical state; bridge separates abstraction from implementation so both vary.
+= `Integer.valueOf` caching is a flyweight.
+```
+Map<String, Glyph> cache = new HashMap<>();
+Glyph g = cache.computeIfAbsent("a", Glyph::new);
+abstract class Report { protected final Exporter exporter; /* PDF or CSV */ }
+```
+# Iterator and mediator | two behavioural
+> Iterator walks a collection without exposing it; mediator centralises talk between objects.
+= `for-each` uses the iterator pattern.
+```
+class Range implements Iterable<Integer> { /* iterator() */ }
+class ChatRoom { void send(String msg, User from) { /* deliver to others */ } }
+```
+# Visitor and memento | two more
+> Visitor adds operations over a type family; memento saves state to restore.
+= Sealed types with `switch` often replace visitor.
+```
+sealed interface Shape permits Circle, Square {}
+double area = switch (shape) {
+    case Circle c -> Math.PI * c.r() * c.r();
+    case Square s -> s.side() * s.side();
+};
+record Snapshot(String text, int cursor) {}
+```
+# Repository and DI | enterprise favourites
+> Repository hides storage; dependency injection supplies collaborators.
+= Both make testing easy.
+```
+interface Users { Optional<User> byId(long id); void save(User u); }
+class Signup { Signup(Users users, Clock clock) {} }
+```
+
+? Composite vs decorator? :: Composite has many children and aggregates; decorator wraps one and adds behaviour.
+? Adapter vs facade? :: Adapter converts an interface; facade simplifies many.
+? Which patterns does the JDK use? :: Iterator, decorator in I/O, factory methods, builder, observer style listeners.
+
++++ solid-principles
+
+@ Before and after
+# SRP refactor | split responsibilities
+> Separate calculation, formatting and storage.
+= Each can now change and be tested alone.
+```run java
+import java.util.List;
+
+public class Main {
+    record Invoice(List<Integer> lines) { int total() { return lines.stream().mapToInt(Integer::intValue).sum(); } }
+    static class Printer { String print(Invoice i) { return "Total: " + i.total(); } }
+    public static void main(String[] args) {
+        System.out.println(new Printer().print(new Invoice(List.of(100, 250))));
+    }
+}
+```
+# OCP refactor | replace the switch
+> New behaviour arrives as a new class.
+= The calculator never changes.
+```run java
+import java.util.List;
+
+public class Main {
+    sealed interface Shape { double area(); }
+    record Square(double s) implements Shape { public double area() { return s * s; } }
+    record Rect(double w, double h) implements Shape { public double area() { return w * h; } }
+    static double total(List<Shape> shapes) { return shapes.stream().mapToDouble(Shape::area).sum(); }
+    public static void main(String[] args) {
+        System.out.println(total(List.of(new Square(2), new Rect(3, 4))));
+    }
+}
+```
+# LSP violation | see it break
+> A subtype that changes expectations surprises callers.
+= Make both immutable siblings instead.
+```run java
+public class Main {
+    static class Rect { int w, h; void setW(int v) { w = v; } void setH(int v) { h = v; } int area() { return w * h; } }
+    static class Square extends Rect {
+        @Override void setW(int v) { w = h = v; }
+        @Override void setH(int v) { w = h = v; }
+    }
+    static int resize(Rect r) { r.setW(5); r.setH(4); return r.area(); }
+    public static void main(String[] args) {
+        System.out.println(resize(new Rect()) + " " + resize(new Square()));
+    }
+}
+```
+# DIP with a fake | testable
+> Depend on an interface and pass a test double.
+= No mail server needed.
+```run java
+import java.util.*;
+
+public class Main {
+    interface Mailer { void send(String to); }
+    static class Signup {
+        private final Mailer mailer;
+        Signup(Mailer mailer) { this.mailer = mailer; }
+        void register(String email) { mailer.send(email); }
+    }
+    public static void main(String[] args) {
+        var sent = new ArrayList<String>();
+        new Signup(sent::add).register("a@x.com");
+        System.out.println(sent);
+    }
+}
+```
+
+@ Package principles
+# Cohesion and coupling | packages too
+> Group what changes together; avoid cycles.
+= Depend in the direction of stability.
+```text
+web -> application -> domain      (no arrows back)
+```
+# Code smells | warning signs
+> Long method, large class, long parameter list, feature envy, shotgun surgery.
+= Refactor in small steps with tests.
+```text
+extract method | extract class | introduce parameter object | move method
+```
+# Tell, do not ask | behaviour with data
+> Let the object decide using its own state.
+= Avoids anaemic models.
+```
+// ask:  if (account.balance() >= x) account.setBalance(account.balance() - x);
+account.withdraw(x);
+```
+
+? ISP vs SRP? :: ISP is about what clients depend on; SRP about why a class changes.
+? DIP vs DI? :: DIP is the design rule; DI is a technique for supplying dependencies.
+? Smell of an LSP break? :: instanceof checks for subtypes in client code.
+
++++ nodejs
+
+@ Core modules
+# fs and path | files
+> Use the promise API and build paths safely.
+= `import.meta.dirname` is the folder of the current module.
+```run js
+import { writeFile, readFile, rm } from "node:fs/promises";
+import path from "node:path";
+await writeFile("a.txt", "hello");
+console.log(await readFile("a.txt", "utf8"), path.extname("a.txt"));
+console.log(path.posix.join("/srv", "app", "../data"));
+await rm("a.txt");
+```
+# Events | EventEmitter
+> Objects emit named events; listeners react.
+= An `error` event with no listener crashes the process.
+```run js
+import { EventEmitter } from "node:events";
+const bus = new EventEmitter();
+bus.on("order", id => console.log("ship", id));
+bus.once("order", id => console.log("first order", id));
+bus.emit("order", 1);
+bus.emit("order", 2);
+bus.on("error", e => console.log("handled", e.message));
+bus.emit("error", new Error("boom"));
+```
+# Execution order | see the loop
+> Synchronous code first, then promises, then timers.
+= A resolved promise always runs before a timer.
+```run js
+setTimeout(() => console.log("timeout"), 5);
+Promise.resolve().then(() => console.log("promise"));
+console.log("sync");
+```
+# Buffers and crypto | bytes
+> Buffer holds binary data; `crypto` hashes and signs.
+= Hash passwords with `scrypt`, not a plain digest.
+```run js
+import { createHash, scryptSync, timingSafeEqual } from "node:crypto";
+console.log(Buffer.from("hi").toString("base64"));
+console.log(createHash("sha256").update("hi").digest("hex").slice(0, 16));
+const key = scryptSync("secret", "salt", 32);
+console.log(timingSafeEqual(key, scryptSync("secret", "salt", 32)));
+```
+# A server without libraries | node:http
+> Request in, response out.
+= Port 0 picks a free port.
+```run js
+import { createServer } from "node:http";
+const server = createServer((req, res) => {
+  res.writeHead(200, { "content-type": "application/json" });
+  res.end(JSON.stringify({ path: req.url }));
+});
+await new Promise(r => server.listen(0, r));
+const res = await fetch(`http://localhost:${server.address().port}/hello`);
+console.log(res.status, await res.json());
+server.close();
+```
+# Readable streams | async iteration
+> Consume chunks with `for await`.
+= Backpressure is handled for you.
+```run js
+import { Readable, Transform } from "node:stream";
+const upper = new Transform({ transform(c, _, cb) { cb(null, String(c).toUpperCase()); } });
+for await (const chunk of Readable.from(["a", "b"]).pipe(upper)) process.stdout.write(String(chunk));
+```
+
+@ Production
+# Project structure | layers
+> Routes, controllers, services, repositories.
+= Keep the framework at the edges.
+```text
+src/ routes/ services/ repositories/ config/ app.js server.js
+```
+# Database access | pool and parameters
+> Reuse connections and never concatenate SQL.
+= Release clients in `finally`.
+```
+const { rows } = await pool.query("SELECT * FROM users WHERE id = $1", [id]);
+const client = await pool.connect();
+try { await client.query("BEGIN"); /* ... */ await client.query("COMMIT"); }
+catch (e) { await client.query("ROLLBACK"); throw e; }
+finally { client.release(); }
+```
+# Validation and security | the edges
+> Validate bodies, set headers, rate limit.
+= Allow-list CORS origins.
+```
+app.use(helmet());
+app.use(cors({ origin: "https://app.example.com" }));
+app.use(rateLimit({ windowMs: 60_000, limit: 100 }));
+const body = OrderSchema.parse(req.body);
+```
+# Logging and testing | built in runner
+> Structured logs; `node --test` needs no library.
+= Export the app without listening so tests can import it.
+```
+import test from "node:test";
+import assert from "node:assert/strict";
+test("adds", () => assert.equal(1 + 2, 3));
+// node --test
+```
+
+? require vs import? :: require is synchronous CommonJS; import is static ESM with async loading.
+? What is libuv? :: The C library providing the event loop and thread pool.
+? How to find a memory leak? :: Compare heap snapshots from the inspector over time.
+? Why a reverse proxy in front? :: TLS, compression, static files and load balancing.

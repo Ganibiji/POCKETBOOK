@@ -1,0 +1,217 @@
++++ html-css
+
+@ HTML in depth
+# Text and links | everyday elements
+> Pick the element for its meaning; style comes from CSS.
+= `rel="noopener"` protects the opening page when using `target="_blank"`.
+```
+<p><strong>Important</strong>, <em>stressed</em>, <code>x = 1</code></p>
+<a href="/docs#setup">Same site</a>
+<a href="https://example.com" target="_blank" rel="noopener noreferrer">External</a>
+<a href="mailto:team@example.com">Mail</a>
+<a href="report.pdf" download>Download</a>
+```
+# Lists and tables | structured data
+> Tables are for data, never for page layout.
+= `th` with `scope` lets screen readers announce headers.
+```
+<ul><li>Unordered</li></ul>
+<ol start="3"><li>Third</li></ol>
+<dl><dt>Term</dt><dd>Meaning</dd></dl>
+<table>
+  <caption>Marks</caption>
+  <thead><tr><th scope="col">Name</th><th scope="col">Score</th></tr></thead>
+  <tbody><tr><th scope="row">Asha</th><td>91</td></tr></tbody>
+</table>
+```
+# Images and media | responsive and lazy
+> Give width and height so the page does not jump.
+= `srcset` picks a size; `picture` picks a format or crop.
+```
+<img src="a-800.jpg" srcset="a-400.jpg 400w, a-800.jpg 800w"
+     sizes="(max-width: 600px) 100vw, 600px"
+     width="800" height="450" loading="lazy" alt="Team at work">
+<picture>
+  <source srcset="a.avif" type="image/avif">
+  <img src="a.jpg" alt="">
+</picture>
+<video controls preload="metadata"><source src="v.mp4" type="video/mp4"><track kind="captions" src="v.vtt"></video>
+```
+# Input types and attributes | better forms
+> The browser validates and shows the right keyboard.
+= `name` is what gets submitted; `id` links the label.
+```
+<fieldset><legend>Booking</legend>
+  <input type="date" name="day" min="2026-01-01">
+  <input type="number" name="qty" min="1" max="10" step="1">
+  <input type="tel" name="phone" pattern="[0-9]{10}" inputmode="numeric">
+  <label><input type="radio" name="seat" value="window" checked> Window</label>
+  <select name="city"><optgroup label="South"><option>Hyderabad</option></optgroup></select>
+  <input list="langs" name="lang"><datalist id="langs"><option value="Java"></datalist>
+</fieldset>
+```
+# Built-in interactive elements | no script needed
+> Disclosure, modal and popover are native.
+= `dialog.showModal()` traps focus and closes on Escape.
+```
+<details><summary>More</summary><p>Hidden text</p></details>
+
+<button popovertarget="menu">Menu</button>
+<div id="menu" popover>Items</div>
+
+<dialog id="confirm">
+  <form method="dialog"><button value="yes">OK</button></form>
+</dialog>
+```
+# Head, meta and SEO | what others read
+> Title and description drive search results and link previews.
+= `preload` only what the first screen truly needs.
+```
+<meta name="description" content="Short summary of the page">
+<link rel="canonical" href="https://example.com/page">
+<meta property="og:title" content="Page title">
+<meta property="og:image" content="https://example.com/cover.jpg">
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+```
+# Data attributes and templates | hooks for scripts
+> `data-*` stores small values; `template` holds markup that is not rendered.
+= Read with `el.dataset`.
+```
+<li data-user-id="42">Asha</li>
+<template id="row"><li class="item"></li></template>
+<script>
+  const node = document.getElementById("row").content.cloneNode(true);
+</script>
+```
+
+@ Selectors and typography
+# Selectors | target precisely
+> Combine by relationship and state.
+= `:has()` styles a parent based on its children.
+```
+.card > h2 { }          /* child */
+.card p { }             /* descendant */
+h2 + p { }              /* next sibling */
+a[href^="https"] { }    /* attribute starts with */
+li:nth-child(odd) { }
+input:focus-visible { outline: 2px solid blue; }
+.field:has(input:invalid) label { color: crimson; }
+:is(h1, h2, h3) a { }
+```
+# Pseudo-elements | style parts
+> Draw extras without extra markup.
+= `content` is required for `::before` and `::after`.
+```
+.required::after { content: " *"; color: crimson; }
+p::first-line { font-weight: 600; }
+::selection { background: gold; }
+input::placeholder { color: #888; }
+li::marker { color: royalblue; }
+```
+# Typography | readable text
+> Limit line length and use unitless line height.
+= `font-display: swap` shows text while the font loads.
+```
+@font-face { font-family: Inter; src: url(inter.woff2) format("woff2"); font-display: swap; }
+body { font: 1rem/1.6 Inter, system-ui, sans-serif; }
+p { max-width: 65ch; }
+.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.three-lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+```
+# Colour and backgrounds | visual layer
+> `hsl` and `oklch` make shades easy.
+= `object-fit` controls how an image fills its box.
+```
+.btn { background: oklch(55% 0.2 260); color: white; }
+.tint { background: color-mix(in srgb, var(--brand) 15%, white); }
+.hero { background: linear-gradient(135deg, #1262d6, #7c3aed), url(bg.jpg) center / cover; }
+img.avatar { width: 64px; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+```
+
+@ Layout recipes
+# Centre anything | three ways
+> Grid is the shortest.
+= `margin-inline: auto` centres a block with a set width.
+```
+.a { display: grid; place-items: center; min-height: 100dvh; }
+.b { display: flex; justify-content: center; align-items: center; }
+.c { width: min(90%, 700px); margin-inline: auto; }
+```
+# Sticky footer and holy grail | page shell
+> Let the main area take the spare space.
+= Named areas make layout changes readable.
+```
+body { display: flex; flex-direction: column; min-height: 100dvh; }
+main { flex: 1; }
+
+.shell { display: grid; grid-template-columns: 220px 1fr 200px;
+  grid-template-areas: "head head head" "nav main aside" "foot foot foot"; }
+header { grid-area: head; }
+@media (max-width: 700px) { .shell { grid-template-columns: 1fr; grid-template-areas: "head" "main" "nav" "aside" "foot"; } }
+```
+# Grid placement | span and align
+> Lines are numbered from 1; -1 is the last line.
+= `subgrid` lets children share the parent's tracks.
+```
+.feature { grid-column: 1 / -1; }
+.tall { grid-row: span 2; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); }
+.card { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+```
+# Flex sizing | grow, shrink, basis
+> `flex: grow shrink basis`.
+= `flex: 1` is `1 1 0`; `flex: auto` is `1 1 auto`.
+```
+.side { flex: 0 0 240px; }   /* fixed */
+.main { flex: 1; min-width: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: .5rem; }
+.push-right { margin-left: auto; }
+```
+
+@ Maintainable and fast CSS
+# Organising CSS | scale without fights
+> Keep selectors flat and grouped by component.
+= Nesting is native now.
+```
+@layer base, components, utilities;
+@layer components {
+  .card {
+    padding: 1rem;
+    & h2 { margin: 0; }
+    &:hover { box-shadow: 0 4px 12px #0002; }
+    &.active { border-color: blue; }
+  }
+}
+```
+# Sass basics | preprocessor
+> Variables, mixins and modules compiled to CSS.
+= Use `@use`, not the old `@import`.
+```
+@use "sass:color";
+$brand: #1262d6;
+@mixin card($pad: 1rem) { padding: $pad; border-radius: 8px; }
+.panel { @include card; &:hover { color: color.adjust($brand, $lightness: -10%); } }
+```
+# Rendering performance | what is expensive
+> Layout, then paint, then composite.
+= Changing `width` or `top` re-lays out; `transform` does not.
+```
+.menu { transform: translateX(-100%); transition: transform .2s; }
+.menu.open { transform: none; }
+.long-list > li { content-visibility: auto; contain-intrinsic-size: 0 48px; }
+```
+# Debugging layout | find the cause
+> Use the browser inspector: box model, grid and flex overlays.
+= Horizontal scroll usually means one element is too wide.
+```
+* { outline: 1px solid rgb(255 0 0 / .3); }   /* temporary */
+img, video { max-width: 100%; height: auto; }
+.flex-child { min-width: 0; }
+```
+
+? Reset vs normalize? :: A reset removes default styles; normalize makes them consistent across browsers.
+? px vs rem vs em? :: px is fixed, rem follows the root font size, em follows the current element's font size.
+? What creates a stacking context? :: Positioned element with z-index, opacity below 1, transform, filter, isolation and others.
+? link vs @import? :: link loads in parallel; @import delays until the parent stylesheet is read.
+? What is the accessibility tree? :: The browser's semantic view of the page that assistive tools read.

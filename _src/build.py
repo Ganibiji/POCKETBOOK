@@ -1,0 +1,308 @@
+"""Builds index.html and <NN-slug>/pocket-book.html from content/*.txt.  Run: python _src/build.py
+
+Content format:
+  === slug | Title | Group | lang | one-line description
+  +++ slug                             (add more chapters to a subject defined earlier)
+  ```run js|ts|java|py|sql ... ```            (complete program: executed, output shown; Java: class Main first)
+  * Tile title :: tile text            (top "remember these" tiles)
+  @ Chapter name
+  # Card title | subtitle
+  > hook (the idea in one sentence)
+  = key line
+  ! warning
+  ``` code ```
+  ? interview question :: answer
+"""
+import hashlib, html, json, pathlib, re, shutil, sqlite3, subprocess, sys, tempfile
+
+SRC = pathlib.Path(__file__).resolve().parent
+ROOT = SRC.parent
+CSS = (SRC / "pocket.css").read_text(encoding="utf-8")
+DSA_SLUG = "data-structures-algorithms"
+ORDER = """programming-fundamentals java data-structures-algorithms javascript typescript angular react
+html-css spring-boot spring-security hibernate-jpa microservices database-architecture sql-plsql
+system-design software-architecture design-patterns solid-principles architectural-patterns
+distributed-systems messaging-event-driven cloud-devops docker-kubernetes ci-cd git testing-automation
+performance-engineering application-security genai-rag nodejs""".split()
+COLORS = "#4f46e5 #0d9488 #db2777 #ea580c #7c3aed #0284c7 #16a34a #e11d48 #b45309".split()
+
+KEYWORDS = set("""abstract and as async await begin break by case catch class const constructor continue create
+declare def default delete do else elsif end enum exception export extends final finally for from func function
+group having if implements import in index insert instanceof interface into join let loop new not null on or
+order package private protected public readonly record return returns select set static super switch table then
+this throw throws try type typeof update var void when where while with yield true false int long boolean
+FROM SELECT WHERE JOIN LEFT INNER GROUP BY ORDER HAVING INSERT INTO UPDATE DELETE CREATE TABLE INDEX ON AS AND OR
+NOT NULL BEGIN END IF THEN ELSE LOOP FOR IN IS DECLARE EXCEPTION WHEN WITH OVER PARTITION VALUES SET COMMIT
+ROLLBACK PRIMARY KEY REFERENCES PROCEDURE FUNCTION RETURN FETCH CURSOR""".split())
+HASH = {"yaml", "shell", "python", "py", "docker", "text"}
+
+
+def highlight(code, lang):
+    comment = r"--[^\n]*" if lang == "sql" else r"#[^\n]*" if lang in HASH else r"//[^\n]*|/\*.*?\*/"
+    if lang == "html":
+        comment = r"<!--.*?-->|/\*.*?\*/"
+    token = re.compile(rf"(?P<c>(?<![:\w])(?:{comment}))|(?P<s>\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`[^`]*`)"
+                       r"|(?P<n>\b\d+(?:\.\d+)?\b)|(?P<w>\b[A-Za-z_]\w*\b)", re.S)
+    out, last = [], 0
+    for m in token.finditer(code):
+        out.append(html.escape(code[last:m.start()], quote=False))
+        kind, text = m.lastgroup, html.escape(m.group(), quote=False)
+        if kind == "w":
+            kind = "k" if m.group() in KEYWORDS else None
+        # one <i> per line so numbered lines stay balanced
+        out.append("\n".join(f'<i class="{kind}">{p}</i>' for p in text.split("\n")) if kind else text)
+        last = m.end()
+    out.append(html.escape(code[last:], quote=False))
+    return "".join(f"<span>{line}</span>\n" for line in "".join(out).split("\n")).rstrip("\n")
+
+
+def inline(text):
+    """Escape, then turn `x` into <code>x</code>."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text, quote=False))
+
+
+CACHE = SRC / "outputs.json"
+OUTPUTS = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
+USED = {}
+
+
+def run_sql(code):
+    """Run portable SQL in an in-memory SQLite database and print every result set."""
+    db, out, statement = sqlite3.connect(":memory:", isolation_level=None), [], ""
+    for line in code.splitlines(True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            rows = db.execute(statement)
+            if rows.description:
+                out.append(" | ".join(d[0] for d in rows.description))
+                out += [" | ".join("NULL" if v is None else str(v) for v in r) for r in rows] + [""]
+            statement = ""
+    db.close()
+    return "\n".join(out).rstrip()
+
+
+def run(lang, code, where):
+    """Execute an example and return what it printed. Results are cached, so a rebuild needs no tools."""
+    key = hashlib.sha1(f"{lang}\n{code}".encode()).hexdigest()
+    if key not in OUTPUTS and lang == "sql":
+        OUTPUTS[key] = run_sql(code)
+    if key not in OUTPUTS:
+        with tempfile.TemporaryDirectory() as tmp:
+            name = {"js": "main.mjs", "ts": "main.mts", "java": "Main.java", "py": "main.py"}[lang]
+            pathlib.Path(tmp, name).write_text(code, encoding="utf-8")
+            cmd = {"js": ["node", name], "java": ["java", name], "py": [sys.executable, "-I", "-X", "utf8", name],
+                   "ts": ["node", "--experimental-strip-types", "--no-warnings", name]}[lang]
+            done = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, encoding="utf-8", timeout=60)
+            if done.returncode:
+                raise SystemExit(f"{where}: example failed\n{done.stderr}")
+            OUTPUTS[key] = done.stdout.rstrip()
+    USED[key] = OUTPUTS[key]
+    return USED[key]
+
+
+def parse():
+    subjects, s, card, code = {}, None, None, None
+    for path in sorted((SRC / "content").glob("*.txt")):
+        for no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if code is not None:
+                if line.startswith("```"):
+                    card["code"], code = "\n".join(code), None
+                    if card.get("run"):
+                        card["out"] = run(card["run"], card["code"], f"{path.name}:{no}")
+                else:
+                    code.append(line)
+                continue
+            mark, _, rest = line.partition(" ")
+            rest = rest.strip()
+            if not line.strip():
+                continue
+            elif mark == "===":
+                slug, title, group, lang, desc = [p.strip() for p in rest.split("|")]
+                s = subjects[slug] = dict(slug=slug, title=title, group=group, lang=lang, desc=desc,
+                                          tiles=[], chapters=[], qa=[])
+            elif mark == "+++":
+                s = subjects[rest]
+            elif mark == "*":
+                s["tiles"].append(rest.split(" :: ", 1))
+            elif mark == "@":
+                s["chapters"].append((rest, []))
+            elif mark == "#":
+                title, _, sub = rest.partition(" | ")
+                card = dict(title=title, sub=sub)
+                s["chapters"][-1][1].append(card)
+            elif mark in (">", "=", "!"):
+                card[{">": "hook", "=": "key", "!": "warn"}[mark]] = rest
+            elif line.startswith("```"):
+                code = []
+                if line.startswith("```run"):
+                    card["run"] = card["lang"] = line.split()[1]
+            elif mark == "?":
+                s["qa"].append(rest.split(" :: ", 1))
+            else:
+                raise SystemExit(f"{path.name}:{no}: cannot read: {line}")
+    return subjects
+
+
+ICONS = """<svg style="display:none">
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-2H3zM21 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-2h6z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>"""
+
+
+def icon(name):
+    return f'<svg aria-hidden="true"><use href="#i-{name}"/></svg>'
+
+
+THEME = f"""<div class="theme" role="group" aria-label="Colour theme">
+<button type="button" data-mode="light" aria-label="Light theme">{icon("sun")}</button>
+<button type="button" data-mode="dark" aria-label="Dark theme">{icon("moon")}</button></div>"""
+
+
+def page(title, body, script, extra_css=""):
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<style>{CSS}{extra_css}</style>
+</head>
+<body data-look="studio" data-mode="light">
+{ICONS}
+{body}
+<script>{script}</script>
+</body>
+</html>
+"""
+
+
+def card_html(no, key, c):
+    out = [f'<article class="card" data-key="{html.escape(key)}"><header><span class="no">{no}</span>'
+           f'<h3>{inline(c["title"])}<small>{inline(c.get("sub", ""))}</small></h3>'
+           f'<button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false">{icon("mark")}</button>'
+           f'<button class="got" type="button" aria-pressed="false">{icon("check")}Got it</button></header><div class="secret">']
+    if c.get("hook"):
+        out.append(f'<p class="hook">{icon("bulb")}<span>{inline(c["hook"])}</span></p>')
+    if c.get("key"):
+        out.append(f'<p class="keyline">{inline(c["key"])}</p>')
+    if c.get("warn"):
+        out.append(f'<p class="warn">{inline(c["warn"])}</p>')
+    if c.get("code"):
+        out.append(f'<div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code">{icon("copy")}</button>'
+                   f'<pre class="ln">{highlight(c["code"], c["lang"])}</pre>'
+                   f'<div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen">{icon("expand")}</button></div></div>')
+    if c.get("out"):
+        out.append(f'<details class="outp"><summary>Output</summary><pre>{html.escape(c["out"], quote=False)}</pre></details>')
+    out.append('</div><button class="reveal" type="button">Show answer</button></article>')
+    return "".join(out)
+
+
+def book(s, number):
+    chapters = list(s["chapters"])
+    if s["qa"]:
+        chapters.append(("Interview quick-fire", [dict(title=q, hook=a) for q, a in s["qa"]]))
+    toc, sections, no = [], [], 0
+    for i, (name, cards) in enumerate(chapters, 1):
+        color = COLORS[(i - 1) % len(COLORS)]
+        toc.append(f'<li style="--a:{color}"><a href="#ch{i}"><span class="idx">{i}</span><span class="name">{inline(name)}</span><span class="count">{len(cards)}</span></a></li>')
+        cells = []
+        for c in cards:
+            no += 1
+            c.setdefault("lang", s["lang"])
+            cells.append(card_html(no, f'{name}/{c["title"]}', c))
+        sections.append(f'<section class="chapter" id="ch{i}" style="--a:{color}"><h2>{icon("book")}{inline(name)}</h2><div class="grid">{"".join(cells)}</div></section>')
+    tiles = "".join(f'<div class="pat" style="--a:{COLORS[i % len(COLORS)]}"><h4>{inline(t)}</h4><p>{inline(d)}</p></div>'
+                    for i, (t, d) in enumerate(s["tiles"]))
+    title = html.escape(s["title"])
+    body = f"""<header class="bar">
+<button type="button" class="tool" id="menu" aria-label="Show or hide chapters">{icon("menu")}</button>
+<a class="brand" href="../index.html"><span class="logo">{icon("book")}</span><span>{title}</span></a>
+<nav class="mainnav" aria-label="Main"><a href="../index.html">All subjects</a></nav>
+<span class="break"></span>
+<label class="search">{icon("search")}<input type="search" id="q" placeholder="Search this pocket book..." aria-label="Search"><kbd>/</kbd></label>
+{THEME}
+<select class="tool" id="look" aria-label="Card template"><option value="studio">Look: Studio</option><option value="flash">Look: Flashcards</option><option value="list">Look: List</option></select>
+<button type="button" class="tool" id="recall" aria-pressed="false">Recall mode</button>
+<button type="button" class="tool" id="nocode" aria-pressed="false">Hints only</button>
+<button type="button" class="tool" id="tall" aria-pressed="false">Full code</button>
+<button type="button" class="tool" onclick="print()">Print</button>
+<button type="button" class="tool" id="saved" aria-pressed="false" title="Show only bookmarks">{icon("mark")}<span id="savedN">0</span></button>
+<button type="button" class="tool" id="todo" aria-pressed="false" title="Hide the ones you know">{icon("check")}<span id="score"></span></button>
+</header>
+<nav class="side" aria-label="Chapters"><ol>{"".join(toc)}</ol></nav>
+<main id="top">
+<div class="cover"><div class="hero"><h1><span class="logo">{icon("book")}</span><span>{title} <em>Pocket Book</em></span></h1>
+<p>{inline(s["desc"])}</p></div>
+<div class="title">Remember these first</div><div class="patterns">{tiles}</div></div>
+{"".join(sections)}
+<p id="none" class="hidden">Nothing matches.</p>
+</main>
+<a class="up" href="#top" aria-label="Back to top">&#8593;</a>
+<dialog id="viewer"><div class="vhead"><h3 id="vtitle"></h3>
+<button type="button" class="tool" id="vprev">&#8249; Prev</button><button type="button" class="tool" id="vnext">Next &#8250;</button>
+<button type="button" class="tool" id="vcopy">Copy</button><button type="button" class="tool" id="vclose" aria-label="Close">&#10005;</button></div>
+<div class="pane"><pre class="ln" id="vcode"></pre></div></dialog>"""
+    script = f'var SLUG="{s["slug"]}";' + (SRC / "book.js").read_text(encoding="utf-8")
+    out = ROOT / f'{number:02d}-{s["slug"]}'
+    out.mkdir(exist_ok=True)
+    extra = (".mainbar{justify-content:flex-end;margin-top:2px;border:0;background:none}.mainbar details{display:none}.outp summary{margin:2px 0;font-weight:600;color:var(--blue)}"
+             "body.nocode .card:not(.open) .outp,body[data-look=flash] .outp,body[data-look=list] .outp{display:none}")
+    (out / "pocket-book.html").write_text(page(f'{s["title"]} Pocket Book', body, script, extra), encoding="utf-8")
+    return no
+
+
+def build_dsa(number):
+    """Copy the existing DSA pocket book and point its links back to the subject index."""
+    out = ROOT / f"{number:02d}-{DSA_SLUG}" / "pocket-book.html"
+    out.parent.mkdir(exist_ok=True)
+    source = ROOT.parent.parent / "DATASTRUCTURES" / "pocket-book.html"
+    if source.exists():
+        text = source.read_text(encoding="utf-8")
+        text = re.sub(r'<nav class="mainnav".*?</nav>', '<nav class="mainnav" aria-label="Main"><a href="../index.html">All subjects</a></nav>', text, count=1, flags=re.S)
+        text = text.replace('class="brand" href="index.html"', 'class="brand" href="../index.html"')
+        out.write_text(text, encoding="utf-8")
+    elif not out.exists():
+        raise SystemExit(f"DSA pocket book not found: {source}")
+    return out.read_text(encoding="utf-8").count('<article class="card"')
+
+
+def build():
+    subjects = parse()
+    groups, total = {}, 0
+    for number, slug in enumerate(ORDER, 1):
+        if slug == DSA_SLUG:
+            count, key = build_dsa(number), "dsa-pocket-got"
+            title, group, desc = "Data Structures and Algorithms", "Foundations", "Recursion, linked lists, stacks, queues, trees, searching and sorting in Java."
+        else:
+            s = subjects[slug]
+            count, key = book(s, number), f"pocket-{slug}-got"
+            title, group, desc = s["title"], s["group"], s["desc"]
+        total += count
+        groups.setdefault(group, []).append(
+            f'<a class="card subject" href="{number:02d}-{slug}/pocket-book.html" data-got="{key}" data-total="{count}" style="--a:{COLORS[(number - 1) % len(COLORS)]}">'
+            f'<header><span class="no">{number}</span><h3>{html.escape(title)}<small>{count} cards</small></h3></header>'
+            f'<p>{inline(desc)}</p><div class="meter"><i></i></div><small class="done-text"></small></a>')
+    sections = "".join(f'<section class="chapter"><h2>{icon("book")}{g}</h2><div class="grid">{"".join(c)}</div></section>' for g, c in groups.items())
+    body = f"""<header class="bar"><a class="brand" href="index.html"><span class="logo">{icon("book")}</span><span>Pocket Guides</span></a>
+<label class="search">{icon("search")}<input type="search" id="q" placeholder="Search subjects..." aria-label="Search subjects"><kbd>/</kbd></label>{THEME}</header>
+<main><div class="hero"><h1><span class="logo">{icon("book")}</span><span>All <em>Pocket Books</em></span></h1>
+<p>{len(ORDER)} subjects, {total} cards. Pick a subject.</p></div>{sections}<p id="none" class="hidden">Nothing matches.</p></main>"""
+    extra = (":root{--a:#1262d6}main{margin-left:0}h2{--a:var(--blue)}.subject{display:flex;flex-direction:column;color:var(--ink)}"
+             ".subject h3{font-size:14px}.subject p{flex:1;margin:8px 2px;color:var(--soft);font-size:12.5px}"
+             ".meter{height:5px;border-radius:5px;background:var(--tint);overflow:hidden}.meter i{display:block;height:100%;width:0;background:#1f9d50}"
+             ".done-text{color:var(--soft);margin-top:4px}")
+    (ROOT / "index.html").write_text(page("Pocket Guides", body, (SRC / "index.js").read_text(encoding="utf-8"), extra), encoding="utf-8")
+    CACHE.write_text(json.dumps(USED, indent=0), encoding="utf-8")
+    print(f"built {len(ORDER)} books, {total} cards")
+
+
+if __name__ == "__main__":
+    build()

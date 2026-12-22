@@ -1,1 +1,14 @@
+Pocket Guides
+=============
+Open index.html (Chrome or Edge). No server or install needed.
 
+NN-subject/pocket-book.html   one self-contained book per subject (generated)
+_src/content/*.txt            edit the cards here (format is described in _src/build.py)
+_src/build.py                 rebuild:  python _src/build.py
+
+The Data Structures and Algorithms book is a copy of ../../DATASTRUCTURES/pocket-book.html,
+refreshed on each build when that file exists. Do not edit the generated HTML by hand.
+Progress and bookmarks are stored in the browser (localStorage).
+
+Examples marked ```run are executed by the build (Node 22+, Java 21+, Python 3).
+Results are cached in _src/outputs.json, so tools are needed only for new or changed examples.

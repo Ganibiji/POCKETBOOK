@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Pocket Book</title>
+<style>
+:root{
+  --bg:#f5f8ff;--page:#fff;--ink:#0f1b3d;--soft:#5b6785;--line:#dde5f5;--blue:#1262d6;--tint:#eaf1ff;
+  --code:#f8faff;--warn:#9a3f06;--kw:#b0176f;--str:#1d7a3a;--num:#c25e00;--top:60px;--side:262px;--a:#1262d6;
+}
+body[data-mode=dark]{
+  --bg:#0a0f1c;--page:#121a2b;--ink:#e6ecfa;--soft:#8e9ab8;--line:#25304a;--blue:#4f93ff;--tint:#19253f;
+  --code:#0c1220;--warn:#ffb066;--kw:#ff7ab2;--str:#8fdc9b;--num:#ffb86c;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--top) + 8px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+a{color:var(--blue);text-decoration:none}
+button,select,input{font:inherit;color:var(--ink)}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:var(--top);padding:8px 14px;background:var(--page);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;margin-right:12px;color:var(--ink);font-size:18px;font-weight:800;white-space:nowrap}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--blue);color:#fff}
+.search{flex:1;display:flex;align-items:center;gap:8px;min-width:200px;max-width:620px;margin-right:auto;padding:0 11px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--soft)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:11px;background:var(--page)}
+.tool{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--page);font-weight:600;white-space:nowrap}
+.tool:hover{border-color:var(--blue);color:var(--blue)}
+.tool[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.theme{display:flex;height:36px;padding:3px;gap:2px;border:1px solid var(--line);border-radius:9px}
+.theme button{display:grid;place-items:center;width:30px;border:0;border-radius:6px;background:none;color:var(--soft)}
+.theme button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+
+.mainnav{display:flex;gap:4px;max-width:100%;overflow-x:auto;margin-right:auto}
+.mainnav a{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.mainnav a:hover{background:var(--tint)}.mainnav a.active{background:var(--blue);color:#fff}
+.break{flex-basis:100%;height:0}
+
+/* sidebar */
+.side{position:fixed;z-index:15;top:var(--top);bottom:0;left:0;width:var(--side);overflow:auto;padding:12px 10px;background:var(--page);border-right:1px solid var(--line);scrollbar-width:thin}
+.sidehead{display:flex;align-items:center;gap:8px;padding:0 4px 8px;font-weight:700}
+.sidehead a{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--ink)}
+.sidehead button{display:grid;place-items:center;border:0;background:none;color:var(--blue)}
+.side ol{list-style:none;margin:0;padding:0}
+.side li a{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:9px;color:var(--ink)}
+.side li a:hover{background:var(--tint)}
+.side li a.on{background:var(--blue);color:#fff}
+.side .idx{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--a) 18%,var(--page));color:var(--a);font-weight:700;font-size:11px}
+.side .name{flex:1;line-height:1.25}
+.side .count{min-width:28px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;background:var(--page);color:var(--ink);text-align:center;font-weight:600;font-size:11px}
+body[data-mode=dark] .side .idx{color:color-mix(in srgb,var(--a) 50%,#fff)}
+main{margin-left:var(--side);padding:0 14px 40px}
+body.noside .side{display:none}
+body.noside main{margin-left:0}
+
+/* hero */
+.hero{position:relative;margin:0 -14px 4px;padding:16px 26px 6px;overflow:hidden;background:linear-gradient(180deg,var(--tint),transparent)}
+.hero .art{position:absolute;right:24px;top:6px;width:330px;height:118px;stroke:none;fill:initial}
+.hero h1{display:flex;align-items:center;gap:14px;margin:0;font-size:30px;line-height:1.2}
+.hero h1 .logo{width:42px;height:42px}
+.hero h1 .logo svg{width:24px;height:24px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{max-width:calc(100% - 350px);margin:4px 0 0 56px;font-size:14px}
+.chip{display:inline-block;padding:0 9px;border-radius:6px;font-weight:700;font-size:12px}
+.chip.blue{background:var(--blue);color:#fff}
+.chip.green{border:1px solid #9ed5ae;background:color-mix(in srgb,#22a04a 12%,var(--page));color:var(--str)}
+.title{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font-size:17px}
+.title svg{width:21px;height:21px;color:var(--blue)}
+
+/* pattern tiles */
+.patterns{display:grid;grid-template-columns:repeat(20,1fr);gap:10px}
+.pat{grid-column:span 4;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--a) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--a) 5%,var(--page))}
+.pat:nth-child(n+6){grid-column:span 5}
+.pathead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.pathead .tile{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--a) 16%,var(--page));color:var(--a)}
+.pathead .tile svg{width:22px;height:22px}
+.pat h4{margin:0;font-size:14px}
+.pat p{margin:0;font-size:11.5px;color:var(--soft)}
+.pat pre{white-space:pre-wrap;font-size:11.5px}
+
+/* code */
+pre{margin:0;padding:7px 9px;overflow:auto;border-radius:8px;background:var(--code);font:11.5px/1.45 Consolas,ui-monospace,monospace;tab-size:4;scrollbar-width:thin}
+code{font-family:Consolas,ui-monospace,monospace}
+pre i{font-style:normal}pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .c{color:var(--soft)}pre .n{color:var(--num)}
+pre.ln{counter-reset:ln}
+pre.ln span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;margin-right:1.1em;text-align:right;color:var(--soft);opacity:.65;user-select:none}
+
+/* chapters and cards */
+h2{display:flex;align-items:center;gap:10px;margin:20px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line);position:relative;font-size:18px}
+h2::after{content:"";position:absolute;left:0;bottom:-2px;width:44px;height:3px;border-radius:3px;background:var(--a)}
+h2 svg{width:22px;height:22px;color:var(--a)}
+.shared{margin-bottom:10px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--page)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
+.card{min-width:0;padding:9px;border:1px solid var(--line);border-radius:13px;background:var(--page);box-shadow:0 4px 14px -10px rgba(16,40,100,.35);transition:box-shadow .15s,border-color .15s}
+.card:hover{border-color:var(--a);box-shadow:0 12px 26px -16px var(--a)}
+.card header{display:flex;align-items:center;gap:6px}
+.no{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:var(--a);color:#fff;font-weight:800}
+h3{flex:1;min-width:0;margin:0;font-size:12.5px;line-height:1.25}
+h3 small{display:block;color:var(--soft);font-weight:400;font-size:11.5px;overflow-wrap:anywhere}
+.ib{display:grid;place-items:center;flex:none;width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--blue)}
+.ib:hover{background:var(--tint)}
+.mark[aria-pressed=true] svg{fill:currentColor}
+.got{display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--soft);font-weight:700;font-size:11.5px;white-space:nowrap}
+.got svg{width:14px;height:14px;stroke-width:3}
+.got:hover{border-color:#4bb46b}
+.got[aria-pressed=true]{border-color:#9ed5ae;background:color-mix(in srgb,#22a04a 14%,var(--page));color:var(--str)}
+.card.done .no{background:#1f9d50}
+.lc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.lc a{padding:0 8px;border:1px solid #e09a12;border-radius:999px;background:color-mix(in srgb,#ffa116 14%,var(--page));color:var(--ink);font:600 11px/1.6 system-ui,"Segoe UI",sans-serif}
+.lc a:hover{background:#ffa116;color:#000}
+.hook{display:flex;gap:8px;align-items:flex-start;margin:7px 0 6px;padding:6px 8px;border-radius:8px;background:var(--tint);font-weight:500}
+.hook svg{color:#e3a008}
+.keyline{margin:0 0 4px;padding:0 2px;font-size:12px}
+.keyline code{color:var(--blue);font-weight:700}
+.warn{margin:0 0 6px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,#f59e0b 15%,var(--page));color:var(--warn);font-size:12px}
+.big{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px;font-size:11px;color:var(--soft)}
+.big span{padding:0 8px;border:1px solid var(--line);border-radius:999px}
+.big b{color:var(--ink)}
+.code{position:relative}
+.card pre{max-height:200px;border:1px solid var(--line)}
+body.tall .card pre{max-height:none}
+.copy{position:absolute;z-index:1;right:12px;top:5px;background:var(--code)}
+.mainbar{display:flex;align-items:flex-start;gap:4px;margin-top:6px;padding:0 3px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
+.mainbar details{flex:1;min-width:0}
+.mainbar summary{padding:5px 9px;font-weight:600}
+.mainbar summary::marker{color:var(--blue)}
+.mainbar pre{margin:0 0 4px 4px}
+.reveal{display:none;width:100%;margin-top:9px;padding:6px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700}
+body.recall .card:not(.open) .secret{display:none}
+body.recall .card:not(.open) .reveal{display:block}
+body.nocode .card:not(.open) .code{display:none}
+#none{padding:30px;text-align:center;color:var(--soft)}
+.up{position:fixed;z-index:10;right:18px;bottom:18px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 8px 20px -8px var(--blue)}
+
+/* full code viewer */
+dialog{width:min(1100px,94vw);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--page);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(5,12,30,.6)}
+.vhead button[hidden]{display:none}
+.vhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vhead h3{font-size:14px;min-width:200px}
+.vtabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
+.vtabs button{padding:6px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:700;font-size:14px}
+.vtabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden],#vq[hidden]{display:none}
+#vcode{flex:1;min-height:0;margin:8px 10px 10px;font-size:14px;line-height:1.55}
+#vq{display:block;overflow:auto;padding:12px 18px 18px;font-size:15px;line-height:1.55}
+#vq .lc{margin:0 0 8px}
+.stmt{margin:0 0 12px;font-size:17px;font-weight:600}
+#vq h4{margin:14px 0 6px;font-size:14px;color:var(--blue)}
+#vq dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:10px 14px;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;background:var(--tint)}
+#vq dt{font-weight:700}
+#vq dd{margin:0;font-family:Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+.figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--code)}
+.figs figure{margin:0;max-width:100%;overflow-x:auto}
+.figs figcaption{margin-top:4px;font-size:12px;color:var(--soft)}
+svg.dg{display:block;max-width:100%;height:auto;stroke:none;stroke-linecap:round;fill:var(--ink);font:600 14px Consolas,ui-monospace,monospace;text-anchor:middle}
+.dg .cell{fill:var(--page);stroke:var(--blue);stroke-width:2}
+.dg .hot{fill:color-mix(in srgb,#ffa116 45%,var(--page));stroke:#d98e04;stroke-width:2}
+.dg .wall{fill:var(--soft);stroke:var(--soft)}
+.dg .edge{fill:none;stroke:var(--soft);stroke-width:2}
+.dg .sm{fill:var(--soft);font-size:11px;font-weight:400}
+.hint{margin-top:14px}
+.hint summary{color:var(--blue);font-weight:700}
+
+/* Look: Flashcards */
+body[data-look=flash] .grid{align-items:stretch}
+body[data-look=flash] .card{display:flex;flex-direction:column;min-height:230px}
+body[data-look=flash] .secret{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+body[data-look=flash] .hook{justify-content:center;background:none;font-size:18px;line-height:1.4}
+body[data-look=flash] .hook svg,body[data-look=flash] .code{display:none}
+body[data-look=flash] .big{justify-content:center}
+body[data-look=flash] .card:not(.open) :is(.keyline,.warn,.big){visibility:hidden}
+body[data-look=flash] .reveal{display:block}
+body[data-look=flash].recall .card:not(.open) .secret{display:flex}
+body[data-look=flash].recall .card:not(.open) .hook{visibility:hidden}
+
+/* Look: List */
+body[data-look=list] .grid{grid-template-columns:1fr;gap:5px}
+body[data-look=list] .card{display:grid;grid-template-columns:minmax(290px,370px) 1fr;column-gap:10px;align-items:center;padding:5px 9px;border-left:4px solid var(--a)}
+body[data-look=list] .card header{grid-column:1}
+body[data-look=list] .card .lc{grid-column:1;margin:3px 0 0 38px}
+body[data-look=list] .secret{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:center}
+body[data-look=list] .hook{margin:0;padding:0;background:none}
+body[data-look=list] .keyline,body[data-look=list] .big{margin:0}
+body[data-look=list] :is(.code,.warn){display:none}
+body[data-look=list].recall .card:not(.open) .secret{display:none}
+body[data-look=list] .reveal{grid-column:2;grid-row:1;margin:0;padding:3px}
+
+@media (max-width:1400px){
+  .hero .art{display:none}.hero p{max-width:none}
+  .patterns{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .pat,.pat:nth-child(n+6){grid-column:auto}
+}
+@media (max-width:1000px){
+  .side{box-shadow:10px 0 30px rgba(0,0,0,.25)}
+  main{margin-left:0}
+  .brand span:last-child,kbd,.break{display:none}
+  body[data-look=list] .card,body[data-look=list] .secret{grid-template-columns:1fr}
+  body[data-look=list] .secret,body[data-look=list] .reveal{grid-column:1;grid-row:auto}
+}
+@media (max-width:600px){
+  :root{--top:0px}
+  .bar{position:static}
+  .side{top:0}
+  .hero p{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+@media print{
+  @page{size:A5;margin:9mm}
+  body,body[data-mode=dark]{--bg:#fff;--page:#fff;--ink:#000;--soft:#444;--line:#bbb;--tint:#f2f2f2;--code:#f7f7f7;--kw:#8a0f55;--str:#145a2a;--num:#8a4200;font-size:11px}
+  .bar,.mainnav,.side,.art,.up,dialog,.ib,.got,.lc,.reveal,.mainbar{display:none!important}
+  main{margin:0;padding:0}
+  .hero{margin:0;padding:0;background:none}.hero p{margin:4px 0;max-width:none}
+  .patterns{display:block}.pat{margin-bottom:5px;break-inside:avoid}
+  .grid{display:block}.card{margin-bottom:6px;box-shadow:none}
+  .card pre{max-height:none}pre{white-space:pre-wrap;font-size:9px}
+  .card header,.hook{break-after:avoid}
+  .chapter{break-before:page}
+  body .card .secret{display:block!important}
+}
+.mainbar{justify-content:flex-end;margin-top:2px;border:0;background:none}.mainbar details{display:none}.outp summary{margin:2px 0;font-weight:600;color:var(--blue)}body.nocode .card:not(.open) .outp,body[data-look=flash] .outp,body[data-look=list] .outp{display:none}</style>
+</head>
+<body data-look="studio" data-mode="light">
+<svg style="display:none">
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-2H3zM21 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-2h6z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+<header class="bar">
+<button type="button" class="tool" id="menu" aria-label="Show or hide chapters"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+<a class="brand" href="../index.html"><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>Git</span></a>
+<nav class="mainnav" aria-label="Main"><a href="../index.html">All subjects</a></nav>
+<span class="break"></span>
+<label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Search this pocket book..." aria-label="Search"><kbd>/</kbd></label>
+<div class="theme" role="group" aria-label="Colour theme">
+<button type="button" data-mode="light" aria-label="Light theme"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+<button type="button" data-mode="dark" aria-label="Dark theme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button></div>
+<select class="tool" id="look" aria-label="Card template"><option value="studio">Look: Studio</option><option value="flash">Look: Flashcards</option><option value="list">Look: List</option></select>
+<button type="button" class="tool" id="recall" aria-pressed="false">Recall mode</button>
+<button type="button" class="tool" id="nocode" aria-pressed="false">Hints only</button>
+<button type="button" class="tool" id="tall" aria-pressed="false">Full code</button>
+<button type="button" class="tool" onclick="print()">Print</button>
+<button type="button" class="tool" id="saved" aria-pressed="false" title="Show only bookmarks"><svg aria-hidden="true"><use href="#i-mark"/></svg><span id="savedN">0</span></button>
+<button type="button" class="tool" id="todo" aria-pressed="false" title="Hide the ones you know"><svg aria-hidden="true"><use href="#i-check"/></svg><span id="score"></span></button>
+</header>
+<nav class="side" aria-label="Chapters"><ol><li style="--a:#4f46e5"><a href="#ch1"><span class="idx">1</span><span class="name">Daily use</span><span class="count">3</span></a></li><li style="--a:#0d9488"><a href="#ch2"><span class="idx">2</span><span class="name">Combining work</span><span class="count">3</span></a></li><li style="--a:#db2777"><a href="#ch3"><span class="idx">3</span><span class="name">Undo and investigate</span><span class="count">3</span></a></li><li style="--a:#ea580c"><a href="#ch4"><span class="idx">4</span><span class="name">Team workflow</span><span class="count">2</span></a></li><li style="--a:#7c3aed"><a href="#ch5"><span class="idx">5</span><span class="name">Setup and inspect</span><span class="count">4</span></a></li><li style="--a:#0284c7"><a href="#ch6"><span class="idx">6</span><span class="name">Internals</span><span class="count">2</span></a></li><li style="--a:#16a34a"><a href="#ch7"><span class="idx">7</span><span class="name">Advanced workflow</span><span class="count">5</span></a></li><li style="--a:#e11d48"><a href="#ch8"><span class="idx">8</span><span class="name">Interview quick-fire</span><span class="count">7</span></a></li></ol></nav>
+<main id="top">
+<div class="cover"><div class="hero"><h1><span class="logo"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>Git <em>Pocket Book</em></span></h1>
+<p>Commits, branches, merging, rebasing, undoing mistakes and team workflow.</p></div>
+<div class="title">Remember these first</div><div class="patterns"><div class="pat" style="--a:#4f46e5"><h4>Commit small</h4><p>One idea each.</p></div><div class="pat" style="--a:#0d9488"><h4>Pull before push</h4><p>Stay close to main.</p></div><div class="pat" style="--a:#db2777"><h4>Never rewrite shared history</h4><p>Revert instead.</p></div><div class="pat" style="--a:#ea580c"><h4>reflog</h4><p>Almost nothing is lost.</p></div><div class="pat" style="--a:#7c3aed"><h4>.gitignore</h4><p>Secrets and builds stay out.</p></div></div></div>
+<section class="chapter" id="ch1" style="--a:#4f46e5"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Daily use</h2><div class="grid"><article class="card" data-key="Daily use/Three areas"><header><span class="no">1</span><h3>Three areas<small>working, staging, repository</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Edit, stage, commit.</span></p><p class="keyline"><code>git diff --staged</code> shows what will be committed.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git status</span>
+<span>git add -p</span>
+<span>git commit -m <i class="s">"Add order validation"</i></span>
+<span>git diff --staged</span>
+<span>git log --oneline --graph --all</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Daily use/Remote"><header><span class="no">2</span><h3>Remote<small>share work</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>fetch downloads; pull downloads and integrates.</span></p><p class="keyline"><code>-u</code> sets the upstream once.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git clone https://example.com/repo.git</span>
+<span>git fetch --prune</span>
+<span>git pull --rebase</span>
+<span>git push -u origin feature/login</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Daily use/Branches"><header><span class="no">3</span><h3>Branches<small>cheap pointers</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>A branch is a movable pointer to a commit.</span></p><p class="keyline">HEAD points to what you have checked out.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git <i class="k">switch</i> -c feature/login</span>
+<span>git <i class="k">switch</i> main</span>
+<span>git branch -d feature/login</span>
+<span>git tag -a v1.<i class="n">2.0</i> -m <i class="s">"Release 1.2.0"</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch2" style="--a:#0d9488"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Combining work</h2><div class="grid"><article class="card" data-key="Combining work/Merge vs rebase"><header><span class="no">4</span><h3>Merge vs rebase<small>two histories</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Merge keeps both lines; rebase replays your commits on top.</span></p><p class="keyline">Rebase only your own unpushed work.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git <i class="k">switch</i> feature</span>
+<span>git rebase main</span>
+<span>git <i class="k">switch</i> main</span>
+<span>git merge --no-ff feature</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Combining work/Conflicts"><header><span class="no">5</span><h3>Conflicts<small>resolve by hand</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Edit the markers, stage, continue.</span></p><p class="keyline"><code>--abort</code> returns to the start.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git status</span>
+<span><i class="c"># edit files between &lt;&lt;&lt;&lt;&lt;&lt;&lt; and &gt;&gt;&gt;&gt;&gt;&gt;&gt;</i></span>
+<span>git add file.txt</span>
+<span>git merge --<i class="k">continue</i>     <i class="c"># or git rebase --continue</i></span>
+<span>git merge --abort</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Combining work/Interactive rebase and cherry-pick"><header><span class="no">6</span><h3>Interactive rebase and cherry-pick<small>tidy and copy</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Squash, reorder or copy single commits.</span></p><p class="keyline">Use force-with-lease, not force.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git rebase -i HEAD~<i class="n">4</i></span>
+<span>git cherry-pick a1b2c3d</span>
+<span>git push --force-<i class="k">with</i>-lease</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch3" style="--a:#db2777"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Undo and investigate</h2><div class="grid"><article class="card" data-key="Undo and investigate/Undo"><header><span class="no">7</span><h3>Undo<small>choose the right one</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>restore for files, reset for local commits, revert for shared commits.</span></p><p class="keyline">reset: <code>--soft</code> keeps staged, <code>--mixed</code> keeps files, <code>--hard</code> discards.</p><p class="warn"><code>--hard</code> destroys uncommitted work.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git restore file.txt</span>
+<span>git restore --staged file.txt</span>
+<span>git reset --soft HEAD~<i class="n">1</i></span>
+<span>git revert a1b2c3d</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Undo and investigate/Stash and reflog"><header><span class="no">8</span><h3>Stash and reflog<small>park and recover</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Stash shelves changes; reflog records where HEAD has been.</span></p><p class="keyline">Recover a lost commit with a new branch.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git stash push -u -m <i class="s">"wip"</i></span>
+<span>git stash pop</span>
+<span>git reflog</span>
+<span>git branch rescue HEAD@{<i class="n">2</i>}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Undo and investigate/Find the culprit"><header><span class="no">9</span><h3>Find the culprit<small>blame and bisect</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Bisect binary-searches history.</span></p><p class="keyline">Automate with <code>git bisect run</code>.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git blame -L <i class="n">10</i>,<i class="n">20</i> App.java</span>
+<span>git bisect start</span>
+<span>git bisect bad</span>
+<span>git bisect good v1.<i class="n">0.0</i></span>
+<span>git bisect reset</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch4" style="--a:#ea580c"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Team workflow</h2><div class="grid"><article class="card" data-key="Team workflow/Branching strategies"><header><span class="no">10</span><h3>Branching strategies<small>how teams work</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Trunk-based uses short branches and flags; GitFlow has long-lived release branches.</span></p><p class="keyline">Short-lived branches mean fewer conflicts.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>main &lt;- short feature branch &lt;- pull request + checks + review</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Team workflow/Commit messages"><header><span class="no">11</span><h3>Commit messages<small>explain why</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>A short imperative subject, then the reason.</span></p><p class="keyline">Conventional prefixes help automation.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>fix: reject expired tokens</span>
+<span></span>
+<span>Clock skew allowed tokens <i class="n">5</i> minutes past expiry.</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch5" style="--a:#7c3aed"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Setup and inspect</h2><div class="grid"><article class="card" data-key="Setup and inspect/First-time setup"><header><span class="no">12</span><h3>First-time setup<small>identity and defaults</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Commits record your name and email.</span></p><p class="keyline">Aliases save typing.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git config --global user.name <i class="s">"Your Name"</i></span>
+<span>git config --global user.email you@example.com</span>
+<span>git config --global init.defaultBranch main</span>
+<span>git config --global pull.rebase <i class="k">true</i></span>
+<span>git config --global alias.lg <i class="s">"log --oneline --graph --all"</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Setup and inspect/New repository"><header><span class="no">13</span><h3>New repository<small>start and publish</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Initialise, commit, add a remote.</span></p><p class="keyline">Add <code>.gitignore</code> before the first commit.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git init</span>
+<span>git add .</span>
+<span>git commit -m <i class="s">"Initial commit"</i></span>
+<span>git remote add origin https://example.com/repo.git</span>
+<span>git push -u origin main</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Setup and inspect/Ignore and untrack"><header><span class="no">14</span><h3>Ignore and untrack<small>keep files out</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Ignore rules apply only to untracked files.</span></p><p class="keyline"><code>--cached</code> removes from git but keeps the file.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="c"># .gitignore</i></span>
+<span>target/</span>
+<span>node_modules/</span>
+<span>.env</span>
+<span>git rm --cached .env</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Setup and inspect/Inspect history"><header><span class="no">15</span><h3>Inspect history<small>find changes</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Search by message, content or file.</span></p><p class="keyline"><code>-S</code> finds when a string appeared or vanished.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git log --oneline -<i class="n">10</i></span>
+<span>git log -p -- App.java</span>
+<span>git log -S <i class="s">"calculateTax"</i></span>
+<span>git log --grep <i class="s">"fix"</i> --author <i class="s">"Asha"</i></span>
+<span>git show a1b2c3d</span>
+<span>git diff main...feature</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch6" style="--a:#0284c7"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Internals</h2><div class="grid"><article class="card" data-key="Internals/Objects"><header><span class="no">16</span><h3>Objects<small>blob, tree, commit</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Content is stored by its hash.</span></p><p class="keyline">A commit points to a tree and its parents.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git cat-file -t HEAD</span>
+<span>git cat-file -p HEAD</span>
+<span>git cat-file -p HEAD^{tree}</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Internals/Refs and HEAD"><header><span class="no">17</span><h3>Refs and HEAD<small>names for commits</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Branches and tags are pointers.</span></p><p class="keyline"><code>HEAD~2</code> is two commits back, <code>HEAD^2</code> the second parent.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git rev-parse HEAD</span>
+<span>git symbolic-ref HEAD</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch7" style="--a:#16a34a"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Advanced workflow</h2><div class="grid"><article class="card" data-key="Advanced workflow/Amend and fixup"><header><span class="no">18</span><h3>Amend and fixup<small>tidy before push</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Change the last commit or mark a fix for an earlier one.</span></p><p class="keyline">Autosquash places fixups for you.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git commit --amend --no-edit</span>
+<span>git commit --fixup a1b2c3d</span>
+<span>git rebase -i --autosquash main</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Advanced workflow/Worktrees"><header><span class="no">19</span><h3>Worktrees<small>two branches at once</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Extra folders sharing one repository.</span></p><p class="keyline">No stashing needed for a hotfix.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git worktree add ../hotfix main</span>
+<span>git worktree list</span>
+<span>git worktree remove ../hotfix</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Advanced workflow/Fork and pull request"><header><span class="no">20</span><h3>Fork and pull request<small>contribute</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Branch, push to your fork, open a request.</span></p><p class="keyline">Keep it small and describe why.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git remote add upstream https://example.com/original.git</span>
+<span>git fetch upstream</span>
+<span>git rebase upstream/main</span>
+<span>git push origin feature</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Advanced workflow/Tags and releases"><header><span class="no">21</span><h3>Tags and releases<small>mark versions</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Annotated tags carry a message.</span></p><p class="keyline">Tags are not pushed by default.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span>git tag -a v1.<i class="n">0.0</i> -m <i class="s">"First release"</i></span>
+<span>git push origin v1.<i class="n">0.0</i></span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Advanced workflow/Hooks"><header><span class="no">22</span><h3>Hooks<small>automate locally</small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Scripts run before commit or push.</span></p><p class="keyline">Server checks are still needed; hooks can be skipped.</p><div class="code"><button class="ib copy" type="button" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="ln"><span><i class="c"># .git/hooks/pre-commit</i></span>
+<span><i class="c">#!/bin/sh</i></span>
+<span>npm run lint</span></pre><div class="mainbar"><details><summary></summary></details><button class="ib expand" type="button" aria-label="Open full screen" title="Open full screen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div></div></div><button class="reveal" type="button">Show answer</button></article></div></section><section class="chapter" id="ch8" style="--a:#e11d48"><h2><svg aria-hidden="true"><use href="#i-book"/></svg>Interview quick-fire</h2><div class="grid"><article class="card" data-key="Interview quick-fire/git pull vs fetch?"><header><span class="no">23</span><h3>git pull vs fetch?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>fetch only downloads; pull also merges or rebases.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Detached HEAD?"><header><span class="no">24</span><h3>Detached HEAD?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>You are on a commit, not a branch; create a branch to keep new work.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Removed a committed secret?"><header><span class="no">25</span><h3>Removed a committed secret?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Rotate it first; deleting the file does not remove history.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/reset vs revert?"><header><span class="no">26</span><h3>reset vs revert?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>reset moves the branch pointer; revert adds a new commit that undoes.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Fast-forward merge?"><header><span class="no">27</span><h3>Fast-forward merge?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>The branch pointer just moves forward because there is no divergence.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Squash merge?"><header><span class="no">28</span><h3>Squash merge?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>All branch commits become one on the target.</span></p></div><button class="reveal" type="button">Show answer</button></article><article class="card" data-key="Interview quick-fire/Force push safely?"><header><span class="no">29</span><h3>Force push safely?<small></small></h3><button class="ib mark" type="button" aria-label="Bookmark" title="Bookmark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mark"/></svg></button><button class="got" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-check"/></svg>Got it</button></header><div class="secret"><p class="hook"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Use --force-with-lease and only on your own branch.</span></p></div><button class="reveal" type="button">Show answer</button></article></div></section>
+<p id="none" class="hidden">Nothing matches.</p>
+</main>
+<a class="up" href="#top" aria-label="Back to top">&#8593;</a>
+<dialog id="viewer"><div class="vhead"><h3 id="vtitle"></h3>
+<button type="button" class="tool" id="vprev">&#8249; Prev</button><button type="button" class="tool" id="vnext">Next &#8250;</button>
+<button type="button" class="tool" id="vcopy">Copy</button><button type="button" class="tool" id="vclose" aria-label="Close">&#10005;</button></div>
+<div class="pane"><pre class="ln" id="vcode"></pre></div></dialog>
+<script>var SLUG="git";(function(){
+  var body = document.body;
+  var cards = [].slice.call(document.querySelectorAll(".card"));
+  function $(id){ return document.getElementById(id); }
+  function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function save(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+  function loadSet(k){ try { return JSON.parse(load(k)) || {}; } catch (e) { return {}; } }
+  var gotKey = "pocket-" + SLUG + "-got", markKey = "pocket-" + SLUG + "-saved";
+  var got = loadSet(gotKey), marks = loadSet(markKey);
+  var viewer = $("viewer"), current;
+
+  function codeText(card){
+    return [].map.call(card.querySelectorAll("pre > span"), function(s){ return s.textContent; }).join("\n");
+  }
+  function copyText(text, done){
+    function old(){
+      var t = document.createElement("textarea");
+      t.value = text;
+      (viewer.open ? viewer : body).appendChild(t);
+      t.select();
+      if (document.execCommand("copy")) done();
+      t.remove();
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, old); else old();
+  }
+
+  var text = cards.map(function(c){
+    return (c.textContent + " " + c.closest(".chapter").querySelector("h2").textContent).toLowerCase();
+  });
+  function on(id){ return $(id).getAttribute("aria-pressed") === "true"; }
+  function filter(){
+    var q = $("q").value.trim().toLowerCase(), savedOnly = on("saved"), todo = on("todo"), any = false;
+    cards.forEach(function(c, i){
+      var k = c.dataset.key;
+      var hit = (!q || text[i].indexOf(q) > -1) && (!savedOnly || marks[k]) && (!todo || !got[k]);
+      c.classList.toggle("hidden", !hit);
+      any = any || hit;
+    });
+    [].forEach.call(document.querySelectorAll(".chapter"), function(s){
+      s.classList.toggle("hidden", !s.querySelector(".card:not(.hidden)"));
+    });
+    document.querySelector(".cover").classList.toggle("hidden", !!q || savedOnly || todo);
+    $("none").classList.toggle("hidden", any);
+  }
+  function counts(){
+    $("score").textContent = cards.filter(function(c){ return got[c.dataset.key]; }).length + " / " + cards.length;
+    $("savedN").textContent = cards.filter(function(c){ return marks[c.dataset.key]; }).length;
+  }
+  $("q").addEventListener("input", filter);
+  ["saved", "todo"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", !on(id));
+      filter();
+      scrollTo(0, 0);
+    });
+  });
+
+  cards.forEach(function(c){
+    var key = c.dataset.key;
+    function toggle(selector, store, storeKey){
+      var b = c.querySelector(selector);
+      function paint(){
+        b.setAttribute("aria-pressed", !!store[key]);
+        if (selector === ".got") c.classList.toggle("done", !!store[key]);
+      }
+      b.addEventListener("click", function(){
+        if (store[key]) delete store[key]; else store[key] = true;
+        save(storeKey, JSON.stringify(store));
+        paint();
+        counts();
+      });
+      paint();
+    }
+    toggle(".got", got, gotKey);
+    toggle(".mark", marks, markKey);
+    var flip = c.querySelector(".reveal");
+    flip.addEventListener("click", function(){
+      flip.textContent = c.classList.toggle("open") ? "Hide answer" : "Show answer";
+    });
+    var copy = c.querySelector(".copy");
+    if (!copy) return;
+    copy.addEventListener("click", function(){
+      copyText(codeText(c), function(){
+        var use = copy.querySelector("use");
+        use.setAttribute("href", "#i-check");
+        setTimeout(function(){ use.setAttribute("href", "#i-copy"); }, 1200);
+      });
+    });
+    c.querySelector(".expand").addEventListener("click", function(){ show(c); });
+  });
+
+  function show(card){
+    current = card;
+    $("vtitle").textContent = card.querySelector(".no").textContent + ". " + card.querySelector("h3").firstChild.textContent;
+    $("vcode").innerHTML = card.querySelector("pre").innerHTML;
+    $("vcopy").textContent = "Copy";
+    if (!viewer.open) viewer.showModal();
+  }
+  function step(by){
+    var list = cards.filter(function(c){ return c.querySelector("pre") && !c.classList.contains("hidden"); });
+    if (list.length) show(list[(list.indexOf(current) + by + list.length) % list.length]);
+  }
+  $("vprev").onclick = function(){ step(-1); };
+  $("vnext").onclick = function(){ step(1); };
+  $("vclose").onclick = function(){ viewer.close(); };
+  $("vcopy").onclick = function(){ copyText(codeText(viewer), function(){ $("vcopy").textContent = "Copied"; }); };
+  viewer.addEventListener("click", function(e){ if (e.target === viewer) viewer.close(); });
+  document.addEventListener("keydown", function(e){
+    if (viewer.open) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    } else if (e.key === "/" && document.activeElement !== $("q")) {
+      e.preventDefault();
+      $("q").focus();
+    }
+  });
+
+  function closeAll(){
+    cards.forEach(function(c){
+      c.classList.remove("open");
+      c.querySelector(".reveal").textContent = "Show answer";
+    });
+  }
+  ["recall", "nocode", "tall"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      $(id).setAttribute("aria-pressed", body.classList.toggle(id));
+      closeAll();
+    });
+  });
+  var modes = [].slice.call(document.querySelectorAll(".theme button"));
+  function setMode(m){
+    body.dataset.mode = m;
+    modes.forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.mode === m); });
+  }
+  modes.forEach(function(b){ b.addEventListener("click", function(){ setMode(b.dataset.mode); save("dsa-pocket-mode", b.dataset.mode); }); });
+  setMode(load("dsa-pocket-mode") || "light");
+  var look = $("look");
+  function setLook(name){
+    look.value = name;
+    if (!look.value) look.value = "studio";
+    body.dataset.look = look.value;
+    closeAll();
+  }
+  look.addEventListener("change", function(){ setLook(look.value); save("dsa-pocket-look", look.value); });
+  setLook(load("dsa-pocket-look") || "studio");
+
+  var narrow = matchMedia("(max-width:1000px)");
+  if (narrow.matches) body.classList.add("noside");
+  $("menu").onclick = function(){ body.classList.toggle("noside"); };
+  var toc = [].slice.call(document.querySelectorAll(".side li a"));
+  toc.forEach(function(a){ a.addEventListener("click", function(){ if (narrow.matches) body.classList.add("noside"); }); });
+  function spy(){
+    var id = "";
+    [].forEach.call(document.querySelectorAll(".chapter:not(.hidden)"), function(s){
+      if (s.getBoundingClientRect().top < 160) id = s.id;
+    });
+    toc.forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
+  }
+  addEventListener("scroll", spy, {passive: true});
+  var bar = document.querySelector(".bar");
+  if (window.ResizeObserver) new ResizeObserver(function(){
+    document.documentElement.style.setProperty("--top", (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px");
+  }).observe(bar);
+  counts();
+  spy();
+})();
+</script>
+</body>
+</html>

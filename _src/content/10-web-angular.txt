@@ -1,0 +1,179 @@
++++ angular
+
+@ Component communication
+# CLI | create and run
+> The CLI generates code, serves, tests and builds.
+= `ng g` is short for `ng generate`.
+```shell
+npm install -g @angular/cli
+ng new shop --routing --style=scss
+ng serve
+ng g component product-list
+ng g service cart
+ng build
+ng test
+```
+# Two-way with model | signal binding
+> `model()` creates an input and its change output.
+= The parent uses `[(value)]`.
+```
+@Component({ selector: "app-qty",
+  template: `<button (click)="value.set(value() + 1)">{{ value() }}</button>` })
+export class QtyComponent { value = model(1); }
+// parent template:  <app-qty [(value)]="quantity" />
+```
+# Queries and projection | reach into the view
+> `viewChild` reads your template; `ng-content` accepts parent markup.
+= Use `select` for named slots.
+```
+@Component({ selector: "app-card",
+  template: `<header><ng-content select="[title]" /></header><ng-content />
+             <input #box>` })
+export class CardComponent {
+  box = viewChild<ElementRef<HTMLInputElement>>("box");
+  focus() { this.box()?.nativeElement.focus(); }
+}
+```
+# Pipes | format in templates
+> Built-ins cover dates and money; write pure pipes for your own.
+= Pipes do not change the data.
+```
+@Pipe({ name: "initials" })
+export class InitialsPipe implements PipeTransform {
+  transform(name: string) { return name.split(" ").map(p => p[0]).join(""); }
+}
+// {{ user.name | initials }}  {{ total | currency:'INR' }}  {{ day | date:'dd MMM y' }}
+```
+# Directives | add behaviour to elements
+> Attribute directives change look or behaviour.
+= Use the `host` property for bindings and listeners.
+```
+@Directive({ selector: "[appHighlight]",
+  host: { "(mouseenter)": "on.set(true)", "(mouseleave)": "on.set(false)",
+          "[style.background]": "on() ? 'gold' : null" } })
+export class HighlightDirective { on = signal(false); }
+```
+
+@ State and async
+# Signal store in a service | simple state
+> Private writable signal, public read-only views.
+= Enough for many apps before adding a library.
+```
+@Injectable({ providedIn: "root" })
+export class CartStore {
+  private readonly _items = signal<Item[]>([]);
+  readonly items = this._items.asReadonly();
+  readonly total = computed(() => this._items().reduce((s, i) => s + i.price, 0));
+  add(i: Item) { this._items.update(list => [...list, i]); }
+  remove(id: number) { this._items.update(list => list.filter(i => i.id !== id)); }
+}
+```
+# linkedSignal and effect | derived but editable
+> `linkedSignal` resets when its source changes and can still be set.
+= Effects are for logging, storage and non-Angular APIs.
+```
+options = input<string[]>([]);
+selected = linkedSignal(() => this.options()[0]);
+constructor() {
+  effect(onCleanup => {
+    const id = setTimeout(() => localStorage.setItem("sel", this.selected()), 300);
+    onCleanup(() => clearTimeout(id));
+  });
+}
+```
+# resource | load data by signal
+> Refetches when its parameters change and exposes loading and error.
+= Newer API: check its status in your Angular version.
+```
+id = input.required<number>();
+user = httpResource<User>(() => `/api/users/${this.id()}`);
+// template: @if (user.isLoading()) { ... } @else if (user.hasValue()) { {{ user.value().name }} }
+```
+# Observables basics | cold, subscribe, complete
+> Nothing happens until you subscribe.
+= Prefer `toSignal` or the `async` pipe to manual subscriptions.
+```
+private destroyRef = inject(DestroyRef);
+interval(1000).pipe(
+  map(n => n + 1),
+  filter(n => n % 2 === 0),
+  take(5),
+  takeUntilDestroyed(this.destroyRef),
+).subscribe({ next: v => this.tick.set(v), complete: () => console.log("done") });
+```
+# Combining streams | several sources
+> `forkJoin` waits for completion; `combineLatest` reacts to every change.
+= Handle errors inside inner streams to keep the outer alive.
+```
+forkJoin({ user: this.api.user(id), orders: this.api.orders(id) })
+  .subscribe(({ user, orders }) => this.show(user, orders));
+
+combineLatest([this.filter$, this.page$]).pipe(
+  switchMap(([f, p]) => this.api.list(f, p).pipe(retry(2), catchError(() => of([])))),
+);
+```
+
+@ Forms and routing in depth
+# Custom validators | field and cross-field
+> Return null when valid, an error object when not.
+= Cross-field checks belong on the group.
+```
+const match: ValidatorFn = group =>
+  group.get("pw")!.value === group.get("confirm")!.value ? null : { mismatch: true };
+
+form = this.fb.group({ pw: ["", Validators.minLength(8)], confirm: [""] }, { validators: match });
+// @if (form.hasError('mismatch') && form.touched) { <p>Passwords differ</p> }
+```
+# FormArray | repeating fields
+> Add and remove controls at run time.
+= Track controls by identity in `@for`.
+```
+form = this.fb.group({ phones: this.fb.array([this.fb.control("")]) });
+get phones() { return this.form.controls.phones; }
+add() { this.phones.push(this.fb.control("")); }
+remove(i: number) { this.phones.removeAt(i); }
+```
+# Route params and resolvers | data before view
+> Bind params to inputs with `withComponentInputBinding`.
+= Child routes share a layout through `router-outlet`.
+```
+provideRouter(routes, withComponentInputBinding());
+{ path: "users/:id", component: UserPage, resolve: { user: userResolver } }
+
+export class UserPage { id = input<string>(); user = input<User>(); }
+```
+
+@ Quality and delivery
+# Testing components | TestBed
+> Arrange providers, create, act, assert on the DOM.
+= Replace services with fakes.
+```
+TestBed.configureTestingModule({
+  imports: [UserComponent],
+  providers: [{ provide: UserService, useValue: fakeUsers }],
+});
+const fixture = TestBed.createComponent(UserComponent);
+fixture.componentRef.setInput("name", "Asha");
+await fixture.whenStable();
+expect(fixture.nativeElement.textContent).toContain("Asha");
+```
+# SSR and hydration | faster first view
+> The server renders HTML; the client attaches to it.
+= Code touching `window` must run only in the browser.
+```shell
+ng new shop --ssr
+ng add @angular/ssr
+```
+# Security | built-in protection
+> Templates escape values and sanitise HTML.
+= `bypassSecurityTrust...` switches protection off: avoid it for user data.
+```
+<div [innerHTML]="content"></div>   <!-- sanitised -->
+provideHttpClient(withXsrfConfiguration({ cookieName: "XSRF-TOKEN" }))
+```
+
+? Signals vs RxJS? :: Signals hold current state; RxJS handles streams over time and complex async.
+? ViewEncapsulation? :: Component styles are scoped by default (Emulated); None makes them global.
+? Why track in @for? :: So Angular reuses DOM nodes instead of rebuilding them.
+? Lazy loading benefit? :: Smaller first download.
+? ng-template vs ng-container? :: ng-template is not rendered until asked; ng-container groups without adding an element.

@@ -1,0 +1,505 @@
+=== programming-fundamentals | Programming Fundamentals | Foundations | java | Variables, control flow, functions, memory and complexity: the ideas behind every language.
+* Trace first :: Dry-run with a table of variables before blaming the compiler.
+* One job :: A function should do one thing and its name should say what.
+* Boundaries :: Test empty, one item, many items, negative and very large.
+* Big O :: Count how work grows with input, ignore constants.
+* Fail loudly :: Handle errors where you can act on them, otherwise let them travel up.
+
+@ Basics
+# Variables and types | names for values
+> A variable is a named box; the type says what fits and what you can do with it.
+= Prefer the narrowest scope and `final` when the value never changes.
+! Integer division drops the fraction: `7 / 2` is `3`.
+```
+int count = 10;
+double price = 99.5;
+boolean active = true;
+String name = "Asha";
+final int MAX = 100;
+double half = 7 / 2.0;   // 3.5
+```
+# Conditions | if and switch
+> Branching picks one path; return early to avoid deep nesting.
+= Use `switch` for one value with many cases.
+```
+if (user == null) return "guest";
+
+String type = switch (day) {
+    case 6, 7 -> "weekend";
+    default -> "weekday";
+};
+```
+# Loops | for, while, do-while
+> Use `for` when you know the count, `while` when you wait for a condition.
+= Every loop needs progress towards its exit.
+! Off by one: valid indexes are `0` to `length - 1`.
+```
+for (int i = 0; i < a.length; i++) sum += a[i];
+for (int x : a) sum += x;
+while (n > 0) { digits++; n /= 10; }
+do { choice = read(); } while (choice != 0);
+```
+# Functions | inputs, output, side effects
+> A function hides steps behind a name. Pure functions are the easiest to test.
+= Java passes values: for objects the value is a copy of the reference.
+```
+static int area(int w, int h) { return w * h; }
+
+static void change(int[] arr, int n) {
+    arr[0] = 99;   // caller sees this
+    n = 99;        // caller does not see this
+}
+```
+
+@ Memory and complexity
+# Stack and heap | where data lives
+> Each call gets a stack frame for locals; objects live on the heap.
+= Deep recursion without a base case overflows the stack.
+```
+void demo() {
+    int x = 5;                 // stack
+    int[] data = new int[100]; // reference on stack, array on heap
+}
+```
+# Recursion | solve a smaller copy
+> State the base case first, then trust the smaller call.
+= `f(n) = n * f(n-1)`, `f(0) = 1`
+```
+static long fact(int n) {
+    if (n <= 1) return 1;
+    return n * fact(n - 1);
+}
+```
+# Big O | growth of work
+> O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ).
+= Halving means log n; nested loops over n usually mean n².
+```
+a[5];                          // O(1)
+while (n > 1) n /= 2;          // O(log n)
+for (int x : a) use(x);        // O(n)
+Arrays.sort(a);                // O(n log n)
+for (i..n) for (j..n) pair();  // O(n^2)
+```
+# Core data structures | pick by operation
+> Choose the structure by the operation you do most.
+= Array: index. Map: lookup by key. Set: uniqueness. Stack: LIFO. Queue: FIFO.
+```
+List<String> list = new ArrayList<>();
+Map<String, Integer> age = new HashMap<>();
+Set<Integer> seen = new HashSet<>();
+Deque<Integer> stack = new ArrayDeque<>();
+Queue<String> queue = new LinkedList<>();
+```
+
+@ Working habits
+# Errors and debugging | find the cause
+> Read the first error and its stack trace, reproduce, then change one thing.
+= Binary-search the problem: check the middle of the flow.
+```
+try {
+    int n = Integer.parseInt(input);
+} catch (NumberFormatException e) {
+    System.err.println("Not a number: " + input);
+}
+```
+# Programming paradigms | ways to organise
+> Procedural: steps. Object-oriented: objects with behaviour. Functional: transform values.
+= Real code mixes all three.
+```
+int total = 0;
+for (Order o : orders) total += o.amount();          // procedural
+
+int sum = orders.stream().mapToInt(Order::amount).sum(); // functional
+```
+
+? Compiler vs interpreter? :: A compiler translates the whole program before running; an interpreter executes as it reads. Java compiles to bytecode, then the JVM interprets and JIT-compiles it.
+? Static vs dynamic typing? :: Static types are checked before running; dynamic types are checked while running.
+? Mutable vs immutable? :: Mutable state can change after creation; immutable cannot, so it is safe to share.
+? Iteration vs recursion? :: Both repeat. Iteration uses constant stack; recursion reads better for trees and divide and conquer.
+
+=== java | Java | Foundations | java | Core Java, collections, generics, streams, exceptions, concurrency and the JVM.
+* equals + hashCode :: Override both or neither.
+* Interfaces :: Declare variables as `List`, create `ArrayList`.
+* Immutability :: Prefer records and `final` fields.
+* try-with-resources :: Anything closable goes in it.
+* Executors :: Submit tasks; do not manage raw threads.
+
+@ OOP and language
+# Four pillars | encapsulation, inheritance, polymorphism, abstraction
+> Hide state, share behaviour, call one method and get the right implementation.
+= Overriding is chosen at run time; overloading at compile time.
+```
+interface Shape { double area(); }
+record Circle(double r) implements Shape {
+    public double area() { return Math.PI * r * r; }
+}
+Shape s = new Circle(2);
+s.area();   // runtime dispatch
+```
+# Interface vs abstract class | contract or shared base
+> Interface: what a type can do (many allowed). Abstract class: shared state and code (one only).
+= Interfaces can have `default` and `static` methods, but no instance fields.
+```
+interface Payable { BigDecimal pay(); default String currency() { return "INR"; } }
+
+abstract class Employee {
+    protected final String name;
+    Employee(String name) { this.name = name; }
+}
+```
+# Records, sealed types, pattern matching | modern Java
+> Records carry data; sealed types close the hierarchy so `switch` can be exhaustive.
+= No `default` is needed when all permitted types are covered.
+```
+sealed interface Result permits Ok, Fail {}
+record Ok(String value) implements Result {}
+record Fail(String reason) implements Result {}
+
+String show(Result r) {
+    return switch (r) {
+        case Ok(var v) -> "ok " + v;
+        case Fail(var why) -> "failed: " + why;
+    };
+}
+```
+# String | immutable and pooled
+> Compare text with `equals`; `==` compares references.
+= Build in loops with `StringBuilder`.
+```
+String a = "java", b = new String("java");
+a == b;        // false
+a.equals(b);   // true
+var sb = new StringBuilder();
+for (String w : words) sb.append(w).append(' ');
+```
+
+@ Collections and streams
+# Collections map | which one to use
+> ArrayList for access, HashMap for lookup, TreeMap for sorted, ArrayDeque for stack and queue.
+= HashMap get/put is O(1) average, TreeMap O(log n).
+! Removing inside for-each throws ConcurrentModificationException; use `removeIf`.
+```
+map.merge(word, 1, Integer::sum);                       // count
+map.computeIfAbsent(key, k -> new ArrayList<>()).add(v); // group
+list.removeIf(x -> x < 0);
+```
+# Generics | type safety
+> Types are checked at compile time and erased at run time.
+= PECS: producer `extends`, consumer `super`.
+```
+static <T extends Comparable<? super T>> T max(List<T> items) {
+    return Collections.max(items);
+}
+void read(List<? extends Number> src) {}
+void write(List<? super Integer> dst) {}
+```
+# Streams | pipeline over data
+> Source, lazy intermediate steps, one terminal step.
+= Nothing runs until the terminal operation; a stream is used once.
+```
+Map<String, List<String>> byCity = users.stream()
+    .filter(u -> u.age() >= 18)
+    .sorted(Comparator.comparing(User::name))
+    .collect(Collectors.groupingBy(User::city,
+             Collectors.mapping(User::name, Collectors.toList())));
+```
+# Exceptions | checked and unchecked
+> Checked must be declared or caught; runtime exceptions signal programming errors.
+= Never swallow; wrap with the cause.
+```
+try (var reader = Files.newBufferedReader(path)) {
+    return reader.readLine();
+} catch (IOException e) {
+    throw new UncheckedIOException("Cannot read " + path, e);
+}
+```
+
+@ Concurrency and JVM
+# Threads and executors | run work in parallel
+> Use an executor; virtual threads make blocking tasks cheap.
+= Virtual threads help I/O-bound work, not CPU-bound work.
+```
+try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+    Future<String> user = pool.submit(() -> fetchUser(id));
+    Future<Integer> count = pool.submit(() -> countOrders(id));
+    return user.get() + " " + count.get();
+}
+```
+# Shared state | visibility and atomicity
+> `volatile` gives visibility; `synchronized`, locks and atomics give atomic updates.
+= `count++` is three steps, so it is not thread safe.
+```
+private final AtomicInteger hits = new AtomicInteger();
+hits.incrementAndGet();
+
+private final Map<String, Integer> cache = new ConcurrentHashMap<>();
+synchronized void transfer() { }
+```
+# JVM and garbage collection | how it runs
+> javac makes bytecode; the JVM loads, verifies, interprets and JIT-compiles it.
+= Objects die young; G1 is the usual default collector, ZGC targets low pauses.
+! A leak in Java is a reference you forgot: static maps, listeners, unbounded caches.
+```shell
+javac App.java && java App
+java -Xms512m -Xmx512m -XX:+UseZGC App
+jcmd <pid> Thread.print
+jcmd <pid> GC.heap_dump heap.hprof
+```
+
+? How does HashMap work? :: The key hash picks a bucket; collisions chain, and large chains become trees. It resizes when size exceeds capacity × load factor.
+? Why is String immutable? :: Safe sharing, pooling, cached hash code and security.
+? final, finally, finalize? :: final: no reassign or override. finally: block that always runs. finalize: deprecated, do not use.
+? Comparable vs Comparator? :: Comparable is the natural order inside the class; Comparator is an external order.
+? What is a deadlock? :: Threads waiting on each other's locks. Prevent with a fixed lock order or timeouts.
+
+=== javascript | JavaScript | Web | js | Scope, closures, this, prototypes, async and the event loop.
+* const first :: Then `let`; never `var`.
+* === :: Avoid coercion surprises.
+* await in try :: Unhandled rejections crash Node.
+* Copy, do not mutate :: Spread, `map`, `toSorted`.
+* Falsy :: `false 0 -0 0n "" null undefined NaN`.
+
+@ Language core
+# let, const, var | scope and hoisting
+> `let` and `const` are block scoped; `var` is function scoped.
+= Using `let` before declaration throws (temporal dead zone).
+```
+const user = { name: "A" };
+user.name = "B";   // allowed: binding is constant, object is not
+for (let i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 0 1 2
+```
+# Closures | function remembers its scope
+> A function keeps access to variables from where it was created.
+= Used for private state, factories and callbacks.
+```
+function counter() {
+  let n = 0;
+  return () => ++n;
+}
+const next = counter();
+next(); // 1
+next(); // 2
+```
+# this | decided by the call
+> `obj.fn()` gives obj; plain call gives undefined in strict mode; arrows take outer this.
+= Fix with `bind` or an arrow function.
+```
+const user = {
+  name: "Asha",
+  hi() { return this.name; },
+  later() { setTimeout(() => console.log(this.name), 10); },
+};
+const f = user.hi.bind(user);
+```
+# Prototypes and classes | inheritance
+> Objects delegate missing properties to their prototype; `class` is nicer syntax for it.
+= `#field` is truly private.
+```
+class Animal {
+  #name;
+  constructor(name) { this.#name = name; }
+  speak() { return `${this.#name} makes a sound`; }
+}
+class Dog extends Animal { speak() { return super.speak() + ": woof"; } }
+```
+
+@ Data
+# Array methods | the daily five
+> `map` transforms, `filter` keeps, `reduce` combines, `find` returns one, `some/every` test.
+= `sort` mutates and compares as strings unless you pass a function.
+```
+const total = items.filter(i => i.qty > 0)
+                   .reduce((sum, i) => sum + i.price * i.qty, 0);
+const sorted = nums.toSorted((a, b) => a - b);
+const byType = Object.groupBy(items, i => i.type);
+```
+# Destructuring, spread, optional chaining | short syntax
+> Pull values out, copy and default safely.
+= `??` falls back only on null or undefined; `||` on any falsy.
+```
+const { name, ...rest } = user;
+const copy = { ...user, active: true };
+const city = user.address?.city ?? "Unknown";
+const [first, , third] = list;
+```
+# Map, Set, JSON | collections
+> Map allows any key and keeps order; Set keeps unique values.
+= `structuredClone` makes a deep copy.
+```
+const unique = [...new Set(ids)];
+const cache = new Map([[1, "a"]]);
+const deep = structuredClone(state);
+JSON.parse(JSON.stringify({ d: new Date() })); // date becomes string
+```
+
+@ Async and browser
+# Promises and async/await | future values
+> A promise is pending, fulfilled or rejected; `await` pauses only that function.
+= Run independent work with `Promise.all`.
+```
+async function load(id) {
+  try {
+    const [user, orders] = await Promise.all([getUser(id), getOrders(id)]);
+    return { user, orders };
+  } catch (err) {
+    throw new Error("load failed", { cause: err });
+  }
+}
+```
+# Event loop | order of execution
+> Run the current stack, drain all microtasks, then take one macrotask.
+= Promises are microtasks; timers are macrotasks.
+```
+console.log(1);
+setTimeout(() => console.log(4));
+Promise.resolve().then(() => console.log(3));
+console.log(2);   // 1 2 3 4
+```
+# fetch and errors | HTTP calls
+> `fetch` rejects only on network failure, so check `res.ok`.
+= Cancel with `AbortSignal`.
+```
+const res = await fetch("/api/users", { signal: AbortSignal.timeout(5000) });
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+const users = await res.json();
+```
+# DOM events | bubbling and delegation
+> Events bubble up, so one parent listener can serve many children.
+= Debounce noisy events.
+```
+list.addEventListener("click", e => {
+  const item = e.target.closest("li");
+  if (item) select(item.dataset.id);
+});
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(fn, ms, ...a); }; };
+```
+
+? == vs ===? :: == converts types first; === compares type and value.
+? null vs undefined? :: undefined: not assigned. null: deliberately empty.
+? What is hoisting? :: Declarations are registered before code runs; function declarations are usable early, let and const are not.
+? call, apply, bind? :: call passes args one by one, apply as an array, bind returns a new function.
+? Why use modules? :: Own scope, explicit imports and exports, tree shaking.
+
+=== typescript | TypeScript | Web | js | Static types for JavaScript: narrowing, generics, utility types and config.
+* strict :: Turn it on from day one.
+* unknown over any :: Force a check before use.
+* Infer locals :: Annotate function boundaries.
+* Unions :: Model states so invalid ones cannot exist.
+* Types vanish :: Validate external data at run time.
+
+@ Types
+# Basic types | annotate and infer
+> Types describe values; TypeScript infers most of them.
+= Prefer `readonly` for data you do not change.
+```
+let id: string | number = 7;
+const tags: readonly string[] = ["a"];
+const point: [x: number, y: number] = [1, 2];
+function greet(name: string, title?: string): string {
+  return `${title ?? ""} ${name}`;
+}
+```
+# interface vs type | describe shapes
+> Both describe objects; `type` also does unions and computed types.
+= Interfaces can be merged and extended.
+```
+interface User { id: number; name: string }
+interface Admin extends User { role: "admin" }
+type Id = string | number;
+type Point = { x: number; y: number };
+```
+# Narrowing | refine a union
+> Checks such as `typeof`, `in` and `instanceof` shrink the type inside a branch.
+= Write `is` guards for custom checks.
+```
+function len(v: string | string[] | null) {
+  if (v === null) return 0;
+  if (typeof v === "string") return v.length;
+  return v.length;
+}
+const isUser = (v: unknown): v is User =>
+  typeof v === "object" && v !== null && "id" in v;
+```
+# Discriminated unions | model state
+> A common literal field tells the variants apart.
+= `never` in default catches a forgotten case.
+```
+type State =
+  | { kind: "loading" }
+  | { kind: "ok"; data: string[] }
+  | { kind: "error"; message: string };
+
+function view(s: State) {
+  switch (s.kind) {
+    case "loading": return "...";
+    case "ok": return s.data.join();
+    case "error": return s.message;
+    default: { const x: never = s; return x; }
+  }
+}
+```
+
+@ Generics and utilities
+# Generics | reusable and safe
+> A type parameter links inputs to outputs.
+= Constrain with `extends`.
+```
+function first<T>(items: T[]): T | undefined { return items[0]; }
+function pluck<T, K extends keyof T>(list: T[], key: K): T[K][] {
+  return list.map(item => item[key]);
+}
+```
+# Utility types | derive, do not repeat
+> Build new types from existing ones.
+= Partial, Required, Readonly, Pick, Omit, Record, ReturnType, Awaited.
+```
+type Draft = Partial<User>;
+type Public = Omit<User, "password">;
+type Summary = Pick<User, "id" | "name">;
+type ByRole = Record<"admin" | "user", User[]>;
+```
+# Mapped and conditional types | type programming
+> Loop over keys or choose a type by a condition.
+= `infer` extracts a part of a type.
+```
+type Nullable<T> = { [K in keyof T]: T[K] | null };
+type Item<T> = T extends (infer U)[] ? U : T;
+type Route = `/api/${string}`;
+```
+# as const and satisfies | precise literals
+> `satisfies` checks a value without widening it.
+= Often a better choice than enums.
+```
+const ROLES = ["admin", "user"] as const;
+type Role = typeof ROLES[number];
+const config = { port: 3000, host: "localhost" } satisfies Record<string, string | number>;
+config.port.toFixed(); // still number
+```
+
+@ Project setup
+# tsconfig essentials | strict build
+> `strict` enables null checks and no implicit any.
+= Run `tsc --noEmit` in CI even if a bundler strips types.
+```
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "module": "nodenext",
+    "target": "es2023"
+  }
+}
+```
+# Runtime validation | trust boundary
+> A cast does not check anything; validate API and user input.
+= Infer the type from a schema (for example Zod).
+```
+const User = z.object({ id: z.number(), name: z.string() });
+type User = z.infer<typeof User>;
+const user = User.parse(await res.json());
+```
+
+? any vs unknown vs never? :: any disables checking, unknown must be narrowed, never has no values.
+? Structural typing? :: Compatibility is by shape, not by declared name.
+? What does ! do? :: Asserts non-null without a runtime check; avoid it.
+? Function overloads? :: Several signatures with one implementation; often a union or generic is simpler.

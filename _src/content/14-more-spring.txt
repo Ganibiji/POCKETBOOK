@@ -1,0 +1,346 @@
++++ spring-boot
+
+@ Container in depth
+# Scopes and lifecycle | how long beans live
+> Singleton, prototype, request, session.
+= A prototype injected into a singleton is created once; use `ObjectProvider`.
+```
+@Component @Scope("prototype") class Job {}
+class Runner {
+    Runner(ObjectProvider<Job> jobs) { jobs.getObject(); }
+}
+@PostConstruct void init() {}
+@PreDestroy void close() {}
+```
+# Conditional beans | switch by property
+> Create a bean only when a condition holds.
+= Basis of auto-configuration.
+```
+@Bean
+@ConditionalOnProperty(name = "app.sms.enabled", havingValue = "true")
+Notifier sms() { return new SmsNotifier(); }
+
+@Bean @ConditionalOnMissingBean
+Notifier log() { return new LogNotifier(); }
+```
+# Typed properties | records
+> Bind a prefix to an immutable object and validate it.
+= Enable with `@ConfigurationPropertiesScan`.
+```
+@ConfigurationProperties("app.mail")
+@Validated
+public record MailProps(@NotBlank String from, @Min(1) int retries, Duration timeout) {}
+```
+# Events | decouple inside the app
+> Publish a domain event; listeners react.
+= `AFTER_COMMIT` runs only if the transaction succeeded.
+```
+publisher.publishEvent(new OrderPlaced(id));
+
+@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+void email(OrderPlaced e) {}
+```
+# Async and virtual threads | concurrency
+> `@Async` runs on another thread; virtual threads can serve requests.
+= Errors in void async methods are easy to lose.
+```yaml
+spring:
+  threads.virtual.enabled: true
+  task.execution.pool.max-size: 16
+```
+
+@ Web in depth
+# Request data | where values come from
+> Path, query, header, cookie, body.
+= Use `Pageable` for paging.
+```
+@GetMapping("/orders")
+Page<OrderDto> list(@RequestParam(defaultValue = "NEW") Status status,
+                    @RequestHeader("X-Tenant") String tenant,
+                    Pageable page) { return service.list(tenant, status, page); }
+```
+# Filters and interceptors | around requests
+> Filters work at servlet level; interceptors know the handler.
+= Good for correlation ids.
+```
+@Component
+class TraceFilter extends OncePerRequestFilter {
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        MDC.put("traceId", UUID.randomUUID().toString());
+        try { chain.doFilter(req, res); } finally { MDC.clear(); }
+    }
+}
+```
+# API docs and versioning | contracts
+> OpenAPI describes the API; version before breaking clients.
+= Adding optional fields is compatible.
+```text
+/api/v1/users    or    header: API-Version: 2
+springdoc-openapi -> /v3/api-docs and Swagger UI
+```
+# File upload and download | large data
+> Stream instead of loading into memory.
+= Limit sizes in configuration.
+```
+@PostMapping("/files")
+void upload(@RequestParam MultipartFile file) throws IOException {
+    file.transferTo(storage.resolve(UUID.randomUUID().toString()));
+}
+```
+
+@ Data and build
+# Migrations | Flyway
+> Versioned scripts run at startup.
+= Never edit an applied script.
+```text
+src/main/resources/db/migration/
+  V1__create_users.sql
+  V2__add_email_index.sql
+```
+# Propagation | nested transactions
+> REQUIRED joins, REQUIRES_NEW suspends and starts another.
+= Read-only hints help reads.
+```
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+public void audit(String msg) {}
+
+@Transactional(readOnly = true, timeout = 5)
+public List<Order> report() { return repo.findAll(); }
+```
+# Full integration test | real server
+> Start the app and a real database container.
+= Keep these few.
+```
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Testcontainers
+class AppIT {
+    @Container @ServiceConnection static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:18");
+}
+```
+# Build and package | ship it
+> One executable jar or an OCI image.
+= Buildpacks need no Dockerfile.
+```shell
+./mvnw clean verify
+java -jar target/app.jar --spring.profiles.active=prod
+./mvnw spring-boot:build-image
+```
+
+? What happens at startup? :: Environment prepared, context created, beans scanned and auto-configured, server started, runners called.
+? Why constructor injection? :: Immutable, required dependencies are explicit and tests need no container.
+? How to fix a circular dependency? :: Extract the shared logic or use an event.
+? CommandLineRunner? :: Code that runs once after the context starts.
+
++++ spring-security
+
+@ Practical setups
+# Login and token issue | your own API
+> Authenticate credentials, then sign a short token.
+= Prefer a real identity provider when you can.
+```
+@PostMapping("/login")
+TokenDto login(@RequestBody Credentials c) {
+    Authentication auth = manager.authenticate(
+        new UsernamePasswordAuthenticationToken(c.email(), c.password()));
+    return new TokenDto(tokens.issue(auth));
+}
+```
+# Custom filter | API keys
+> Read a header, set the authentication, continue.
+= Compare secrets in constant time.
+```
+http.addFilterBefore(new ApiKeyFilter(keys), UsernamePasswordAuthenticationFilter.class);
+// inside: SecurityContextHolder.getContext().setAuthentication(
+//   new ApiKeyAuthentication(client, AuthorityUtils.createAuthorityList("ROLE_SERVICE")));
+```
+# Multiple chains | different areas
+> API and web can have separate rules.
+= `@Order` and `securityMatcher` decide which applies.
+```
+@Bean @Order(1)
+SecurityFilterChain api(HttpSecurity http) throws Exception {
+    return http.securityMatcher("/api/**")
+        .authorizeHttpRequests(a -> a.anyRequest().authenticated())
+        .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+        .build();
+}
+```
+# Map JWT claims to roles | converter
+> Tell Spring where the roles are in your token.
+= Default authorities come from scopes as `SCOPE_x`.
+```
+@Bean
+JwtAuthenticationConverter converter() {
+    var roles = new JwtGrantedAuthoritiesConverter();
+    roles.setAuthoritiesClaimName("roles");
+    roles.setAuthorityPrefix("ROLE_");
+    var c = new JwtAuthenticationConverter();
+    c.setJwtGrantedAuthoritiesConverter(roles);
+    return c;
+}
+```
+# 401 and 403 responses | custom errors
+> Entry point handles unauthenticated, denied handler handles forbidden.
+= Do not reveal whether a user exists.
+```
+http.exceptionHandling(e -> e
+    .authenticationEntryPoint((req, res, ex) -> res.sendError(401))
+    .accessDeniedHandler((req, res, ex) -> res.sendError(403)));
+```
+
+@ Sessions and hardening
+# Session management | stateful apps
+> Fixation protection is on by default; limit concurrent sessions if needed.
+= Logout must invalidate the session and cookie.
+```
+http.sessionManagement(s -> s.maximumSessions(1))
+    .logout(l -> l.logoutSuccessUrl("/").deleteCookies("JSESSIONID"));
+```
+# Headers | browser protection
+> Sensible headers are added by default; add a CSP.
+= HSTS applies only over HTTPS.
+```
+http.headers(h -> h
+    .contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'"))
+    .frameOptions(f -> f.deny()));
+```
+# Refresh tokens | long sessions safely
+> Short access token, rotating refresh token stored server side.
+= Reuse of an old refresh token signals theft.
+```text
+access 5-15 min -> expired -> send refresh -> new pair, old one revoked
+```
+# Testing security | mock users
+> Assert both allowed and denied cases.
+= Test ownership checks too.
+```
+@Test @WithMockUser(roles = "USER")
+void userCannotDelete() throws Exception {
+    mvc.perform(delete("/admin/users/1").with(csrf())).andExpect(status().isForbidden());
+}
+mvc.perform(get("/api/me").with(jwt())).andExpect(status().isOk());
+```
+# Brute force and lockout | login defence
+> Count failures and slow down or lock.
+= Rate limit by account and by address.
+```
+@EventListener
+void failed(AuthenticationFailureBadCredentialsEvent e) {
+    attempts.record(e.getAuthentication().getName());
+}
+```
+
+? What is a GrantedAuthority? :: A permission string held by an Authentication.
+? Why disable CSRF for token APIs? :: The browser does not attach the Authorization header by itself.
+? Symmetric vs asymmetric JWT signing? :: A shared secret versus a private key to sign and public key to verify.
+? What is method security good for? :: Rules that depend on arguments or results.
+
++++ hibernate-jpa
+
+@ Mapping in depth
+# Many to many | join table
+> Use a set, and model the link as an entity if it has data.
+= Do not cascade remove across many to many.
+```
+@ManyToMany
+@JoinTable(name = "student_course",
+    joinColumns = @JoinColumn(name = "student_id"),
+    inverseJoinColumns = @JoinColumn(name = "course_id"))
+private Set<Course> courses = new HashSet<>();
+```
+# Embeddables and converters | value types
+> Reuse a group of columns or convert a type.
+= No identity of its own.
+```
+@Embeddable record Address(String street, String city) {}
+@Embedded private Address address;
+
+@Converter(autoApply = true)
+class MoneyConverter implements AttributeConverter<Money, BigDecimal> { /* two methods */ }
+```
+# Inheritance strategies | three choices
+> SINGLE_TABLE is fast, JOINED is normalised, TABLE_PER_CLASS repeats columns.
+= Single table needs nullable subclass columns.
+```
+@Entity @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "type")
+abstract class Payment {}
+@Entity @DiscriminatorValue("CARD") class CardPayment extends Payment {}
+```
+# Cascade and orphan removal | propagate
+> Cascade forwards operations to children; orphanRemoval deletes unlinked ones.
+= Use only where the parent owns the child.
+```
+order.getItems().remove(item);  // orphanRemoval => DELETE
+em.remove(order);               // cascade REMOVE => items deleted
+```
+# Auditing | who and when
+> Fill timestamps automatically.
+= Needs `@EnableJpaAuditing`.
+```
+@EntityListeners(AuditingEntityListener.class)
+@MappedSuperclass
+abstract class Audited {
+    @CreatedDate Instant createdAt;
+    @LastModifiedDate Instant updatedAt;
+}
+```
+
+@ Queries in depth
+# Derived queries | method names
+> The name becomes the query.
+= Switch to `@Query` when the name gets long.
+```
+List<User> findByCityAndActiveTrueOrderByNameAsc(String city);
+boolean existsByEmail(String email);
+long countByStatus(Status status);
+```
+# Bulk updates | skip the context
+> One statement updates many rows.
+= The persistence context is not updated, so clear it.
+```
+@Modifying(clearAutomatically = true)
+@Query("update User u set u.active = false where u.lastLogin < :before")
+int deactivate(Instant before);
+```
+# Specifications | dynamic filters
+> Compose predicates at run time.
+= Cleaner than string building.
+```
+static Specification<User> inCity(String c) {
+    return (root, q, cb) -> c == null ? null : cb.equal(root.get("city"), c);
+}
+repo.findAll(inCity(city).and(isActive()), pageable);
+```
+# Pagination with collections | a trap
+> Fetch join plus paging pages in memory.
+= Page ids first, then fetch the graph.
+```
+Page<Long> ids = repo.findIds(pageable);
+List<Order> orders = repo.findWithItemsByIdIn(ids.getContent());
+```
+
+@ Operations
+# See the SQL | diagnose
+> Log statements and statistics while developing.
+= Assert query counts in tests.
+```
+logging.level.org.hibernate.SQL=debug
+logging.level.org.hibernate.orm.jdbc.bind=trace
+spring.jpa.properties.hibernate.generate_statistics=true
+```
+# Large data | stateless and streaming
+> The persistence context grows with every managed entity.
+= Flush and clear every batch.
+```
+for (int i = 0; i < rows.size(); i++) {
+    em.persist(rows.get(i));
+    if (i % 50 == 49) { em.flush(); em.clear(); }
+}
+```
+
+? What is the second-level cache? :: A cache shared across sessions, off by default.
+? save vs saveAndFlush? :: The latter sends SQL immediately.
+? Why open-session-in-view is risky? :: Queries run during rendering and hold connections longer.
+? Optimistic lock exception? :: Another transaction changed the version; reload and retry.

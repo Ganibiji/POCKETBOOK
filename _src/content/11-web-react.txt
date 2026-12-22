@@ -1,0 +1,191 @@
++++ react
+
+@ Rendering model
+# Start a project | tooling
+> Vite for a single page app; a framework for SSR and routing.
+= `createRoot` mounts the app.
+```shell
+npm create vite@latest shop -- --template react-ts
+cd shop
+npm install
+npm run dev
+```
+# Render and commit | what happens
+> Trigger, render (compute), commit (change the DOM), then effects.
+= Rendering must be pure: no writes to outside state.
+```
+setCount(1);
+setCount(c => c + 1);
+setCount(c => c + 1);   // batched into one render, final value 3
+```
+# State as a snapshot | stale values
+> Each render sees its own values.
+= Use the updater or a ref when a callback needs the latest.
+```
+function send() {
+  setCount(count + 1);
+  setTimeout(() => alert(count), 1000);  // old value
+}
+```
+# Conditional rendering | show or hide
+> Use expressions inside JSX.
+! `{items.length && <List />}` prints `0` when empty.
+```
+{user ? <Profile user={user} /> : <Login />}
+{items.length > 0 && <List items={items} />}
+{status === "error" && <p role="alert">Failed</p>}
+```
+# Component position | when state is kept
+> State belongs to a position in the tree.
+= Do not define a component inside another: it remounts every render.
+```
+{isAdmin ? <Form key="admin" /> : <Form key="user" />}
+```
+
+@ State design
+# Lift state up | share between siblings
+> Move state to the closest common parent.
+= Data down, events up.
+```
+function Page() {
+  const [query, setQuery] = useState("");
+  return (<>
+    <SearchBox value={query} onChange={setQuery} />
+    <Results query={query} />
+  </>);
+}
+```
+# Avoid redundant state | derive it
+> Store the minimum and compute the rest.
+= Store a selected id, not a copy of the object.
+```
+const [items, setItems] = useState([]);
+const [selectedId, setSelectedId] = useState(null);
+const selected = items.find(i => i.id === selectedId);
+const total = items.reduce((s, i) => s + i.price, 0);
+```
+# Nested updates | copy every level
+> Copy each object on the path to the change.
+= `map` updates, `filter` removes, spread adds.
+```
+setTodos(ts => ts.map(t => t.id === id ? { ...t, done: !t.done } : t));
+setTodos(ts => ts.filter(t => t.id !== id));
+setUser(u => ({ ...u, address: { ...u.address, city } }));
+```
+# External stores | global state libraries
+> Redux Toolkit and Zustand let components subscribe to slices.
+= Server data belongs in a query library, not global state.
+```
+const useCart = create(set => ({
+  items: [],
+  add: item => set(s => ({ items: [...s.items, item] })),
+}));
+const count = useCart(s => s.items.length);
+```
+
+@ Data and routing
+# Fetch in an effect | handle races
+> Abort the old request when inputs change.
+= Track loading, error and data.
+```
+useEffect(() => {
+  const ctrl = new AbortController();
+  setStatus("loading");
+  fetch(`/api/users?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(data => { setUsers(data); setStatus("ok"); })
+    .catch(e => { if (e.name !== "AbortError") setStatus("error"); });
+  return () => ctrl.abort();
+}, [q]);
+```
+# TanStack Query | server state
+> Caching, retries and refetching by key.
+= Invalidate the key after a mutation.
+```
+const { data, isPending, error } = useQuery({ queryKey: ["user", id], queryFn: () => getUser(id) });
+const save = useMutation({
+  mutationFn: updateUser,
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ["user", id] }),
+});
+```
+# use and Suspense | read promises
+> `use` reads a promise or context during render.
+= The promise must be cached, not created each render.
+```
+function Posts({ postsPromise }) {
+  const posts = use(postsPromise);
+  return posts.map(p => <p key={p.id}>{p.title}</p>);
+}
+<Suspense fallback={<Spinner />}><Posts postsPromise={promise} /></Suspense>
+```
+# Routing | React Router
+> URL maps to components; params come from hooks.
+= Put shareable state in the URL.
+```
+const router = createBrowserRouter([
+  { path: "/", element: <Layout />, children: [
+    { index: true, element: <Home /> },
+    { path: "users/:id", element: <User /> },
+  ]},
+]);
+const { id } = useParams();
+const [params, setParams] = useSearchParams();
+```
+
+@ Advanced
+# Error boundaries | contain crashes
+> Catch errors thrown while rendering children.
+= Still a class, or use a small library.
+```
+class Boundary extends React.Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error, info) { report(error, info); }
+  render() { return this.state.error ? <p>Something broke.</p> : this.props.children; }
+}
+```
+# Portals and refs | escape the tree
+> Render a modal elsewhere in the DOM; events still bubble in React.
+= In React 19 `ref` is a normal prop.
+```
+function Input({ ref, ...props }) { return <input ref={ref} {...props} />; }
+return createPortal(<div role="dialog">Hi</div>, document.body);
+```
+# Transitions | keep typing smooth
+> Mark non-urgent updates so input stays responsive.
+= `useDeferredValue` is the value form.
+```
+const [isPending, startTransition] = useTransition();
+function onChange(e) {
+  setText(e.target.value);
+  startTransition(() => setFilter(e.target.value));
+}
+const deferred = useDeferredValue(text);
+```
+# Testing Library | test as a user
+> Query by role and text, interact, assert.
+= Do not test internal state.
+```
+test("adds a todo", async () => {
+  const user = userEvent.setup();
+  render(<Todos />);
+  await user.type(screen.getByRole("textbox"), "milk");
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  expect(screen.getByText("milk")).toBeInTheDocument();
+});
+```
+# TypeScript with React | typed props
+> Type props as a plain object.
+= `React.ReactNode` covers anything renderable.
+```
+type Props = { title: string; children?: React.ReactNode; onPick: (id: number) => void };
+function Panel({ title, children, onPick }: Props) { return <section>{title}{children}</section>; }
+const [user, setUser] = useState<User | null>(null);
+const ref = useRef<HTMLInputElement>(null);
+```
+
+? Props vs state? :: Props come from the parent and are read-only; state is owned by the component.
+? useEffect vs useLayoutEffect? :: Layout effect runs before the browser paints.
+? Why do hooks have rules? :: React tracks them by call order.
+? SSR vs CSR? :: SSR sends HTML from the server; CSR builds it in the browser.
+? What is hydration? :: Attaching React to server-rendered HTML.

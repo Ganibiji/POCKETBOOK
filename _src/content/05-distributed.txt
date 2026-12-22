@@ -1,0 +1,372 @@
+=== microservices | Microservices | Distributed Systems | java | Service boundaries, communication, resilience, data ownership and observability.
+* Own your data :: No shared database.
+* Timeouts :: On every remote call.
+* Idempotent :: Retries will happen.
+* Trace :: One correlation id end to end.
+* Split late :: Boundaries first, services second.
+
+@ Design
+# Service boundaries | by business capability
+> Split around bounded contexts, not technical layers.
+= Services that always change together belong together.
+```text
+orders | payments | inventory | notifications
+not: controller-service | dao-service
+```
+# Sync vs async | how to talk
+> REST or gRPC when you need the answer now; events when you do not.
+= Long sync chains multiply latency and failure.
+```text
+sync : order -> payment (answer needed)
+async: order -> OrderPlaced -> email, analytics
+```
+# API gateway and discovery | find services
+> One entry handles routing, auth and rate limits; discovery resolves instances.
+= Kubernetes Services give discovery without extra code.
+```yaml
+spring:
+  cloud.gateway.server.webflux.routes:
+    - id: orders
+      uri: http://orders:8080
+      predicates: [ Path=/orders/** ]
+```
+
+@ Resilience
+# Circuit breaker | stop calling a failing service
+> Closed, open, half-open.
+= Provide a fallback that is honest about being degraded.
+```
+@CircuitBreaker(name = "stock", fallbackMethod = "unknownStock")
+public Stock stock(String sku) { return client.get(sku); }
+
+Stock unknownStock(String sku, Throwable t) { return Stock.unknown(sku); }
+```
+# Retry with backoff | transient faults
+> Retry only safe operations, with exponential delay and jitter.
+= Retries at every layer multiply load.
+```yaml
+resilience4j:
+  retry.instances.stock:
+    maxAttempts: 3
+    waitDuration: 200ms
+    enableExponentialBackoff: true
+    exponentialBackoffMultiplier: 2
+```
+# Bulkhead and timeouts | contain damage
+> Limit concurrency per dependency so one slow service cannot take all threads.
+= Fail fast and shed load.
+```yaml
+resilience4j:
+  bulkhead.instances.stock.maxConcurrentCalls: 20
+  timelimiter.instances.stock.timeoutDuration: 2s
+```
+
+@ Data and consistency
+# Database per service | private data
+> Others use the API or events, never the tables.
+= Cross-service queries need composition or a read model.
+```text
+order view = orders API + customer replica built from events
+```
+# Saga | multi-service transaction
+> Local steps with compensating actions.
+= Compensation is a new action, not a rollback.
+```text
+create order -> charge -> reserve
+   fail at reserve: refund -> cancel order
+```
+# Idempotency | safe repeats
+> Store the request key and return the first result again.
+= Make the key unique in the database.
+```
+if (!processed.insertIfAbsent(event.id())) return;
+apply(event);
+```
+
+@ Operations
+# Observability | logs, metrics, traces
+> Metrics say something is wrong, traces say where, logs say why.
+= Use OpenTelemetry and structured logs.
+```text
+traceId=ab12 service=orders status=500 durationMs=812
+RED: rate, errors, duration
+```
+# Deployment and config | independent releases
+> Each service has its own pipeline; keep contracts backward compatible.
+= Contract tests catch breaking changes.
+```text
+add fields, never rename or remove without a new version
+```
+
+? Main costs? :: Network failure, eventual consistency, operations and testing effort.
+? Why not 2PC? :: It blocks participants and needs all to be available.
+? Service mesh? :: Sidecar or ambient proxies giving mTLS, retries and telemetry without code.
+? How to migrate a monolith? :: Strangler pattern, one capability at a time.
+
+=== distributed-systems | Distributed Systems | Distributed Systems | text | Failure, time, consistency, consensus, replication and partitioning.
+* Networks fail :: Assume loss, delay and duplication.
+* Unknown :: A timeout does not mean it failed.
+* Clocks drift :: Do not order by wall time.
+* Quorum :: W + R > N.
+* Fencing :: Guard against stale leaders.
+
+@ Fundamentals
+# Fallacies | false assumptions
+> The network is not reliable, instant, infinite or secure.
+= Design for partial failure.
+```text
+request sent, no reply: lost request? slow server? lost reply?
+=> retry only with idempotency
+```
+# CAP and PACELC | the trade
+> Under partition choose C or A; else choose latency or consistency.
+= It is per operation, not one label per system.
+```text
+bank balance  -> consistency
+like counter  -> availability
+```
+# Consistency models | what readers see
+> Linearizable, sequential, causal, eventual.
+= Read-your-writes and monotonic reads are useful session guarantees.
+```text
+write x=1 then read:
+  linearizable: always 1
+  eventual    : may still be 0 for a while
+```
+
+@ Time and order
+# Logical clocks | order events
+> Lamport clocks respect causality; vector clocks also detect concurrency.
+= On receive: max(local, received) + 1.
+```text
+A: send (t=1) -> B: receive t = max(0,1)+1 = 2
+```
+# Ids | unique without coordination
+> UUIDv7 and Snowflake ids sort roughly by time.
+= Random v4 ids scatter B-tree inserts.
+```text
+snowflake: timestamp | machine id | sequence
+```
+
+@ Agreement
+# Consensus and Raft | agree despite failures
+> A leader replicates a log; a majority commits.
+= 2f+1 nodes tolerate f failures.
+```text
+follower --timeout--> candidate --majority--> leader
+3 nodes tolerate 1, 5 tolerate 2
+```
+# Quorums | overlapping reads and writes
+> With N replicas, W + R > N makes reads meet writes.
+= Lower W or R for speed at the cost of freshness.
+```text
+N=3, W=2, R=2  -> overlap guaranteed
+N=3, W=1, R=1  -> may read stale
+```
+# Distributed locks | handle with care
+> A lease expires; a paused holder may wake up still believing it owns it.
+= Storage must reject old fencing tokens.
+```text
+lock -> token 33; pause; lock -> token 34 writes
+old writer with 33 is rejected
+```
+
+@ Data distribution
+# Replication styles | where writes go
+> Single leader, multi leader, leaderless.
+= More writers means conflict resolution.
+```text
+conflicts: last-write-wins (loses data), merge, CRDT
+```
+# Partitioning | spread load
+> By key range or by hash.
+= Hot keys need splitting or caching.
+```text
+hash(key) -> partition; ranges keep scans, hashes keep balance
+```
+# Gossip and failure detection | membership
+> Nodes exchange state randomly; heartbeats suspect the dead.
+= You cannot distinguish slow from dead for certain.
+```text
+every second: pick a random peer, merge membership lists
+```
+
+? What is split brain? :: Two nodes both act as leader after a partition; quorum and fencing prevent it.
+? Exactly once? :: Delivery cannot guarantee it; get exactly-once effects with idempotency and transactions.
+? 2PC weakness? :: Participants block if the coordinator fails after they vote.
+
+=== messaging-event-driven | Messaging and Event-Driven Architecture | Distributed Systems | java | Queues, topics, Kafka, delivery guarantees, ordering and event design.
+* At least once :: So consumers must be idempotent.
+* Order :: Only within a partition.
+* DLQ :: Park poison messages.
+* Events are facts :: Name them in past tense.
+* Outbox :: Database and broker stay in step.
+
+@ Concepts
+# Queue vs topic | one or many
+> A queue message goes to one consumer; a topic event to every subscriber group.
+= RabbitMQ suits task routing; Kafka suits retained, replayable streams.
+```text
+queue: producer -> [ q ] -> one of the workers
+topic: producer -> [ t ] -> billing group, analytics group
+```
+# Events, commands, queries | intent
+> Command asks, event reports, query reads.
+= Events should not expect a reply.
+```text
+command: ReserveStock
+event  : StockReserved
+query  : GetStock
+```
+# Event design | contracts
+> Include id, type, time, version and a key.
+= Evolve compatibly with a schema registry.
+```text
+{ "id":"e-91", "type":"OrderPlaced", "version":2,
+  "time":"2026-12-22T10:00:00Z", "key":"order-17", "data":{...} }
+```
+
+@ Kafka
+# Topics, partitions, offsets | the log
+> A topic is split into ordered append-only partitions.
+= One partition is read by one consumer in a group.
+```shell
+kafka-topics.sh --bootstrap-server localhost:9092 --create --topic orders --partitions 6 --replication-factor 3
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group billing
+```
+# Producer | send safely
+> The key decides the partition.
+= `acks=all` with idempotence avoids loss and duplicate appends.
+```
+kafkaTemplate.send("orders", order.id(), new OrderPlaced(order.id()));
+// acks=all, enable.idempotence=true, min.insync.replicas=2
+```
+# Consumer | process then commit
+> Commit after success gives at-least-once.
+= Watch consumer lag.
+```
+@KafkaListener(topics = "orders", groupId = "billing")
+void on(OrderPlaced e) {
+    if (seen.insertIfAbsent(e.id())) billing.charge(e);
+}
+```
+
+@ Reliability
+# Delivery guarantees | three levels
+> At most once, at least once, exactly once effects.
+= Kafka transactions cover Kafka-to-Kafka, not your external database.
+```text
+commit before work -> may lose
+commit after work  -> may repeat
+```
+# Retries and dead letters | bad messages
+> Retry with delay, then move aside and alert.
+= A blocked partition stops everything behind the message.
+```
+@RetryableTopic(attempts = "4", backOff = @BackOff(delay = 1000, multiplier = 2))
+@KafkaListener(topics = "orders")
+void on(OrderPlaced e) { handle(e); }
+```
+# Outbox and CDC | publish reliably
+> Write the event to a table in the same transaction; a relay publishes it.
+= Debezium reads the database log.
+```sql
+INSERT INTO orders (id, total) VALUES (17, 900);
+INSERT INTO outbox (id, topic, payload) VALUES ('e-91', 'orders', '{"orderId":17}');
+COMMIT;
+```
+# RabbitMQ | exchanges and queues
+> Producers publish to an exchange that routes by binding.
+= Acknowledge after processing; set prefetch.
+```text
+direct: exact key   topic: pattern (order.*)   fanout: all
+```
+
+? Kafka ordering across partitions? :: None; choose a key that keeps related events together.
+? More consumers than partitions? :: The extra ones sit idle.
+? Choreography vs orchestration? :: Services react to each other, or a coordinator tells them what to do.
+? Backpressure? :: Pull consumers, prefetch limits and bounded queues stop producers overwhelming consumers.
+
+=== performance-engineering | Performance Engineering | Quality and Security | text | Measure, find the bottleneck, fix, and verify: from JVM to database to browser.
+* Measure first :: Guessing wastes days.
+* Percentiles :: p95 and p99, not averages.
+* One change :: Then measure again.
+* Bottleneck :: Only fixing it helps.
+* Budget :: Set targets before testing.
+
+@ Method
+# Metrics | what to watch
+> Latency, throughput, errors, saturation.
+= USE for resources, RED for services.
+```text
+USE: utilisation, saturation, errors
+RED: rate, errors, duration
+```
+# Little's law | capacity
+> Concurrency = throughput × latency.
+= 200 rps at 0.5 s needs about 100 requests in flight.
+```text
+L = lambda x W
+Amdahl: speedup <= 1 / (s + (1-s)/N)
+```
+# Load testing | prove behaviour
+> Load, stress, spike and soak tests.
+= Test with realistic data and think time.
+```js
+import http from "k6/http";
+export const options = { vus: 50, duration: "2m",
+  thresholds: { http_req_duration: ["p(95)<300"] } };
+export default () => http.get("https://test.example.com/api");
+```
+
+@ Application
+# Profiling | find hot spots
+> Sample CPU, allocation and locks in a realistic run.
+= Flame graph: width is time.
+```shell
+java -XX:+FlightRecorder -XX:StartFlightRecording=duration=60s,filename=app.jfr App
+node --cpu-prof server.js
+jstat -gcutil <pid> 1000
+```
+# Memory and GC | pauses and leaks
+> Fewer allocations mean less collection.
+= Heap growing after every full GC suggests a leak.
+```shell
+-Xms2g -Xmx2g -Xlog:gc*
+jcmd <pid> GC.heap_dump heap.hprof
+```
+# Concurrency and pools | do not queue blindly
+> Bigger pools are not faster; they add contention.
+= Bound queues and set timeouts.
+```yaml
+spring.datasource.hikari:
+  maximum-pool-size: 20
+  connection-timeout: 3000
+```
+
+@ Data and front end
+# Database tuning | usually the bottleneck
+> Read the plan, add the right index, remove N+1, page results.
+= Select only what you need.
+```sql
+EXPLAIN ANALYZE
+SELECT id, total FROM orders WHERE customer_id = 42 ORDER BY created DESC LIMIT 20;
+```
+# Caching and batching | do less
+> Cache stable results, batch chatty calls, move slow work to a queue.
+= Measure the hit ratio.
+```text
+100 calls x 5 ms = 500 ms ; 1 batched call = 10 ms
+```
+# Web performance | user-felt speed
+> Core Web Vitals: LCP, INP, CLS.
+= Targets: LCP 2.5 s, INP 200 ms, CLS 0.1.
+```html
+<img src="hero.avif" width="800" height="400" fetchpriority="high" alt="">
+<img src="later.webp" loading="lazy" width="400" height="300" alt="">
+<script type="module" src="app.js"></script>
+```
+
+? Why not averages? :: A few very slow requests hide inside them.
+? Coordinated omission? :: A load tool that waits for slow responses under-reports latency.
+? How to start on a slow API? :: Trace one request, find where the time goes, then profile that part.

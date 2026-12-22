@@ -1,0 +1,543 @@
++++ system-design
+
+@ Deep concepts
+# Availability tiers | nines
+> Each extra nine costs much more.
+= 99.9% is about 8.8 hours a year; 99.99% about 53 minutes.
+```run py
+for nines in (99.0, 99.9, 99.99):
+    print(nines, round((100 - nines) / 100 * 365 * 24 * 60), "min/year")
+print("two in series:", round(0.999 * 0.999, 6))
+print("two in parallel:", round(1 - 0.001 ** 2, 6))
+```
+# Token bucket code | rate limiter
+> Refill by elapsed time, spend one per request.
+= Keep the state in a shared store for many servers.
+```run py
+def bucket(capacity, rate):
+    tokens, last = capacity, 0.0
+    def allow(now):
+        nonlocal tokens, last
+        tokens = min(capacity, tokens + (now - last) * rate)
+        last = now
+        if tokens >= 1:
+            tokens -= 1
+            return True
+        return False
+    return allow
+allow = bucket(3, 1)
+print([allow(t) for t in (0, 0, 0, 0, 1, 1)])
+```
+# LRU cache code | eviction
+> A hash map plus recency order.
+= O(1) get and put.
+```run py
+from collections import OrderedDict
+class LRU(OrderedDict):
+    def put(self, k, v, cap=2):
+        self[k] = v
+        self.move_to_end(k)
+        if len(self) > cap:
+            self.popitem(last=False)
+c = LRU()
+c.put(1, "a"); c.put(2, "b"); c.move_to_end(1); c.put(3, "c")
+print(list(c))
+```
+# Base62 code | short links
+> Turn a numeric id into a short string.
+= Random or shuffled ids stop guessing.
+```run py
+ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+def encode(n):
+    s = ""
+    while True:
+        n, r = divmod(n, 62)
+        s = ALPHA[r] + s
+        if n == 0:
+            return s
+print(encode(125), encode(10**9), 62**7)
+```
+# Bloom filter | maybe or definitely not
+> Saves lookups for keys that do not exist.
+= False positives yes, false negatives no.
+```text
+add(k): set bits h1(k), h2(k), h3(k)
+test(k): any bit 0 => absent; all 1 => maybe present
+```
+# Storage choices | object, block, file
+> Objects for blobs, blocks for databases, files for shared folders.
+= Serve static content through a CDN.
+```text
+images -> object storage + CDN
+database volume -> block storage
+```
+
+@ More designs
+# Typeahead | fast suggestions
+> Precompute top results per prefix.
+= Update offline; serve from memory.
+```text
+logs -> aggregate counts -> prefix index (trie) -> cache -> API
+```
+# Video streaming | heavy delivery
+> Upload, transcode into several bitrates, serve chunks from a CDN.
+= The player adapts to bandwidth.
+```text
+upload -> object store -> transcode queue -> HLS segments -> CDN
+```
+# E-commerce checkout | correctness
+> Reserve stock, take payment, confirm; compensate on failure.
+= Idempotency keys stop double charges.
+```text
+cart -> order(PENDING) -> reserve -> pay -> CONFIRMED | release
+```
+# Ride matching | location
+> Index driver positions by geographic cell.
+= Updates are frequent, so keep them in memory.
+```text
+driver ping -> geohash cell -> set; rider -> search cell + neighbours
+```
+# Metrics system | write heavy
+> Collect, buffer, aggregate, store by time, alert.
+= Downsample old data.
+```text
+agents -> queue -> aggregator -> time-series db -> dashboards, alerts
+```
+
+? How do you handle a hot key? :: Replicate or split it, and cache close to the reader.
+? Sync or async replication? :: Trade safety of recent writes against latency.
+? Why a CDN? :: Lower latency and less load on the origin.
+? What would you ask first? :: Who uses it, what are the core actions, and how large is it?
+
++++ software-architecture
+
+@ Qualities in practice
+# Scalability tactics | grow
+> Stateless services, caching, partitioning, async work.
+= Measure where the limit is first.
+```text
+scale out app -> add cache -> read replicas -> partition data
+```
+# Availability tactics | survive
+> Redundancy, health checks, failover, graceful degradation.
+= Practise failover.
+```text
+recommendations down => show popular items, keep checkout working
+```
+# Maintainability tactics | change easily
+> Modules with narrow public APIs and no cycles.
+= Automate the rules.
+```
+package com.shop.orders;            // public: OrderApi
+package com.shop.orders.internal;   // not visible to other modules
+```
+# Observability by design | see inside
+> Plan logs, metrics and traces with the feature.
+= Define the business metrics too.
+```text
+orders_placed_total, checkout_latency_seconds, traceId on every log
+```
+# Security and cost | first class
+> Threat model early and estimate the bill.
+= Every component added must be run by someone.
+```text
+monthly = compute + storage + traffic + licences + people time
+```
+
+@ Process
+# Gathering requirements | ask the right things
+> Users, volumes, growth, compliance, deadlines, team.
+= Constraints shape the design more than preferences.
+```text
+"How fast must it be, for how many, and what if it is down?"
+```
+# Quality attribute scenario | testable
+> Source, stimulus, environment, response, measure.
+= Vague goals cannot be verified.
+```text
+At 3x normal load, a checkout request completes within 1 s for 99% of users.
+```
+# Evolutionary architecture | change safely
+> Small reversible steps guarded by tests.
+= Postpone irreversible decisions until you know more.
+```text
+interface first -> one implementation -> swap when evidence says so
+```
+# Build or buy | choose
+> Build what differentiates you; buy the rest.
+= Include exit cost.
+```text
+auth, payments, search: usually buy    pricing rules: usually build
+```
+# The architect's work | people too
+> Communicate, review, mentor and keep code contact.
+= A design nobody understands will not be followed.
+```text
+diagrams + ADRs + short reviews + working examples
+```
+
+? How do you justify a decision? :: Link it to a requirement and state what you give up.
+? What is an anti-corruption layer? :: A translator that keeps a foreign model out of yours.
+? Big ball of mud? :: A system with no clear structure or boundaries.
+? Shared library risk? :: It couples releases of everyone using it.
+
++++ architectural-patterns
+
+@ Patterns in code
+# Hexagonal in Java | port and adapter
+> The domain depends only on its own interface.
+= The test adapter is a plain map.
+```run java
+import java.util.*;
+
+public class Main {
+    interface OrderRepository { void save(String id); boolean exists(String id); }
+    static class PlaceOrder {
+        private final OrderRepository repo;
+        PlaceOrder(OrderRepository repo) { this.repo = repo; }
+        String handle(String id) {
+            if (repo.exists(id)) return "duplicate";
+            repo.save(id);
+            return "placed";
+        }
+    }
+    public static void main(String[] args) {
+        var ids = new HashSet<String>();
+        var useCase = new PlaceOrder(new OrderRepository() {
+            public void save(String id) { ids.add(id); }
+            public boolean exists(String id) { return ids.contains(id); }
+        });
+        System.out.println(useCase.handle("A1") + " " + useCase.handle("A1"));
+    }
+}
+```
+# Event sourcing in code | fold events
+> Current state is computed from history.
+= Snapshots avoid replaying everything.
+```run java
+import java.util.List;
+
+public class Main {
+    sealed interface Event {}
+    record Deposited(int amt) implements Event {}
+    record Withdrawn(int amt) implements Event {}
+    static int balance(List<Event> events) {
+        int total = 0;
+        for (Event e : events) total += switch (e) {
+            case Deposited d -> d.amt();
+            case Withdrawn w -> -w.amt();
+        };
+        return total;
+    }
+    public static void main(String[] args) {
+        System.out.println(balance(List.of(new Deposited(100), new Withdrawn(30), new Deposited(5))));
+    }
+}
+```
+# Pipe and filter | stages
+> Independent steps connected by a stream.
+= Each stage can be tested and replaced.
+```run js
+const pipeline = [s => s.split(","), a => a.map(Number), a => a.filter(n => n > 1), a => a.join("+")];
+console.log(pipeline.reduce((v, f) => f(v), "1,2,3"));
+```
+# Microkernel | plugins
+> A small core with features added by plugins.
+= IDEs and browsers work this way.
+```
+interface Plugin { String name(); void register(Core core); }
+ServiceLoader.load(Plugin.class).forEach(p -> p.register(core));
+```
+
+@ More patterns
+# Client-server and peer to peer | topology
+> Central servers, or equal peers.
+= Peer to peer scales with users but is harder to control.
+```text
+client -> server      peer <-> peer <-> peer
+```
+# Space-based and master-worker | scale out
+> Data in memory grid, or a coordinator handing out tasks.
+= Used for spikes and batch work.
+```text
+master -> [ worker, worker, worker ] -> combine results
+```
+# Micro frontends | split the UI
+> Teams ship parts of one web app independently.
+= Costs duplicate code and consistency effort.
+```text
+shell app -> loads orders UI, billing UI
+```
+# Sidecar and ambassador | helpers
+> A helper process next to the app handles cross-cutting work.
+= Language independent.
+```text
+pod: [ app ] + [ proxy sidecar: TLS, retries, metrics ]
+```
+
+? Choreography risk? :: The overall flow is hard to see.
+? When is CQRS justified? :: Very different read and write shapes or loads.
+? Cost of event sourcing? :: Schema evolution of events and rebuilding projections.
+? Modular monolith benefit? :: Clear boundaries without network failures.
+
++++ distributed-systems
+
+@ Algorithms in code
+# Consistent hashing code | ring
+> Find the next node clockwise from the key.
+= Virtual nodes smooth the spread.
+```run py
+import bisect, hashlib
+h = lambda s: int(hashlib.md5(s.encode()).hexdigest(), 16)
+def ring(nodes, v=100):
+    return sorted((h(f"{n}-{i}"), n) for n in nodes for i in range(v))
+def owner(r, key):
+    return r[bisect.bisect(r, (h(key),)) % len(r)][1]
+keys = [f"k{i}" for i in range(1000)]
+a, b = ring("ABC"), ring("ABCD")
+moved = sum(owner(a, k) != owner(b, k) for k in keys)
+print("moved share under 40%:", moved < 400)
+```
+# Vector clocks code | detect concurrency
+> One counter per node; compare all entries.
+= Neither dominating means concurrent.
+```run py
+def compare(a, b):
+    keys = set(a) | set(b)
+    le = all(a.get(k, 0) <= b.get(k, 0) for k in keys)
+    ge = all(a.get(k, 0) >= b.get(k, 0) for k in keys)
+    return "equal" if le and ge else "before" if le else "after" if ge else "concurrent"
+print(compare({"A": 1}, {"A": 2}))
+print(compare({"A": 2}, {"A": 1, "B": 1}))
+```
+# Quorum check code | overlap
+> Every read set meets every write set when W + R > N.
+= Proven by brute force for small N.
+```run py
+from itertools import combinations
+def overlap(n, w, r):
+    return all(set(a) & set(b) for a in combinations(range(n), w) for b in combinations(range(n), r))
+print(overlap(3, 2, 2), overlap(3, 1, 2), overlap(5, 3, 3))
+```
+# G-counter CRDT | merge without conflict
+> Each node increments its own slot; merge takes the maximum.
+= Order and repetition of merges do not matter.
+```run py
+def merge(a, b):
+    return {k: max(a.get(k, 0), b.get(k, 0)) for k in a.keys() | b.keys()}
+x, y = {"A": 3}, {"B": 2, "A": 1}
+m = merge(x, y)
+print(sum(m.values()), merge(m, y) == m, merge(x, y) == merge(y, x))
+```
+
+@ Practical concerns
+# Timeouts and deadlines | bound waiting
+> Pass the remaining time downstream.
+= Inner timeouts must be shorter than outer.
+```text
+client 2s -> service A (1.5s left) -> service B (1s left)
+```
+# Idempotency keys | safe retry
+> The server remembers results by key.
+= Store the key and effect in one transaction.
+```run py
+store = {}
+def charge(key, amount, ledger):
+    if key not in store:
+        ledger.append(amount)
+        store[key] = f"charged {amount}"
+    return store[key]
+ledger = []
+print(charge("k1", 50, ledger), "|", charge("k1", 50, ledger), "|", ledger)
+```
+# Leader election | one coordinator
+> Use a lease in a consensus store.
+= Renew before expiry and stop if you cannot.
+```text
+etcd / ZooKeeper: acquire lease -> act as leader -> renew
+```
+# Observability across services | find faults
+> Propagate a trace context header.
+= Sample, but keep errors.
+```text
+traceparent: 00-<trace-id>-<span-id>-01
+```
+
+? Why are retries dangerous? :: They add load to a struggling service; use backoff, jitter and budgets.
+? What is linearizability? :: Operations appear instantaneous and in real-time order.
+? Byzantine failure? :: A node that behaves arbitrarily or maliciously.
+? Read repair? :: Stale replicas are fixed when a read notices the difference.
+
++++ microservices
+
+@ Implementation
+# Declarative client | call a service
+> An interface describes the remote API.
+= Still needs timeouts and error handling.
+```
+@HttpExchange("/stock")
+interface StockClient {
+    @GetExchange("/{sku}") Stock get(@PathVariable String sku);
+}
+```
+# Outbox in Spring | reliable events
+> Save state and event together.
+= A scheduler or CDC publishes.
+```
+@Transactional
+void place(Order o) {
+    orders.save(o);
+    outbox.save(new OutboxEvent("orders", json(new OrderPlaced(o.id()))));
+}
+```
+# Correlation id | trace a request
+> Create at the edge and forward on every call and message.
+= Put it in the log context.
+```
+client.get().uri("/stock/{sku}", sku)
+    .header("X-Correlation-Id", MDC.get("cid"))
+    .retrieve().body(Stock.class);
+```
+# Contract testing | stay compatible
+> The consumer states expectations; the provider verifies them.
+= Catches breaks before deployment.
+```text
+consumer test -> contract -> broker -> provider build verifies
+```
+# Service to service security | trust nothing
+> mTLS for identity of services, tokens for the user.
+= Each service authorises for itself.
+```text
+gateway validates JWT -> services validate again -> mTLS between pods
+```
+
+@ Patterns
+# API composition and CQRS views | query across services
+> Call several services, or keep a read model built from events.
+= Composition is simple; views are fast.
+```run js
+const orders = [{ id: 1, userId: 7, total: 90 }];
+const users = new Map([[7, "Asha"]]);
+console.log(orders.map(o => ({ ...o, user: users.get(o.userId) })));
+```
+# Circuit breaker code | the states
+> Open after repeated failures, try again later.
+= Libraries add half-open limits and metrics.
+```run js
+function breaker(fn, max = 2) {
+  let failures = 0;
+  return x => {
+    if (failures >= max) return "open: skipped";
+    try { const r = fn(x); failures = 0; return r; }
+    catch { failures++; return "failed"; }
+  };
+}
+const call = breaker(() => { throw new Error(); });
+console.log([1, 2, 3].map(call));
+```
+# Versioning events and APIs | evolve
+> Tolerant readers ignore unknown fields.
+= Run old and new versions together during migration.
+```text
+v1 consumers keep working while v2 fields are added
+```
+# Testing strategy | many services
+> Unit, component, contract, and a few end-to-end.
+= End-to-end suites over many services are brittle.
+```text
+component test: one service + real database + stubbed neighbours
+```
+# Team ownership | organisation
+> One team owns a service from code to production.
+= Platform teams provide paved roads.
+```text
+template repo + pipeline + dashboards + on call
+```
+
+? How big is a microservice? :: Small enough for one team to own, large enough to avoid chatty calls.
+? Distributed monolith? :: Services that must be deployed together.
+? How do you roll out a breaking change? :: Expand, migrate consumers, then contract.
+? Where to aggregate for the UI? :: In a gateway or backend-for-frontend.
+
++++ messaging-event-driven
+
+@ In code
+# Queue with retries | worker loop
+> Retry a few times, then dead-letter.
+= This models what brokers do for you.
+```run py
+from collections import deque
+q, dead, tries = deque(["ok", "bad", "ok2"]), [], {}
+while q:
+    m = q.popleft()
+    if m == "bad":
+        tries[m] = tries.get(m, 0) + 1
+        (dead if tries[m] == 3 else q).append(m)
+    else:
+        print("done", m)
+print("dead letter:", dead, "attempts:", tries["bad"])
+```
+# Partitioning by key | keep order
+> The same key always goes to the same partition.
+= Changing the partition count changes the mapping.
+```run py
+import zlib
+for key in ["order-1", "order-2", "order-1"]:
+    print(key, "-> partition", zlib.crc32(key.encode()) % 3)
+```
+# Idempotent consumer in SQL | dedupe
+> A unique key rejects repeats.
+= Do the insert and the work in one transaction.
+```run sql
+CREATE TABLE processed(event_id TEXT PRIMARY KEY);
+INSERT OR IGNORE INTO processed VALUES ('e-1');
+INSERT OR IGNORE INTO processed VALUES ('e-1');
+SELECT COUNT(*) AS handled FROM processed;
+```
+
+@ Design and operations
+# Retention and compaction | what stays
+> Delete by age or keep the latest value per key.
+= Compacted topics rebuild state.
+```shell
+kafka-configs.sh --bootstrap-server localhost:9092 --alter --topic users --add-config cleanup.policy=compact
+```
+# Consumer groups and rebalancing | scale out
+> Partitions are shared among group members.
+= Frequent rebalances stall processing.
+```text
+6 partitions, 3 consumers -> 2 each; add one -> reassign
+```
+# Stream processing | compute on events
+> Filter, join and window continuously.
+= Decide what to do with late events.
+```
+builder.stream("orders")
+    .groupByKey()
+    .windowedBy(TimeWindows.ofSizeWithNoGrace(Duration.ofMinutes(5)))
+    .count();
+```
+# Fat or thin events | payload choice
+> Carry the data, or just an id to fetch.
+= Fat events decouple; thin events avoid stale data.
+```text
+thin: {"orderId":17}
+fat : {"orderId":17,"total":900,"items":[...]}
+```
+# Monitoring | watch the broker
+> Lag, throughput, error and dead-letter rates.
+= Alert when lag keeps growing.
+```text
+lag = latest offset - committed offset
+```
+# Security | protect streams
+> TLS, authentication and topic permissions.
+= Keep personal data minimal in retained logs.
+```text
+producer -> SASL/mTLS -> broker ACL: write orders
+```
+
+? Push vs pull consumers? :: Pull lets the consumer set the pace; push needs limits.
+? Why is Kafka fast? :: Sequential disk writes, batching and zero-copy reads.
+? What is a poison message? :: One that always fails processing.
+? Request-reply over messaging? :: Use a reply topic and a correlation id.

@@ -1,0 +1,495 @@
+=== solid-principles | SOLID Principles | Design and Architecture | java | Five object-oriented design principles, each with the smell and the fix.
+* S :: One reason to change.
+* O :: Add code, do not edit working code.
+* L :: Subtypes keep the promises.
+* I :: Small focused interfaces.
+* D :: Depend on abstractions.
+
+@ The five principles
+# Single responsibility | S
+> A class should answer to one kind of change.
+= Smell: a name with "And" or "Manager" doing everything.
+```
+class Invoice { Money total() { return null; } }
+class InvoicePrinter { String print(Invoice i) { return ""; } }
+class InvoiceRepository { void save(Invoice i) {} }
+```
+# Open/closed | O
+> Open for extension, closed for modification.
+= Smell: a growing `switch` on type.
+```
+interface Discount { double apply(double amount); }
+class FestivalDiscount implements Discount {
+    public double apply(double a) { return a * 0.9; }
+}
+double checkout(double amount, Discount d) { return d.apply(amount); }
+```
+# Liskov substitution | L
+> Code using the base type must work with any subtype.
+= Smell: a subclass throwing UnsupportedOperationException.
+! Square extends Rectangle breaks callers that set width and height separately.
+```
+interface Bird { void eat(); }
+interface FlyingBird extends Bird { void fly(); }
+class Penguin implements Bird { public void eat() {} }  // no fly() to break
+```
+# Interface segregation | I
+> Do not force a class to implement methods it does not use.
+= Split by what clients need.
+```
+interface Printer { void print(Doc d); }
+interface Scanner { Doc scan(); }
+class BasicPrinter implements Printer { public void print(Doc d) {} }
+class AllInOne implements Printer, Scanner { /* both */ }
+```
+# Dependency inversion | D
+> High-level policy and low-level detail both depend on an interface.
+= Injection is how you supply it; inversion is the direction.
+```
+interface Notifier { void send(String msg); }
+class EmailNotifier implements Notifier { public void send(String m) {} }
+class OrderService {
+    private final Notifier notifier;
+    OrderService(Notifier notifier) { this.notifier = notifier; }
+}
+```
+
+@ Related guidance
+# DRY, KISS, YAGNI | simplicity
+> Remove duplicated knowledge, keep it simple, build what is needed now.
+= Two similar pieces of code may still be different knowledge.
+```
+// one place for the rule
+static boolean isAdult(int age) { return age >= 18; }
+```
+# Composition over inheritance | flexible reuse
+> Combine small objects rather than building deep class trees.
+= Inherit only for a true "is a".
+```
+class Car {
+    private final Engine engine;   // has-a
+    Car(Engine engine) { this.engine = engine; }
+}
+```
+# Law of Demeter | talk to friends
+> Do not reach through chains of objects.
+= Ask the object to do the work.
+```
+// instead of order.getCustomer().getAddress().getCity()
+order.shippingCity();
+```
+
+? Which principle does Spring DI support? :: Dependency inversion, and it makes open/closed easy.
+? Can you over-apply SOLID? :: Yes: interfaces with one implementation everywhere add noise.
+? How do SOLID and testing relate? :: Small classes behind interfaces are easy to test with fakes.
+
+=== design-patterns | Design Patterns | Design and Architecture | java | The patterns you actually meet: creational, structural and behavioural.
+* Name the problem :: Then pick a pattern.
+* Creational :: How objects are made.
+* Structural :: How objects are combined.
+* Behavioural :: How objects talk.
+* Do not force :: A lambda often replaces a class.
+
+@ Creational
+# Singleton | one instance
+> One shared instance with a global access point.
+= An enum is the safest form; DI containers usually do it better.
+```
+enum Config {
+    INSTANCE;
+    String get(String key) { return System.getProperty(key); }
+}
+```
+# Factory method | hide construction
+> Ask for a product by need, not by class name.
+= Adding a type changes one place.
+```
+static Notifier create(Channel c) {
+    return switch (c) {
+        case EMAIL -> new EmailNotifier();
+        case SMS -> new SmsNotifier();
+    };
+}
+```
+# Abstract factory | families
+> Create related objects that must match.
+= One factory per family.
+```
+interface UiFactory { Button button(); Checkbox checkbox(); }
+class DarkFactory implements UiFactory { /* dark button and checkbox */ }
+```
+# Builder | many optional parts
+> Build step by step and end with an immutable object.
+= Beats long constructors.
+```
+HttpRequest req = HttpRequest.newBuilder()
+    .uri(URI.create("https://example.com"))
+    .timeout(Duration.ofSeconds(5))
+    .header("Accept", "application/json")
+    .build();
+```
+
+@ Structural
+# Adapter | make interfaces fit
+> Wrap an incompatible class behind the interface you expect.
+= Ideal around third-party libraries.
+```
+class StripeAdapter implements PaymentGateway {
+    private final StripeSdk sdk;
+    StripeAdapter(StripeSdk sdk) { this.sdk = sdk; }
+    public void pay(Money m) { sdk.charge(m.cents(), m.currency()); }
+}
+```
+# Decorator | add behaviour by wrapping
+> Same interface, extra behaviour, stackable.
+= Java I/O is the classic example.
+```
+class LoggingNotifier implements Notifier {
+    private final Notifier next;
+    LoggingNotifier(Notifier next) { this.next = next; }
+    public void send(String m) { System.out.println("send " + m); next.send(m); }
+}
+```
+# Facade and proxy | simplify or control
+> Facade gives one simple entry to a subsystem; proxy stands in to add lazy load, caching or security.
+= Spring transactions use proxies.
+```
+class CheckoutFacade {
+    void checkout(Cart c) { stock.reserve(c); payment.charge(c); shipping.create(c); }
+}
+```
+
+@ Behavioural
+# Strategy | swap algorithms
+> Pass the behaviour in.
+= In Java a functional interface is often enough.
+```
+Map<String, UnaryOperator<Double>> pricing = Map.of(
+    "regular", p -> p,
+    "member", p -> p * 0.9);
+double price = pricing.get(type).apply(100.0);
+```
+# Observer | publish and subscribe
+> Subjects notify listeners without knowing them.
+= Remember to unsubscribe.
+```
+class Events {
+    private final List<Consumer<String>> listeners = new ArrayList<>();
+    void on(Consumer<String> l) { listeners.add(l); }
+    void emit(String e) { listeners.forEach(l -> l.accept(e)); }
+}
+```
+# Command | request as object
+> Wrap an action so it can be queued, logged or undone.
+= Each command knows how to reverse itself.
+```
+interface Command { void run(); void undo(); }
+Deque<Command> history = new ArrayDeque<>();
+void execute(Command c) { c.run(); history.push(c); }
+```
+# Template method | fixed skeleton
+> The base class defines the steps; subclasses fill some in.
+= Strategy does the same with composition.
+```
+abstract class Importer {
+    final void run() { read(); validate(); save(); }
+    abstract void read();
+    void validate() {}
+    abstract void save();
+}
+```
+# State and chain of responsibility | two more
+> State changes behaviour with the object's state; a chain passes a request along handlers.
+= Servlet filters are a chain.
+```
+interface Handler { boolean handle(Request r); }
+boolean process(Request r) { return handlers.stream().allMatch(h -> h.handle(r)); }
+```
+
+? Factory vs builder? :: Factory chooses which object; builder assembles one complex object.
+? Decorator vs proxy? :: Decorator adds behaviour the client chooses; proxy controls access to the object.
+? Strategy vs state? :: The client picks a strategy; a state object switches itself.
+? Why is singleton criticised? :: Hidden global state makes tests and concurrency harder.
+
+=== architectural-patterns | Architectural Patterns | Design and Architecture | text | Layered, hexagonal, clean, event-driven, CQRS, saga and more.
+* Start modular :: A modular monolith is a good default.
+* Dependencies :: Point towards the domain.
+* Trade-offs :: Every pattern costs something.
+* CQRS :: Only where reads and writes differ a lot.
+* Outbox :: Never dual-write.
+
+@ Structuring one application
+# Layered | the default
+> Controller, service, repository; each layer calls the one below.
+= Simple, but the domain tends to depend on the database.
+```text
+presentation -> application/service -> persistence -> database
+```
+# MVC and MVVM | separate UI
+> MVC splits model, view, controller; MVVM binds the view to a view model.
+= Angular is close to MVVM; Spring MVC is MVC.
+```text
+MVC : request -> controller -> model -> view
+MVVM: view <==binding==> view model -> model
+```
+# Hexagonal | ports and adapters
+> The core defines ports; adapters connect web, database and messaging.
+= The domain has no framework imports.
+```text
+[REST adapter] -> (in port) [ DOMAIN ] (out port) -> [JPA adapter]
+                                                   -> [Kafka adapter]
+```
+# Clean architecture | dependency rule
+> Entities inside, then use cases, adapters, frameworks outside.
+= Source dependencies only point inward.
+```text
+frameworks > interface adapters > use cases > entities
+```
+
+@ Structuring a system
+# Monolith vs modular monolith | one deployable
+> Modules with clear boundaries inside one process.
+= Easy to deploy and transact; split later along module lines.
+```text
+app/
+  orders/   (public API + internal)
+  billing/
+  catalog/
+```
+# Microservices and SOA | many deployables
+> Independent services own their data.
+= Buys independent delivery, costs distributed complexity.
+```text
+gateway -> orders (db) , billing (db) , catalog (db)
+```
+# Serverless | functions on demand
+> The platform runs and scales your function per event.
+= Watch cold starts, limits and lock-in.
+```text
+upload -> object store event -> function -> database
+```
+
+@ Data and communication
+# Event-driven | react to facts
+> Services publish events; others react without being called.
+= Loose coupling, harder tracing.
+```text
+OrderPlaced -> [broker] -> billing, stock, email
+```
+# CQRS and event sourcing | split and record
+> CQRS separates write and read models; event sourcing stores events as the truth.
+= They are independent ideas.
+```text
+command -> write model -> events -> projections -> query model
+state = fold(events)
+```
+# Saga and outbox | distributed consistency
+> A saga is local transactions with compensations; an outbox stores the event in the same transaction.
+= Orchestration has a coordinator; choreography reacts to events.
+```text
+order -> pay -> reserve stock (fail) -> refund -> cancel order
+BEGIN; insert order; insert outbox row; COMMIT;  relay -> broker
+```
+# Gateway, BFF, strangler | edges and migration
+> A gateway is one entry point; a BFF serves one client type; strangler replaces a legacy system piece by piece.
+= Keep business logic out of the gateway.
+```text
+client -> proxy -> /orders  -> new service
+                -> /other   -> legacy
+```
+
+? Hexagonal vs layered? :: Layered points down to the database; hexagonal points inward to the domain.
+? When not to use microservices? :: Small team, unclear domain or no automation.
+? Architectural vs design pattern? :: Architecture shapes the system; design patterns shape classes.
+
+=== software-architecture | Software Architecture | Design and Architecture | text | Quality attributes, trade-offs, decisions, domain-driven design and documentation.
+* It depends :: Say on what.
+* Quality attributes :: They drive structure.
+* Write decisions :: ADRs keep the why.
+* Low coupling :: High cohesion.
+* Evolve :: Prefer reversible choices.
+
+@ Foundations
+# What architecture is | costly-to-change decisions
+> Structure, boundaries, communication and the reasons for them.
+= The architect makes trade-offs visible.
+```text
+Which parts? Who owns which data? How do they talk? What may fail?
+```
+# Quality attributes | the -ilities
+> Performance, scalability, availability, security, maintainability, observability, cost.
+= Make each measurable.
+```text
+"p95 < 300 ms at 500 requests/s"
+"99.9% monthly availability" (about 43 minutes down per month)
+```
+# Coupling and cohesion | the core measure
+> Keep related things together and unrelated things apart.
+= A change touching many modules signals bad boundaries.
+```text
+good: billing owns invoices and exposes createInvoice()
+bad : three modules update the invoice table
+```
+
+@ Domain-driven design
+# Bounded context | one meaning per boundary
+> "Customer" can mean different things in sales and support.
+= Contexts often become modules or services.
+```text
+Sales context  : Customer(lead, pipeline)
+Support context: Customer(tickets, plan)
+```
+# Tactical building blocks | inside a context
+> Entity has identity, value object is defined by values, aggregate protects invariants.
+= Change one aggregate per transaction.
+```text
+Order (aggregate root)
+  OrderLine (entity)
+  Money (value object)
+rule: total = sum(lines), enforced by Order
+```
+# Ubiquitous language | same words
+> Code, talk and documents use the domain's terms.
+= If experts do not recognise a class name, rename it.
+```text
+order.cancel(reason)   not   order.setStatus(3)
+```
+
+@ Deciding and communicating
+# Architecture decision record | keep the why
+> A short note per significant decision.
+= Never edit history; supersede it.
+```text
+# ADR 7: Use PostgreSQL for orders
+Status: accepted
+Context: need transactions and reporting
+Decision: PostgreSQL, one schema per module
+Consequences: scale writes vertically for now
+```
+# C4 model | four zoom levels
+> Context, containers, components, code.
+= Most teams need the first two.
+```text
+1 system and users  2 apps and databases
+3 parts of one app  4 classes (rarely drawn)
+```
+# Trade-off analysis | compare options
+> List drivers, score options, record risks.
+= Prototype the riskiest assumption first.
+```text
+drivers: time to market, team skill, scale
+options: modular monolith | microservices
+```
+# Technical debt and fitness functions | keep it healthy
+> Debt is a choice with interest; automated checks guard the rules.
+= For example, fail the build if the domain imports the web layer.
+```
+noClasses().that().resideInAPackage("..domain..")
+  .should().dependOnClassesThat().resideInAPackage("..web..");
+```
+
+? Architecture vs design? :: Architecture is the decisions that are expensive to change.
+? Conway's law? :: Systems mirror the communication structure of the organisation.
+? Functional vs non-functional requirement? :: What the system does versus how well it does it.
+
+=== system-design | System Design | Design and Architecture | text | A repeatable interview method plus the building blocks of large systems.
+* Clarify first :: Functions, scale, constraints.
+* Estimate :: Requests, storage, bandwidth.
+* Stateless tier :: Scale by adding copies.
+* Cache reads :: Queue slow writes.
+* No single point :: Of failure.
+
+@ Method
+# Interview steps | 45 minutes
+> Requirements, estimate, API, data model, high-level design, deep dive, bottlenecks.
+= Say the trade-off out loud.
+```text
+1 functional + non-functional   2 scale numbers
+3 API                           4 data
+5 boxes and arrows              6 deep dive + failures
+```
+# Back-of-envelope | quick numbers
+> One day is about 100,000 seconds.
+= 1M requests/day is about 12 per second; plan for peaks.
+```text
+10M users x 10 requests = 100M/day ~ 1,200 rps, peak ~ 3,600
+1 KB per write x 10M/day = 10 GB/day ~ 3.6 TB/year
+```
+# API design | contracts
+> Resources, methods, status codes, pagination, idempotency.
+= Cursor pagination beats large offsets.
+```text
+POST /orders            Idempotency-Key: 7f3a
+GET  /orders/{id}
+GET  /orders?after=cursor&limit=50
+```
+
+@ Building blocks
+# Load balancer | spread traffic
+> Layer 4 routes connections; layer 7 routes by path and header.
+= Health checks remove bad instances.
+```text
+client -> DNS -> CDN -> LB -> app x N -> cache -> database
+```
+# Caching layers | avoid repeat work
+> Browser, CDN, application cache, database buffer.
+= Plan for invalidation and stampedes.
+```text
+patterns: cache-aside, write-through, write-behind
+eviction: LRU, LFU, TTL
+```
+# Queues | absorb spikes
+> Producers return quickly; workers process at their pace.
+= Consumers must be idempotent.
+```text
+API -> queue -> workers -> storage
+            \-> dead-letter queue after N retries
+```
+# Consistent hashing | move few keys
+> Keys and nodes sit on a ring; a key goes to the next node.
+= Virtual nodes even the load.
+```text
+ring: ... node A ... key1 ... node B ... key2 ... node C
+add node D: only keys between D and its predecessor move
+```
+# Rate limiting | protect the service
+> Token bucket allows bursts up to the bucket size.
+= Return 429 with Retry-After.
+```text
+bucket: capacity 100, refill 10/s
+request takes 1 token; empty => reject
+```
+
+@ Classic designs
+# URL shortener | read heavy
+> Generate a unique id, encode base62, cache hot keys.
+= 7 base62 characters give about 3.5 trillion codes.
+```text
+POST /links -> id -> base62 -> store(code, url)
+GET /{code} -> cache -> db -> 301/302
+```
+# News feed | fan-out
+> Push on write for normal users, pull on read for celebrities.
+= Hybrid avoids millions of writes per post.
+```text
+post -> fan-out workers -> follower timeline cache
+read -> timeline + recent celebrity posts
+```
+# Chat | realtime
+> WebSocket connections, a session registry, durable message store.
+= Order per conversation with a sequence number.
+```text
+sender -> gateway -> message service -> store
+                                     -> recipient gateway | push
+```
+# Notifications and uploads | two more
+> Queue per channel with retries; upload large files straight to object storage.
+= Use pre-signed URLs.
+```text
+client -> API (get signed URL) -> object store -> event -> processor
+```
+
+? Vertical vs horizontal scaling? :: Bigger machine versus more machines.
+? Latency vs throughput? :: Time for one request versus requests per second.
+? Availability maths? :: Components in series multiply availabilities; redundancy in parallel raises them.
+? Strong vs eventual consistency? :: Readers see the latest write at once, or only after a delay.

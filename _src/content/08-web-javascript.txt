@@ -1,0 +1,246 @@
++++ javascript
+
+@ Types and coercion
+# Seven primitives | and objects
+> string, number, bigint, boolean, undefined, symbol, null. Everything else is an object.
+= `typeof null` is `"object"`, a historic bug.
+```run js
+console.log(typeof "a", typeof 1, typeof 1n, typeof true);
+console.log(typeof undefined, typeof null, typeof [], typeof (() => 1));
+console.log(Array.isArray([]));
+```
+# Coercion | surprising conversions
+> `+` concatenates if either side is a string; other math converts to number.
+= Convert explicitly with `Number()`, `String()`, `Boolean()`.
+```run js
+console.log(1 + "2", "5" - 2, +"", Number("12px"), parseInt("12px", 10));
+console.log(0 == "", null == undefined, null === undefined);
+console.log(NaN === NaN, Number.isNaN(NaN));
+console.log(0.1 + 0.2, Math.abs(0.1 + 0.2 - 0.3) < Number.EPSILON);
+```
+# Value vs reference | copying
+> Primitives copy the value; objects copy the reference.
+= Spread is shallow; `structuredClone` is deep.
+```run js
+const a = { n: 1, inner: { n: 1 } };
+const shallow = { ...a };
+const deep = structuredClone(a);
+a.n = 2;
+a.inner.n = 2;
+console.log(shallow.n, shallow.inner.n, deep.inner.n);
+```
+
+@ Functions
+# Parameters | defaults, rest, spread
+> Defaults apply only for `undefined`.
+= An options object reads better than many positional arguments.
+```run js
+function order(item, qty = 1, ...extras) {
+  return `${qty} x ${item} [${extras.join(",")}]`;
+}
+console.log(order("tea"));
+console.log(order("tea", null));
+console.log(order("tea", 2, "milk", "sugar"));
+console.log(Math.max(...[3, 9, 4]));
+```
+# Higher-order functions | take or return functions
+> The base of callbacks, middleware and hooks.
+= Compose small functions into bigger ones.
+```run js
+const pipe = (...fns) => x => fns.reduce((v, f) => f(v), x);
+const slug = pipe(
+  s => s.trim(),
+  s => s.toLowerCase(),
+  s => s.replace(/\s+/g, "-"),
+);
+console.log(slug("  Hello Big World "));
+```
+# Closure in loops | classic question
+> `var` shares one binding; `let` creates one per iteration.
+= Callbacks run later and read the binding, not a snapshot.
+```run js
+const a = [], b = [];
+for (var i = 0; i < 3; i++) a.push(() => i);
+for (let j = 0; j < 3; j++) b.push(() => j);
+console.log(a.map(f => f()).join(" "));
+console.log(b.map(f => f()).join(" "));
+```
+# Debounce and throttle | control frequency
+> Debounce waits for quiet; throttle runs at most once per interval.
+= Debounce search boxes; throttle scroll handlers.
+```run js
+function throttle(fn, ms) {
+  let last = -Infinity;
+  return (now, value) => { if (now - last >= ms) { last = now; fn(value); } };
+}
+const seen = [];
+const t = throttle(v => seen.push(v), 100);
+[0, 40, 120, 150, 260].forEach(ms => t(ms, ms));
+console.log(seen.join(" "));
+```
+# Memoise and curry | reuse work
+> Cache results by arguments; curry collects arguments step by step.
+= Only memoise pure functions.
+```run js
+const memo = fn => {
+  const cache = new Map();
+  return n => cache.get(n) ?? (cache.set(n, fn(n)), cache.get(n));
+};
+const fib = memo(n => (n < 2 ? n : fib(n - 1) + fib(n - 2)));
+console.log(fib(70));
+const curry = fn => function next(...a) { return a.length >= fn.length ? fn(...a) : (...b) => next(...a, ...b); };
+console.log(curry((a, b, c) => a + b + c)(1)(2)(3));
+```
+
+@ Objects and collections
+# Object utilities | keys, values, entries
+> Turn objects into arrays, transform, and back.
+= `Object.freeze` is shallow.
+```run js
+const price = { tea: 10, coffee: 20 };
+const doubled = Object.fromEntries(Object.entries(price).map(([k, v]) => [k, v * 2]));
+console.log(Object.keys(price), Object.values(price));
+console.log(doubled);
+console.log("tea" in price, Object.hasOwn(price, "toString"));
+```
+# Getters, setters, static | class features
+> Expose computed values and guard assignment.
+= Static members belong to the class.
+```run js
+class Temp {
+  static count = 0;
+  #c = 0;
+  constructor() { Temp.count++; }
+  get f() { return this.#c * 9 / 5 + 32; }
+  set celsius(v) { if (v < -273.15) throw new RangeError("too cold"); this.#c = v; }
+}
+const t = new Temp();
+t.celsius = 100;
+console.log(t.f, Temp.count);
+```
+# Group, sort, dedupe | interview favourites
+> A Map or plain object plus one pass solves most.
+= Time O(n) for counting, O(n log n) for sorting.
+```run js
+const words = "b a c a b a".split(" ");
+const freq = words.reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map());
+const top = [...freq].sort((x, y) => y[1] - x[1]);
+console.log(top);
+console.log([...new Set(words)].toSorted());
+```
+# Flatten and deep equal | write them yourself
+> Recursion over arrays and objects.
+= `flat(Infinity)` does the first one.
+```run js
+const flat = a => a.flatMap(x => (Array.isArray(x) ? flat(x) : [x]));
+const eq = (a, b) => a === b || (
+  a && b && typeof a === "object" && typeof b === "object" &&
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.keys(a).every(k => eq(a[k], b[k])));
+console.log(flat([1, [2, [3, [4]]]]));
+console.log(eq({ a: [1, 2] }, { a: [1, 2] }), eq({ a: 1 }, { a: 2 }));
+```
+# Iterators and generators | lazy sequences
+> A generator pauses at `yield` and resumes on demand.
+= Anything with `Symbol.iterator` works with `for...of` and spread.
+```run js
+function* ids() { let n = 1; while (true) yield n++; }
+function* take(it, n) { for (const v of it) { if (n-- <= 0) return; yield v; } }
+console.log([...take(ids(), 4)]);
+const range = { *[Symbol.iterator]() { yield 1; yield 2; } };
+console.log([...range]);
+```
+
+@ Async in depth
+# Promise combinators | many at once
+> `all` fails fast, `allSettled` waits for all, `race` first settled, `any` first success.
+= Choose by what a single failure should mean.
+```run js
+const ok = v => Promise.resolve(v), bad = () => Promise.reject(new Error("x"));
+console.log(await Promise.all([ok(1), ok(2)]));
+console.log((await Promise.allSettled([ok(1), bad()])).map(r => r.status));
+console.log(await Promise.any([bad(), ok(3)]));
+await Promise.all([ok(1), bad()]).catch(e => console.log("all failed:", e.message));
+```
+# Sequential vs parallel | await placement
+> Await inside a loop runs one after another.
+= Start all promises first, then await them.
+```run js
+const wait = (ms, v) => new Promise(r => setTimeout(r, ms, v));
+let t = Date.now();
+for (const x of [1, 2, 3]) await wait(100, x);
+console.log("sequential >= 300ms:", Date.now() - t >= 290);
+t = Date.now();
+await Promise.all([1, 2, 3].map(x => wait(100, x)));
+console.log("parallel < 250ms:", Date.now() - t < 250);
+```
+# Retry with backoff | resilient calls
+> Retry a few times with growing delay.
+= Only retry operations that are safe to repeat.
+```run js
+async function retry(fn, times = 3, ms = 10) {
+  for (let i = 1; ; i++) {
+    try { return await fn(i); }
+    catch (e) { if (i === times) throw e; await new Promise(r => setTimeout(r, ms * 2 ** i)); }
+  }
+}
+const result = await retry(async n => { if (n < 3) throw new Error("fail"); return `ok on try ${n}`; });
+console.log(result);
+```
+# Error handling | custom errors and finally
+> Throw Error objects and keep the cause.
+= `try/catch` does not catch a promise you did not await.
+```run js
+class NotFound extends Error {
+  constructor(id, options) { super(`no user ${id}`, options); this.name = "NotFound"; }
+}
+try {
+  throw new NotFound(7, { cause: new Error("db empty") });
+} catch (e) {
+  console.log(e instanceof NotFound, e.message, "|", e.cause.message);
+} finally {
+  console.log("cleanup");
+}
+```
+
+@ Browser
+# Storage | cookies, local, session
+> localStorage persists, sessionStorage lasts for the tab, cookies go to the server.
+= Never keep secrets where scripts can read them.
+```
+localStorage.setItem("prefs", JSON.stringify({ theme: "dark" }));
+const prefs = JSON.parse(localStorage.getItem("prefs") ?? "{}");
+sessionStorage.setItem("step", "2");
+// server: Set-Cookie: sid=...; HttpOnly; Secure; SameSite=Lax
+```
+# DOM work | select, create, update
+> Build nodes and set text, not HTML strings.
+= Batch changes to avoid repeated layout.
+```
+const list = document.querySelector("#list");
+const items = users.map(u => {
+  const li = document.createElement("li");
+  li.textContent = u.name;
+  li.dataset.id = u.id;
+  return li;
+});
+list.replaceChildren(...items);
+```
+# Observers and workers | without blocking
+> IntersectionObserver for lazy loading; Web Workers for heavy work.
+= A worker has no DOM; it talks by messages.
+```
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && load(e.target)));
+document.querySelectorAll("[data-lazy]").forEach(el => io.observe(el));
+
+const worker = new Worker("sum.js", { type: "module" });
+worker.postMessage(numbers);
+worker.onmessage = e => show(e.data);
+```
+
+? Microtask vs macrotask order? :: After each task, all microtasks run before the next task.
+? Shallow vs deep copy? :: Shallow copies one level; deep copies nested objects too.
+? What is event delegation? :: One listener on a parent handles events from children.
+? WeakMap use? :: Attach data to objects without stopping garbage collection.
+? Arrow vs normal function? :: Arrows have no own this, arguments or prototype and cannot be used with new.
+? How do memory leaks happen? :: Forgotten timers, listeners, closures and ever-growing caches.
